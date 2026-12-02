@@ -1,0 +1,1470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night of the Champions · Event Hub</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0c1730;--navy2:#172b57;--gold:#c69a3e;--gold2:#ecc979;--gold-bg:#fbf4e4;
+  --ink:#171e2c;--muted:#5c6577;--faint:#8a92a3;--line:#e2e5ed;--bg:#f4f5f9;--card:#fff;
+  --green:#18794e;--green-bg:#e5f4ec;--amber:#8f5b00;--amber-bg:#fcf1dc;--red:#b42318;--red-bg:#fdeceb;
+  --blue:#2b59a3;--blue-bg:#e8eef9;--grey:#4b5466;--grey-bg:#eceef3;
+  --r:10px;--sh:0 1px 2px rgba(16,24,40,.05),0 1px 4px rgba(16,24,40,.07)
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+a{color:var(--blue)}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{background:radial-gradient(120% 140% at 85% 0%,#22396d 0%,var(--navy) 58%);color:#fff;border-bottom:2px solid var(--gold)}
+.top-in{max-width:1200px;margin:0 auto;padding:18px 16px 16px;display:flex;gap:14px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.org{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold2);font-weight:600}
+.top h1{font-family:"Playfair Display",Georgia,serif;font-weight:700;font-size:30px;line-height:1.1;margin:4px 0;color:#fff}
+.top h1 em{color:var(--gold2)}
+.when{color:#c9d2e6;font-size:13px}
+.top-right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.count{display:flex;gap:6px}
+.count div{background:rgba(255,255,255,.07);border:1px solid rgba(236,201,121,.35);border-radius:8px;padding:4px 10px;text-align:center;min-width:56px}
+.count b{display:block;font-size:18px;line-height:1.2;color:var(--gold2);font-variant-numeric:tabular-nums}
+.count span{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#c9d2e6}
+.pill-sync{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa3b5;display:inline-block}
+.dot.ok{background:#3ccf8e}.dot.err{background:#ff6b5e}.dot.busy{background:var(--gold2)}
+nav.tabs{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);box-shadow:var(--sh)}
+.tabs-in{max-width:1200px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;padding:0 8px;scrollbar-width:none}
+.tabs-in::-webkit-scrollbar{display:none}
+.tab{border:0;background:none;padding:12px;white-space:nowrap;cursor:pointer;color:var(--muted);font-weight:500;border-bottom:2px solid transparent}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--navy);border-bottom-color:var(--gold);font-weight:600}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 80px}
+h2{font-size:20px;margin:0 0 4px}
+h3{font-size:15px;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 16px;max-width:820px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px;min-width:0}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.mt{margin-top:16px}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));margin-bottom:16px}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:23px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .n{font-size:12px;color:var(--muted)}
+.v.neg{color:var(--red)}.v.pos{color:var(--green)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:#c5cad6}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.pri:hover{background:var(--navy2)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1c1405}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{background:var(--grey-bg);color:var(--ink)}
+.btn.danger{color:var(--red);border-color:#f1c1bc}
+.chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:500;background:var(--grey-bg);color:var(--grey);white-space:nowrap}
+.c-green{background:var(--green-bg);color:var(--green)}.c-amber{background:var(--amber-bg);color:var(--amber)}.c-red{background:var(--red-bg);color:var(--red)}.c-blue{background:var(--blue-bg);color:var(--blue)}.c-gold{background:var(--gold-bg);color:#7a5a12}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;background:#fafbfd;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tfoot td{font-weight:700;background:#fafbfd;border-top:1px solid var(--line);border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.muted{color:var(--muted)}.small{font-size:12px}.nowrap{white-space:nowrap}
+.inl{border:1px solid transparent;background:transparent;border-radius:6px;padding:3px 4px;max-width:100%;width:auto}
+.inl:hover,.inl:focus{border-color:var(--line);background:#fff}
+input.inl[type=number]{width:90px;text-align:right}
+input.inl[type=text]{width:100%;min-width:120px}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],input[type=url],input[type=search],select,textarea{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;width:100%}
+textarea{min-height:84px;resize:vertical}
+label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.filters input,.filters select{width:auto;min-width:150px}
+.day{margin:18px 0 6px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.day h3{margin:0}
+.day.today h3{color:#8a6416}
+.tlist{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff}
+.task{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.task .t{flex:1;min-width:0}
+.task .meta{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;margin-top:3px;align-items:center}
+.task.done .ttl{text-decoration:line-through;color:var(--faint)}
+.task.late{background:#fff8f7}
+.task input[type=checkbox]{margin-top:3px;width:16px;height:16px;accent-color:var(--navy);flex:none}
+.pri-High{color:var(--red);font-weight:600}
+.bar{height:6px;background:var(--grey-bg);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+.ros td{font-size:13px}
+.ros .time{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ros tr td:first-child{border-left:4px solid transparent}
+.ros tr.ph-crew td:first-child{border-left-color:#b8bfcc}
+.ros tr.ph-arrive td:first-child{border-left-color:#6c8ccf}
+.ros tr.ph-stage td:first-child{border-left-color:var(--gold)}
+.ros tr.ph-panel td:first-child{border-left-color:#d1782f}
+.ros tr.ph-tables td:first-child{border-left-color:#2e9a6a}
+.ros tr.blk td{background:var(--grey-bg);color:var(--navy);font-weight:600;font-size:12px;letter-spacing:.03em;padding:6px 10px;border-left:4px solid transparent}
+.itin{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px;margin:0 0 14px}
+.itin div{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.35}
+.itin b{display:block;color:var(--navy);font-size:12px}
+.itin span{color:var(--muted)}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.fact{padding:8px 0;border-top:1px solid var(--line)}
+.fact:first-of-type{border-top:0}
+.fact .fl{display:flex;align-items:baseline;gap:8px;font-weight:600;font-size:13px}
+.fact .fl .btn{margin-left:auto}
+.fact .fv{font-size:13px;white-space:pre-line;margin-top:2px}
+.ros tr.ph-close td:first-child{border-left-color:#8f5bd6}
+.ros tr.ph-dinner td:first-child{border-left-color:#c25b3c}
+.ros tr.slack td{background:#fafbfd;font-size:12px;padding:5px 10px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0 12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.dcard .co{color:var(--muted);font-size:13px}
+.checks{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.ck{display:inline-flex;gap:5px;align-items:center;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;cursor:pointer;background:#fff;user-select:none}
+.ck input{margin:0;accent-color:var(--green)}
+.ck.on{background:var(--green-bg);border-color:#bfe3cf;color:var(--green)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px;margin-top:10px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;min-width:0}
+.kv select{padding:2px 4px}
+.empty{text-align:center;padding:36px 16px;color:var(--muted)}
+.callout{border:1px solid #f0dcae;background:var(--gold-bg);border-radius:var(--r);padding:12px 14px;margin-bottom:16px}
+.callout.red{border-color:#f3c5c0;background:var(--red-bg)}
+.callout.green{border-color:#bfe3cf;background:var(--green-bg)}
+.callout p{margin:0}
+.board{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.tcard h3{margin:0}
+.tcard ol{margin:4px 0 0;padding-left:20px}
+.tcard li{margin:2px 0}
+.rnd{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:10px;font-weight:600}
+.play section{margin-bottom:12px}
+.play h4{margin:14px 0 4px;font-size:14px}
+.play ul,.play ol{padding-left:20px;margin:6px 0}
+.play li{margin:3px 0}
+.play p{margin:6px 0;max-width:860px}
+.toc{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+pre.code{background:#0f172a;color:#e2e8f0;padding:14px;border-radius:8px;overflow:auto;font-size:12px;line-height:1.45;max-height:380px;white-space:pre}
+.steps{padding-left:20px;margin:6px 0}.steps li{margin:6px 0}
+dialog{border:0;border-radius:14px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 32px);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(12,23,48,.45)}
+.dlg-h{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.dlg-h h3{margin:0;flex:1}
+.dlg-b{padding:4px 18px 16px;overflow:auto;max-height:calc(100vh - 180px)}
+.dlg-f{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cbgroup{display:flex;flex-wrap:wrap;gap:6px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s;z-index:100;max-width:calc(100vw - 32px)}
+#toast.on{opacity:1}
+.vh{position:absolute;left:-9999px}
+@media (max-width:640px){
+  .top h1{font-size:24px}
+  .hide-sm{display:none}
+  main{padding:14px 12px 80px}
+  .filters input,.filters select{min-width:0;flex:1 1 140px}
+  .count div{min-width:48px;padding:3px 7px}
+}
+@media print{
+  .top,nav.tabs,.no-print,#toast{display:none!important}
+  body{background:#fff}
+  main{padding:0;max-width:none}
+  .card,.tw{box-shadow:none}
+  .tcard{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div>
+      <div class="org">BNI Odyssey · Event Hub</div>
+      <h1>Night of the <em>Champions</em></h1>
+      <div class="when">Sunday 13 December 2026 · 5 PM onwards · Sofitel BKC, Mumbai</div>
+    </div>
+    <div class="top-right">
+      <div class="count" id="count" aria-label="Countdown to the event"></div>
+      <button class="pill-sync" id="pill" data-tab="setup"><span class="dot" id="pillDot"></span><span id="pillTxt">Local only</span></button>
+    </div>
+  </div>
+</header>
+<nav class="tabs" aria-label="Sections"><div class="tabs-in" id="tabs"></div></nav>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<datalist id="people"></datalist>
+<input type="file" id="fileMembers" class="vh" accept=".csv,.xlsx,.xls">
+<input type="file" id="fileJson" class="vh" accept=".json">
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="text/plain" id="gsCode">/**
+ * Night of the Champions — team sync for the event hub.
+ * 1. Create a new Google Sheet. 2. Extensions → Apps Script. 3. Paste this file.
+ * 4. Change TEAM_KEY below to a password only your team knows.
+ * 5. Deploy → New deployment → Web app. Execute as: Me. Who has access: Anyone.
+ * 6. Copy the Web app URL (ends in /exec) into the hub's Setup tab with the same key.
+ */
+const TEAM_KEY = 'CHANGE-THIS-PASSWORD';
+const SHEET = 'HubData';
+const HEAD = ['collection', 'id', 'data', 'updatedAt', 'updatedBy', 'deleted'];
+
+function doGet() {
+  return json_({ ok: true, message: 'Night of the Champions sync is running. Paste this URL into the hub Setup tab.' });
+}
+
+function doPost(e) {
+  let body = {};
+  try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'Bad request' }); }
+  if (TEAM_KEY === 'CHANGE-THIS-PASSWORD') return json_({ ok: false, error: 'Set TEAM_KEY in the Apps Script first, then deploy again' });
+  if (body.key !== TEAM_KEY) return json_({ ok: false, error: 'Wrong team key' });
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) return json_({ ok: false, error: 'The sheet is busy, try again in a moment' });
+  try {
+    const sh = sheet_();
+    let last = 0;
+    if (body.action === 'push') last = write_(sh, body.records || [], String(body.user || '').slice(0, 60));
+    const now = Math.max(Date.now(), last);
+    return json_({ ok: true, serverTime: now, records: read_(sh, Number(body.since) || 0) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function sheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET);
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function read_(sh, since) {
+  const n = sh.getLastRow();
+  if (n < 2) return [];
+  const out = [];
+  sh.getRange(2, 1, n - 1, HEAD.length).getValues().forEach(function (r) {
+    const u = Number(r[3]) || 0;
+    if (u > since && r[0] && r[1] !== '') {
+      let d = {};
+      try { d = JSON.parse(r[2] || '{}'); } catch (e) {}
+      out.push({ c: String(r[0]), id: String(r[1]), data: d, u: u, by: String(r[4] || ''), del: r[5] === true || r[5] === 'TRUE' });
+    }
+  });
+  return out;
+}
+
+function write_(sh, recs, user) {
+  const n = sh.getLastRow();
+  const rows = n > 1 ? sh.getRange(2, 1, n - 1, HEAD.length).getValues() : [];
+  const idx = {};
+  rows.forEach(function (r, i) { idx[r[0] + '|' + r[1]] = i; });
+  let t = Date.now();
+  recs.forEach(function (rec) {
+    if (!rec || !rec.c || !rec.id) return;
+    t++;
+    const row = [String(rec.c), String(rec.id), JSON.stringify(rec.data || {}), t, user, !!rec.del];
+    const k = rec.c + '|' + rec.id;
+    if (k in idx) rows[idx[k]] = row; else { idx[k] = rows.length; rows.push(row); }
+  });
+  if (rows.length) {
+    sh.getRange(2, 2, rows.length, 1).setNumberFormat('@');
+    sh.getRange(2, 1, rows.length, HEAD.length).setValues(rows);
+  }
+  return t;
+}
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* Optional: a menu that writes easy-to-read tabs (Tasks, Members, Budget…) from the hub data. */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Event hub').addItem('Refresh readable tabs', 'refreshViews').addToUi();
+}
+
+function refreshViews() {
+  const names = { tasks: 'Tasks', show: 'Run of show', digs: 'Champions', members: 'Members', sponsors: 'Sponsors', budget: 'Budget', venue: 'Venue', team: 'Workstreams', roles: 'On-the-day roles', decisions: 'Decisions', risks: 'Risks' };
+  const by = {};
+  read_(sheet_(), 0).forEach(function (r) { if (!r.del) (by[r.c] = by[r.c] || []).push(r.data); });
+  const ss = SpreadsheetApp.getActive();
+  Object.keys(names).forEach(function (c) {
+    const rows = by[c] || [];
+    let s = ss.getSheetByName(names[c]) || ss.insertSheet(names[c]);
+    s.clear();
+    if (!rows.length) return;
+    const keys = [];
+    rows.forEach(function (o) { Object.keys(o).forEach(function (k) { if (keys.indexOf(k) < 0 && k.charAt(0) !== '_') keys.push(k); }); });
+    const safe = function (v) {
+      if (v === null || v === undefined) return '';
+      if (typeof v === 'object') v = JSON.stringify(v);
+      if (typeof v === 'string' && /^[=+\-@]/.test(v)) return "'" + v;
+      return v;
+    };
+    s.getRange(1, 1, 1, keys.length).setValues([keys]).setFontWeight('bold');
+    s.getRange(2, 1, rows.length, keys.length).setValues(rows.map(function (o) { return keys.map(function (k) { return safe(o[k]); }); }));
+    s.setFrozenRows(1);
+  });
+}
+</script>
+
+<script>
+"use strict";
+/* ================= constants ================= */
+const EVENT_START = new Date('2026-12-13T17:00:00+05:30');
+const EVENT_DAY = '2026-12-13';
+const LS_KEY = 'notc-hub-v1';
+const COLLS = ['cfg','show','tasks','team','roles','digs','members','sponsors','budget','decisions','risks','venue'];
+const PLAN_V = 2;
+const ITIN = [['5:00–6:00 PM','Meet & Greet with the Dignitaries','Welcome, refreshments, personal introductions and networking'],['6:00–7:00 PM','Introductions & Panelist Recognition','Formal introductions of panelists, dignitaries and members'],['7:00–8:00 PM','The Champions’ Panel','Panel discussion with industry leaders, then an interactive Q&A'],['8:00–9:00 PM','Exclusive Roundtable Conversations','Members and dignitaries in small-group conversations'],['9:00 PM onwards','Drinks, Dinner & Open Networking','Lounge bar, starters and the dinner buffet']];
+const VGRP = ['Booking','Package & menu','Not included','Payments','Deadlines','House rules','Contacts'];
+const CL = {BE:'Built environment & fit-out',PF:'Professional & financial services',GB:'Gifting, branding & events',PS:'Personal & social occasions',IS:'Industrial & supply chain',HW:'Health & wellness'};
+const CLUSTERS = Object.values(CL);
+const CL_SHORT = {[CL.BE]:'Built env',[CL.PF]:'Prof & finance',[CL.GB]:'Gifting & events',[CL.PS]:'Personal & social',[CL.IS]:'Industrial',[CL.HW]:'Health'};
+const WS = ['Core team','Champions','Members & payments','Sponsors','Venue & F&B','Programme','AV & creatives','On-ground','Finance','Follow-up'];
+const TASK_ST = ['To do','In progress','Blocked','Done'];
+const DIG_ST = ['Confirmed','Tentative','Invited','Declined'];
+const REG_ST = ['Not yet','Registered','Paid','Not attending','Cancelled'];
+const SP_ST = ['Open slot','Prospect','Pitched','Agreed','Invoiced','Paid','Declined'];
+const SP_COMMITTED = ['Agreed','Invoiced','Paid'];
+const PHASES = {crew:'Crew & set-up',arrive:'5–6 PM · Meet & Greet',stage:'6–7 PM · Introductions & Recognition',panel:'7–8 PM · The Champions’ Panel',tables:'8–9 PM · Roundtables',close:'9 PM · Photo & thanks',dinner:'9 PM onwards · Drinks, dinner & networking'};
+const PH_COL = {crew:'#b8bfcc',arrive:'#6c8ccf',stage:'#c69a3e',panel:'#d1782f',tables:'#2e9a6a',close:'#8f5bd6',dinner:'#c25b3c'};
+const CFG_DEFAULT = {price:6000,target:60,covers:80,plate:0,gst:18,mg:0,minRev:0,cook:0,sur:0,svc:0,rounds:2,roundMins:25,overhead:7,tmMembers:0};
+const DIG_CHECKS = [['cConf','Attendance confirmed'],['cSlide','Intro slide approved'],['cBrief','Brief sent'],['cCall','Host called (11 Dec)'],['cMem','Trophy & gift ready'],['cThanks','Thank-you sent'],['cPhotos','Photos sent'],['cClip','Panel clip sent']];
+const SP_CHECKS = [['dLogo','Logo'],['dVideo','1-min video'],['dAd','Roster ad'],['dChamp','Champion chosen'],['dBrief','Stage brief'],['dInv','Invoice raised']];
+
+/* ================= starter plan ================= */
+const SEED = (()=>{
+  const ids = (p, arr) => arr.map((o,i)=>Object.assign({id:p+'-'+String(i+1).padStart(2,'0')}, o));
+  const tablesDetail = 'Host opens (1 minute). Each member: 30-second intro, one question about their own business, the Champion answers. Open conversation for the last few minutes. No brochures, no requests for orders. If there are too few Champions for everyone (format B), members not at a Champion’s table this round run a Power Team round at their own tables, then swap.';
+  const show = [
+    {seg:'Crew call & room set',fixed:'14:30',dur:90,ph:'crew',who:'Core team, AV, décor, Sofitel banquet manager',detail:'Cluster seating facing the stage, so the room needs no change between the panels and the roundtables. Stage, screen, sound and mics, registration desk, Champions’ Lounge corner, signage inside the hall only. Set-up before the contracted hall time must be agreed with Sofitel in writing (see Venue).',screen:'Test loop',owner:'Venue & F&B lead'},
+    {seg:'Tech rehearsal',dur:30,ph:'crew',who:'Emcee, moderators, AV',detail:'Run the master deck end to end. Test every mic. Play the Odyssey Reel and every sponsor video once.',screen:'Full deck',owner:'Programme lead'},
+    {seg:'Hosts & volunteers briefing',dur:15,ph:'crew',who:'All volunteers and Champion Hosts',detail:'Walk the run of show: positions, signals, table numbers, what to do if a Champion arrives early or must leave early.',screen:'',owner:'Event co-ordinator'},
+    {seg:'Meet & Greet with the Dignitaries',fixed:'17:00',dur:60,ph:'arrive',who:'Members, sponsors, Champions',detail:'Members: badge and table card at registration. Champions: met at the porch by their host and walked to the Champions’ Lounge to meet each other, the sponsors and the leadership team. Refreshments are ordered separately from the dinner package (see Venue). Moderators brief their panelists in the lounge at 5:40 (5 minutes).',screen:'Odyssey Reel on loop + sponsor videos',owner:'On-ground lead'},
+    {seg:'Welcome & lamp lighting',fixed:'18:00',dur:7,ph:'stage',who:'Emcee; all Champions on stage',detail:'Emcee opens in under a minute. All Champions are invited up for the lamp lighting: the first photo of the evening, and every guest honoured in the first minutes.',screen:'Event title',owner:'Programme lead'},
+    {seg:'President’s welcome: who is BNI Odyssey',dur:4,ph:'stage',who:'Chapter President',detail:'Who we are in three numbers: 14+ years, about 150 members, over ₹1,300 crore of business passed between members (September 2026 roster). Thank the title sponsor by name.',screen:'Chapter stats slide',owner:'Chapter President'},
+    {seg:'Panelist & dignitary recognition',dur:20,ph:'stage',who:'Emcee; each Champion called up',detail:'Each Champion’s achievements on screen for about 45 seconds while the emcee reads two lines; the Champion is called up and receives the trophy, presented by the trophy sponsor. About 80 seconds each, so up to 15 Champions fit in 20 minutes.',screen:'One slide per Champion',owner:'Programme lead'},
+    {seg:'Title sponsor',dur:3,ph:'stage',who:'Title sponsor',detail:'1-minute video, then up to 2 minutes on stage. Speak as a host welcoming the Champions, not as a seller.',screen:'Sponsor video',owner:'Sponsors lead'},
+    {seg:'Member introductions: the Odyssey Reel',dur:5,ph:'stage',who:'Emcee',detail:'Every attending member on screen for 3–4 seconds: photo, name, company, category. Sixty live 30-second introductions would take about 30 minutes. Emcee: “Every face you just saw is in the event roster, with contacts and top clients.” Royalty-free music only.',screen:'Reel video',owner:'AV & creatives lead'},
+    {seg:'Member introductions: stand by industry',dur:5,ph:'stage',who:'Emcee; members stand',detail:'The emcee calls the six industry groups in turn (built environment, professional & financial, gifting & events, personal & social, industrial, health); members in each group stand for a round of applause. In five minutes every Champion sees who in the room serves their industry.',screen:'Industry groups slide',owner:'Programme lead'},
+    {seg:'Co-sponsors',dur:6,ph:'stage',who:'Co-sponsors 1 and 2',detail:'For each: 1-minute video and up to 2 minutes on stage. Thank the trophy and gift sponsors by name here.',screen:'Sponsor videos',owner:'Sponsors lead'},
+    {seg:'Champions’ Panel 1 — Building India',fixed:'19:00',dur:27,ph:'panel',who:'3 Champions + moderator',detail:'About 20 minutes of discussion (an opener to all, then one Insight and one Build question each), then 7 minutes of Q&A: two member questions sent in advance, read out and credited by name and business, and one from the floor. Close with the lightning round: “one thing your business will need in the next 12 months”.',screen:'Panel title + names',owner:'Moderator 1'},
+    {seg:'Changeover',dur:2,ph:'panel',who:'Stage manager',detail:'Panel 1 thanked and seated; Panel 2 walks up while the emcee introduces the theme.',screen:'Panel 2 title',owner:'Stage manager'},
+    {seg:'Champions’ Panel 2 — Building brands & businesses',dur:27,ph:'panel',who:'3 Champions + moderator',detail:'Same format as Panel 1. Add newly confirmed Champions to whichever panel fits; four per panel at most.',screen:'Panel title + names',owner:'Moderator 2'},
+    {seg:'Roundtables: how it works',fixed:'20:00',dur:4,ph:'tables',who:'Emcee; hosts walk Champions to their tables',detail:'60-second explanation of “ask, don’t pitch”. Champions stay at their table for both rounds; members move.',screen:'Table map + rules',owner:'Programme lead'},
+    {seg:'Roundtables — Round 1',dur:25,ph:'tables',who:'Each Champion + 4–6 members; host keeps time',detail:tablesDetail,screen:'Countdown timer',owner:'Table hosts'},
+    {seg:'Switch tables',dur:3,ph:'tables',who:'Members move',detail:'Soft chime. Members move to their second table; Champions stay seated.',screen:'Table map',owner:'Stage manager'},
+    {seg:'Roundtables — Round 2',dur:25,ph:'tables',who:'Same format, new members',detail:'Champions who must leave early sit in Round 1 only; their Round 2 members are reassigned in advance.',screen:'Countdown timer',owner:'Table hosts'},
+    {seg:'Group photo & vote of thanks',fixed:'21:00',dur:10,ph:'close',who:'All Champions, sponsors, leadership',detail:'Before the buffet opens, while every Champion is still in the room. The vote of thanks names every Champion and sponsor.',screen:'Thank-you slide with logos',owner:'Event co-ordinator'},
+    {seg:'Drinks, dinner & open networking',dur:95,ph:'dinner',who:'Everyone',detail:'Lounge bar and starters, then the buffet. Champions dine at a reserved table with the leadership team and sponsors, their hosts nearby. Each host walks their Champion to the car and hands over the gift there.',screen:'Photo slideshow from the evening',owner:'On-ground lead'},
+    {seg:'Last orders, close & settlement',dur:15,ph:'crew',who:'Core team',detail:'Settle incidentals with Sofitel on the night (payment link, card or transfer), sign off AV, collect print and signage. Running past the contracted hall time is charged.',screen:'',owner:'Finance lead'}
+  ].map((o,i)=>Object.assign({ord:i+1},o));
+
+  const T = [
+    ['Share this hub with the workstream leads; turn on team sync and load the private data pack','Core team','2026-12-03','High','Setup & sync. One person loads the pack once with sync on; everyone else just connects.'],
+    ['Agree the money flow in writing: who collects member fees, who invoices sponsors, and how the venue contract holder is repaid','Core team','2026-12-03','High','The venue contract and its advance are not in the chapter’s own name (see Venue). The Event Co-ordinator, the Treasurer and the contract holder sign off one flow.'],
+    ['Set up a daily 15-minute check-in for workstream leads until 12 Dec','Core team','2026-12-03','Medium'],
+    ['Approve the run of show (now matched to the published itinerary)','Core team','2026-12-04','High'],
+    ['Close the budget gap','Core team','2026-12-05','High','Budget › Closing the gap has the options with the numbers.'],
+    ['Lock the final Champions list and both panel line-ups','Core team','2026-12-08','High'],
+    ['Choose the roundtable format with the Champions’ Tables calculator','Core team','2026-12-08','High'],
+    ['Assign a named Champion Host to every Champion','Champions','2026-12-04','High','Usually the member who invited them.'],
+    ['Confirm each Champion’s attendance, arrival time and how long they can stay','Champions','2026-12-05','High'],
+    ['Follow up the invitation by phone with tentative names; keep two or three warm as back-ups','Champions','2026-12-06','Medium','The invitation email and the guest deck have gone out.'],
+    ['Collect bio, photo and three achievements per Champion; their office approves the intro slide','Champions','2026-12-08','High'],
+    ['Order trophies and gifts for 10–15 Champions','Champions','2026-12-08','High','Paid for by the trophy and gift sponsors.'],
+    ['Send each Champion their brief: timings, panel questions, table members and their questions','Champions','2026-12-10','High'],
+    ['Host calls each Champion: parking, arrival, dietary needs, who they are bringing','Champions','2026-12-11','High'],
+    ['Morning-of confirmation message from each host','Champions','2026-12-13','High'],
+    ['Announce registration: ₹6,000, what is included, how to pay, deadline 10 Dec','Members & payments','2026-12-03','High'],
+    ['Registration form live: name, payment reference (UTR), table question, reel details','Members & payments','2026-12-03','High'],
+    ['Reconcile payments against the bank statement every evening; mark members Paid here','Members & payments','2026-12-04','High','Repeat daily until 12 Dec.'],
+    ['Tuesday chapter meeting: brief members on the evening, “ask, don’t pitch”, questions and the payment deadline','Members & payments','2026-12-08','High'],
+    ['Collect reel details from every attending member: photo, company, category, top 3 clients','Members & payments','2026-12-09','High'],
+    ['Collect each member’s roundtable question','Members & payments','2026-12-09','High'],
+    ['Payment deadline: chase unpaid members personally; freeze the attendee list','Members & payments','2026-12-10','High'],
+    ['Allocate Champions’ Tables (industry match + sponsors’ choices)','Members & payments','2026-12-10','High'],
+    ['Send each member their tables, times and the roundtable format','Members & payments','2026-12-11','High'],
+    ['Confirm the title sponsor (PMK Sky is on the event creative): amount, deliverables and invoice details','Sponsors','2026-12-03','High'],
+    ['Sell co-sponsor slots 1 and 2','Sponsors','2026-12-05','High','Start with members whose clients are the Champions’ industries.'],
+    ['Sign the trophy sponsor and the gift sponsor','Sponsors','2026-12-05','High','Ask the Awards & Trophies and gifting members first; in-kind works if it covers every trophy and gift.'],
+    ['Collect sponsor logos (vector files)','Sponsors','2026-12-07','High'],
+    ['Collect 1-minute sponsor videos (MP4, 16:9, 1080p, 60 seconds max)','Sponsors','2026-12-09','High'],
+    ['Sponsors choose their Champion from the confirmed list','Sponsors','2026-12-09','Medium'],
+    ['Raise sponsor invoices and collect payments','Sponsors','2026-12-10','High'],
+    ['Brief each sponsor on their 2-minute slot: host tone, hard stop','Sponsors','2026-12-11','Medium'],
+    ['Thank-you hampers for sponsors','Sponsors','2026-12-11','Low'],
+    ['Fix Hot Seat dates at Tuesday meetings','Sponsors','2026-12-15','Low'],
+    ['Confirm Sofitel has the signed contract and the full advance; get it acknowledged in writing','Venue & F&B','2026-12-03','High','Without both the hotel can release the hall. Details in Venue.'],
+    ['Get written confirmation of hall access from about 2:30 PM for set-up and 5 PM for guests, with the charge','Venue & F&B','2026-12-03','High','The contracted hall time starts after the published 5 PM arrival (see Venue).'],
+    ['Finalise menu, seating, florals and AV with Sofitel','Venue & F&B','2026-12-03','High','The contract asks for these at least 7 working days before the event. Add Jain and vegan options; cluster seating facing the stage.'],
+    ['Pay the incidentals advance, or get Sofitel to confirm in writing that it is not needed','Venue & F&B','2026-12-03','High','See Venue › Payments.'],
+    ['Order the 5 PM refreshments for the pre-function area','Venue & F&B','2026-12-04','High','Not part of the dinner package; charged per person.'],
+    ['Tell Sofitel about music, the reel and stage AV; confirm the power supply and whether a back-up generator is needed','Venue & F&B','2026-12-04','Medium'],
+    ['Send Sofitel the alcohol brands','Venue & F&B','2026-12-05','High','Needed at least 7 days ahead so the hotel can buy them in.'],
+    ['Get Sofitel’s written approval for any artwork that uses the hotel’s name or logo','Venue & F&B','2026-12-05','Medium'],
+    ['Notify Sofitel of photography and video','Venue & F&B','2026-12-07','Medium'],
+    ['Arrange valet and a reserved drop-off for Champions','Venue & F&B','2026-12-07','Medium'],
+    ['Revise the guaranteed guest count to the real number of plates','Venue & F&B','2026-12-08','High','Members + Champions + sponsors + crew and photographers. Late changes can be repriced; the final count is due a day before. Venue has the plate check.'],
+    ['Collect government photo ID from every organiser, volunteer and vendor for hotel access passes','Venue & F&B','2026-12-10','Medium'],
+    ['Name-level seating plan: Champions’ Row, sponsor seats, table numbers, Champions’ Lounge','Venue & F&B','2026-12-11','High'],
+    ['Walkthrough at the venue with the banquet manager','Venue & F&B','2026-12-12','High'],
+    ['Appoint the emcee and two panel moderators','Programme','2026-12-04','High'],
+    ['Finalise panel questions from the Panel Question Bank','Programme','2026-12-08','High'],
+    ['Write the emcee script: welcome, recognition, introductions, transitions, table instructions, close, cut list','Programme','2026-12-10','High'],
+    ['Shortlist 4–6 member questions to be asked on stage, credited by name','Programme','2026-12-10','Medium'],
+    ['Online run-through with emcee, moderators and AV','Programme','2026-12-11','High'],
+    ['Print a rule card for every table: “ask, don’t pitch” and timings','Programme','2026-12-11','Medium'],
+    ['Book AV (screen, sound, 4 handheld + 4 lapel mics, confidence monitor) from Sofitel, or get the outside-vendor charge in writing','AV & creatives','2026-12-04','High','Not in the budget yet.'],
+    ['Confirm the décor scope and price: stage, backdrop, florals; signage inside the hall only','AV & creatives','2026-12-04','High','Hotel rules allow signage only in the areas booked for the event, not the lobby or the driveway.'],
+    ['Book two photographers and a videographer; agree the shot list and panel clips','AV & creatives','2026-12-05','High'],
+    ['Stage backdrop and standee artwork with sponsor logos','AV & creatives','2026-12-08','High'],
+    ['Champion intro slides (one per Champion)','AV & creatives','2026-12-10','High'],
+    ['Build the Odyssey Reel: every attending member, 3–4 seconds each','AV & creatives','2026-12-11','High','Royalty-free music only: recorded film music played in public needs licences.'],
+    ['Event roster: member directory and sponsor ads; PDF for all, printed for Champions and sponsors','AV & creatives','2026-12-11','High'],
+    ['Master deck: welcome, recognition slides, sponsor videos, reel, table timer; two laptops + pen drive','AV & creatives','2026-12-12','High'],
+    ['Print badges, name cards, table cards and question cards','AV & creatives','2026-12-12','High'],
+    ['Social posts announcing each confirmed Champion','AV & creatives','2026-12-12','Medium'],
+    ['Volunteer roster for every on-the-day role (see Team)','On-ground','2026-12-09','High'],
+    ['Online volunteer and host briefing','On-ground','2026-12-11','High'],
+    ['Run the day to the run of show','On-ground','2026-12-13','High'],
+    ['Price what Sofitel’s package leaves out (AV, 5 PM refreshments, early access, service charge) and add each to Budget','Finance','2026-12-04','High'],
+    ['Track vendor advances and payment due dates','Finance','2026-12-10','Medium','Sofitel takes cheques only until a few working days before the event (Venue › Payments).'],
+    ['Settle incidentals with Sofitel on the night; pay vendors','Finance','2026-12-13','High'],
+    ['Final profit and loss to the leadership team','Finance','2026-12-18','Medium'],
+    ['Thank-you message with the five best photos to each Champion','Follow-up','2026-12-14','High'],
+    ['Member feedback form','Follow-up','2026-12-14','Medium'],
+    ['Share results at the chapter meeting: introductions made, meetings fixed','Follow-up','2026-12-15','Medium'],
+    ['Send each Champion the clip of their panel','Follow-up','2026-12-16','High'],
+    ['Sponsor report: photos, reach, mentions','Follow-up','2026-12-16','Medium'],
+    ['14-day check: which Champion–member meetings actually happened','Follow-up','2026-12-27','Medium'],
+    ['90-day check: business closed from the evening','Follow-up','2027-03-13','Low']
+  ].map(a=>({title:a[0],ws:a[1],due:a[2],pri:a[3],notes:a[4]||'',status:'To do',owner:''}));
+
+  const mananQs = 'Insight: “Around 2013 the group moved from infrastructure contracts, including ports, to building homes. What changed when your customer became the homebuyer?”\nInsight: “You’ve said that if Mumbai has to grow, it has to grow inward. In Ghatkopar you brought ten buildings together into one project. What does it take to win that many housing societies’ trust?”\nBuild: “Tardeo, Pali Hill, even Miami: where is MICL building next?”\nPartner: “A tower needs hundreds of vendors: lifts, tiles, electrical, fire, security. What gets a vendor onto your approved list, and what gets them removed?”';
+  const D = [
+    {name:'Manan Shah',org:'Man Infraconstruction Ltd (MICL Group)',title:'Managing Director',status:'Confirmed',panel:'Panel 1',clusters:[CL.BE,CL.IS],qs:mananQs},
+    {name:'Chattanathan Devarajan',org:'Arya.ag',title:'Co-founder',status:'Confirmed',panel:'Panel 1',clusters:[CL.IS,CL.PF],qs:'See the Panel Question Bank doc.'},
+    {name:'Ridhi Khosla Jalan',org:'Anomalia · Ridhi Khosla Jalan Studio',title:'Designer and co-founder',status:'Confirmed',panel:'Panel 1',clusters:[CL.BE,CL.GB,CL.PS],qs:'See the Panel Question Bank doc.'},
+    {name:'Pritam Shah',org:'Parag Milk Foods (Gowardhan)',title:'Title to confirm',status:'Confirmed',panel:'Panel 2',clusters:[CL.IS,CL.HW,CL.GB],qs:'See the Panel Question Bank doc.'},
+    {name:'Nikhil Barshikar',org:'Imarticus Learning',title:'Founder',status:'Confirmed',panel:'Panel 2',clusters:[CL.PF],qs:'See the Panel Question Bank doc.'},
+    {name:'Zuzer Lucknowala',org:'Party Cruisers Ltd',title:'Title to confirm',status:'Confirmed',panel:'Panel 2',clusters:[CL.GB,CL.PS],qs:'See the Panel Question Bank doc.'},
+    {name:'Sunil Gupta',org:'Yotta Data Services',title:'Co-founder & CEO',status:'Tentative',host:'Raj Shetty',clusters:[CL.BE,CL.PF]},
+    {name:'Reza Kabul',org:'ARK Reza Kabul Architects',title:'Architect',status:'Tentative',host:'Rohin',clusters:[CL.BE]},
+    {name:'Dr Nandita Palshetkar',org:'IVF and fertility specialist',title:'Confirm preferred title',status:'Tentative',host:'Abhinav Walia',clusters:[CL.HW]},
+    {name:'Arnav Mehta',org:'Blue Star Diamonds',title:'',status:'Tentative',host:'John',clusters:[CL.GB,CL.PS]},
+    {name:'Neil Patil',org:'Veena World',title:'',status:'Tentative',host:'Anosh',clusters:[CL.PS,CL.PF]},
+    {name:'Samar Singh',org:'Indkal Technologies (Wobble)',title:'',status:'Tentative',host:'Aniket',clusters:[CL.PF,CL.IS]},
+    {name:'Shivshankar Lature',org:'Suyog Telematics',title:'',status:'Tentative',host:'Aniket',clusters:[CL.BE,CL.PF]},
+    {name:'Avnish Chhabria',org:'Wellbeing Nutrition',title:'Founder',status:'Tentative',host:'Firdaus',clusters:[CL.HW,CL.GB]},
+    {name:'Amit Raj',org:'EatClub Brands (Mojo Pizza, BOX8)',title:'Co-founder',status:'Tentative',host:'Priti',clusters:[CL.GB,CL.IS,CL.BE]},
+    {name:'Nibhrant Shah',org:'Isprava',title:'Founder',status:'Tentative',host:'Firdaus',clusters:[CL.BE,CL.PS]},
+    {name:'Madhu Mantena',org:'Mad Man Films',title:'Producer',status:'Tentative',host:'Aashi',clusters:[CL.GB,CL.PS]},
+    {name:'Vishal Jumani',org:'Supreme Universal',title:'',status:'Tentative',host:'Dipen',clusters:[CL.BE]},
+    {name:'Girish Goenka',org:'Piramal Realty',title:'Role to confirm',status:'Tentative',clusters:[CL.BE]},
+    {name:'Attendee to be named',org:'Satellite Developers (Group Satellite)',title:'',status:'Tentative',clusters:[CL.BE]},
+    {name:'Attendee to be named',org:'Unique Chains',title:'',status:'Tentative',host:'Karan',clusters:[CL.GB]},
+    {name:'Attendee to be named',org:'Opium Eyewear',title:'',status:'Tentative',host:'Kruti',clusters:[CL.GB,CL.HW]},
+    {name:'Attendee to be named',org:'Society Tea',title:'',status:'Tentative',host:'Kruti',clusters:[CL.GB,CL.IS]}
+  ].map(o=>Object.assign({host:'',panel:'Not decided',tables:'Ask',stay:'',arrive:'',diet:'',ach:'',qs:'',phone:''},o));
+
+  const SP = [
+    {name:'PMK Sky',tier:'Title',status:'Agreed',amount:0,notes:'On the event creative. Confirm PMK Sky is the title sponsor, the amount, deliverables and invoice details.'},
+    {name:'Co-sponsor 1',tier:'Co-sponsor',status:'Open slot',amount:0},
+    {name:'Co-sponsor 2',tier:'Co-sponsor',status:'Open slot',amount:0},
+    {name:'Trophy sponsor',tier:'Trophy',status:'Open slot',amount:0,notes:'Pays for the Champions’ trophies and presents them during the recognition at 6 PM. Ask the Awards & Trophies member first.'},
+    {name:'Gift sponsor',tier:'Gift',status:'Open slot',amount:0,notes:'Pays for the Champions’ gifts, handed over by each host at the car. Ask the gifting members first.'}
+  ];
+
+  const pack = 'Amount comes from the private data pack (Setup & sync).';
+  const B = [
+    {cat:'Venue & F&B',item:'Sofitel package: dinner, beverages and liquor licence (proforma)',basis:pack+' Venue lists what the package covers.'},
+    {cat:'Venue & F&B',item:'Sofitel extras: service charge, plates and drinks above the minimum',basis:pack},
+    {cat:'Venue & F&B',item:'AV: screen, sound, mics',basis:'Not in the budget yet. Sofitel charges AV on actual use; an outside AV vendor attracts a hotel charge. Check whether the décor quote includes any of it.'},
+    {cat:'Venue & F&B',item:'Refreshments at 5 PM',basis:'Not in the budget yet and not in the dinner package. Charged per person.'},
+    {cat:'Venue & F&B',item:'Hall access before the contracted time',basis:'Not in the budget yet. Ask Sofitel for set-up from about 2:30 PM and guests from 5 PM.'},
+    {cat:'Décor',item:'Décor at Sofitel: stage, backdrop, florals',basis:pack},
+    {cat:'Champions',item:'Trophies and gifts for the dignitaries',basis:pack+' Covered by the trophy and gift sponsors.'},
+    {cat:'Sponsors',item:'Thank-you hampers for sponsors',basis:pack},
+    {cat:'Print',item:'Event roster and prints: directory, badges, table and question cards',basis:pack},
+    {cat:'Media',item:'Photography and video',basis:pack},
+    {cat:'Programme',item:'Emcee',basis:'₹0 if a member hosts. Professional anchors ₹30,000–75,000; newer anchors ₹10,000–25,000 (StarClinch, 2026 guide).'},
+    {cat:'Contingency',item:'Contingency',basis:'Not in the budget yet. 5% of spends is a common buffer.'},
+    {type:'Income',cat:'Chapter',item:'Leadership team kitty',basis:pack}
+  ].map(o=>Object.assign({type:'Expense',est:0,quote:0,act:0,paidAmt:0,vendor:'',due:'',notes:''},o));
+
+  const TEAM = [
+    {ws:'Core team',team:'Event Co-ordinator, President, Vice-President, Secretary/Treasurer',resp:'Final decisions, the money flow, daily 15-minute check-in, budget sign-off, escalations.'},
+    {ws:'Champions',team:'Visitor Host Team + one Champion Host per Champion',resp:'Confirmations, briefs, arrival, trophies and gifts, care on the day, thank-yous.'},
+    {ws:'Members & payments',team:'Retention Leaders, Power Team Leaders, Treasurer',resp:'Registration, payment collection and reconciliation, questions, reel details, table allocation.'},
+    {ws:'Sponsors',team:'Event Co-ordinator + Vice-President',resp:'Title, co-sponsor, trophy and gift sponsors: sales, deliverables, invoices, stage briefs, hampers, Hot Seat dates.'},
+    {ws:'Venue & F&B',team:'Social Events Leaders + Event Decor Leader',resp:'Sofitel contract and its deadlines, access times, refreshments, menu, guaranteed count, alcohol brands, valet, lounge, seating.'},
+    {ws:'Programme',team:'Feature Presentation Leaders + Education Leaders',resp:'Run of show, emcee, moderators, panel questions, emcee script, rehearsal.'},
+    {ws:'AV & creatives',team:'Invite & Creatives Leaders, Social Media Leaders, Brand Guardian & Roster Leaders',resp:'AV, décor and backdrop, intro slides, Odyssey Reel, event roster, master deck, photo and video, social posts.'},
+    {ws:'On-ground',team:'Social Events Leaders + volunteers',resp:'Registration desk, ushers, timekeepers, lounge, gift desk, the day itself.'},
+    {ws:'Finance',team:'Secretary/Treasurer + TYFCB Leaders',resp:'Budget, collections, vendor payments, Sofitel settlement, invoices, final profit and loss.'},
+    {ws:'Follow-up',team:'Referrals Leaders, Power Date Leaders, Champion Hosts',resp:'Thank-yous, photos and clips, feedback, introductions tracked at 14 and 90 days.'}
+  ].map(o=>Object.assign({lead:''},o));
+
+  const ROLES = [
+    ['Event co-ordinator','All day','Final call on any change; holds the cut list.'],
+    ['Emcee','Stage','Script + cut list. Keeps every segment to time.'],
+    ['Stage manager','Side of stage','Cues AV and emcee; gives moderators 5-minute, 2-minute and wrap signals.'],
+    ['AV liaison','AV desk','Runs the master deck from laptop 1; laptop 2 and a pen drive as backup.'],
+    ['Sofitel liaison','All day','The banquet manager’s single contact: access, counts, food and bar timing, AV, the bill and incidentals.'],
+    ['Moderator, Panel 1','Stage',''],
+    ['Moderator, Panel 2','Stage',''],
+    ['Need-catcher, Panel 1','Front row','Writes down every need a Champion mentions; feeds dinner seating and follow-up.'],
+    ['Need-catcher, Panel 2','Front row',''],
+    ['Porch reception (2 people)','Hotel porch, 4:45–6:00','Receive Champions, call their host, walk them to the lounge.'],
+    ['Champions’ Lounge host','Lounge, 5:00–6:00','Introduce Champions to each other and to sponsors; separate tea service.'],
+    ['Registration desk (3 people)','Entrance, 4:30–6:15','Check payment, hand over badge and table card; unpaid members go to the payments desk.'],
+    ['Payments desk','Entrance','UPI QR for walk-ins; record the UTR here.'],
+    ['Sponsor liaison','All evening','Videos cued, stage timing, sponsor seats at their Champion’s table.'],
+    ['Table timekeepers (one per table)','Tables, 8:00–9:00','Usually the Champion Host. Discreet timer; keeps members to their turn.'],
+    ['Photographer liaison','All evening','Shot list: each Champion arriving, lamp lighting, recognition, both panels, every table, the group photo at 9.'],
+    ['Gift desk','Exit, from 9:00','Hands each gift to the host, who gives it to their Champion at the car.'],
+    ['Social media','All evening','Stories during the event; nothing from private conversations at the tables.']
+  ].map(a=>({role:a[0],where:a[1],notes:a[2],person:''}));
+
+  const DEC = [
+    ['Money flow: who collects member fees and invoices sponsors, and how is the venue contract holder repaid?','Contract holder collects and invoices / chapter account collects and repays the contract holder','Decide this week and write it down. One entity receives the money and issues sponsors’ tax invoices; the Event Co-ordinator and the Treasurer sign off.','2026-12-03'],
+    ['Refreshments at 5 PM: Sofitel hi-tea, or tea, coffee and mocktails only?','Hi-tea (per person, extra) / beverages only','Price both today. Dinner already has pass-around starters, so a light 5 PM spread is enough.','2026-12-04'],
+    ['Professional emcee or a member?','Professional (₹30,000–75,000) / member','A strong member saves money; a professional keeps time better with senior guests.','2026-12-04'],
+    ['How do we close the budget gap?','More paying members / one more sponsor / trim décor / ask Sofitel not to levy the service charge','Budget › Closing the gap has the numbers. Extra paying members cost little while food and drinks stay within the venue minimum; one more sponsor is the next easiest.','2026-12-05'],
+    ['Member introductions inside the 6–7 PM slot','Live 30-second intros (about 30 minutes) / Odyssey Reel (5 min) + stand by industry (5 min)','Reel + stand by industry. Every member is introduced, the Champions stay engaged, and the hour still fits the recognition of every Champion.','2026-12-05'],
+    ['Music: royalty-free only?','Royalty-free tracks / film music (needs licences)','Royalty-free for the reel, walk-ups and dinner.','2026-12-05'],
+    ['Champions’ Tables format','Every member meets 2 Champions (shorter turns) / every member meets 1 (longer turns)','Use the Tables calculator once Champions are locked. Keep each member’s turn at 3.5 minutes or more. Two Champions per member needs about 12 at the tables; with fewer, each member gets one table plus a Power Team round.','2026-12-08'],
+    ['Guaranteed guest count for Sofitel','—','Paid members + confirmed Champions + sponsor seats + crew and photographers. Revise by 8 December; final a day before.','2026-12-08'],
+    ['Share members’ table questions with Champions in advance?','Yes / no','Yes. Champions answer better and feel respected.','2026-12-09'],
+    ['Champions’ Panel format','One panel of six / two panels of three','Two panels of three.','2026-12-02','Decided','Two panels of three inside the 7–8 PM slot, about 27 minutes each including Q&A (Panel Question Bank).'],
+    ['Sponsor slots','—','—','2026-12-02','Decided','Title sponsor, two co-sponsors, a trophy sponsor and a gift sponsor (amounts in Budget).']
+  ].map(a=>({q:a[0],opts:a[1],rec:a[2],due:a[3],owner:'',status:a[4]||'Open',outcome:a[5]||''}));
+
+  const RISKS = [
+    ['Guests arrive at 5 PM but the hall is contracted from later in the evening','High','High','Written confirmation of access from about 2:30 PM for set-up and 5 PM for guests, with the price, by 3 Dec. If the hall is not free, hold the Meet & Greet in the pre-function area.'],
+    ['Spends exceed income: the budget already shows a gap before AV, 5 PM refreshments and early access are priced','High','High','Close the gap by 5 Dec (Budget); get a written Sofitel price for every extra; nothing is ordered without a quote in Budget.'],
+    ['Booking released or repriced because paperwork or payments are late','High','Medium','Signed contract and advance acknowledged by 3 Dec; menu, seating, florals and AV fixed by 3–5 Dec; alcohol brands by 6 Dec; guaranteed count revised by 8 Dec.'],
+    ['More plates on the night than the guaranteed count','Medium','Medium','Revise the count by 8 Dec. The kitchen cooks only a little over the guaranteed count, and extra plates cost more (Venue › plate check).'],
+    ['A Champion drops out in the last 48 hours','High','Medium','Keep two or three tentative names warm. Panels work with three. Hosts confirm by phone on 11 Dec and message on the morning.'],
+    ['Too few Champions at tables for every paying member','High','Medium','Use the Tables calculator. If turns fall below 3.5 minutes, switch to one table per member with longer turns.'],
+    ['The programme runs late and squeezes the tables','High','High','Buffers before 7, 8 and 9 PM; the emcee holds the cut list; the stage manager gives 5- and 2-minute signals.'],
+    ['Members pitch at the tables','High','Medium','Brief at the 8 Dec meeting, a rule card on every table, and the host keeps time and redirects.'],
+    ['Payments not collected before the event','High','Medium','Deadline 10 Dec; reconcile daily; badges only for Paid members; UPI desk for walk-ins.'],
+    ['Sponsors need GST invoices and nobody can issue them','Medium','Medium','Money flow decided by 3 Dec.'],
+    ['AV failure on the night','High','Low','Two laptops, a pen drive, the deck as PDF and video; technician on site from set-up. Ask Sofitel about a back-up generator.'],
+    ['A sponsor’s 2 minutes turns into a sales pitch','Medium','Medium','Written brief, host tone, hard stop at 2 minutes.'],
+    ['Champions leave before the photo and thanks','Medium','High','Group photo at 9:00 PM sharp, before the buffet opens; early leavers sit in Round 1 only.'],
+    ['Music played without the right licence','Medium','Low','Royalty-free tracks only.'],
+    ['Contract terms or member contacts exposed','High','Low','The public hub has no rates, contract terms or contacts. They live in the private data pack and the team’s Google Sheet. Never upload the pack, backups or the members file to GitHub.']
+  ].map(a=>({risk:a[0],impact:a[1],likely:a[2],mit:a[3],owner:'',status:'Open'}));
+
+  const VENUE = [
+    ['Booking','Venue','Sofitel Mumbai BKC, C-57 Bandra Kurla Complex, Bandra East, Mumbai 400051'],
+    ['Booking','Hall','Grand Salon'],
+    ['Booking','Published guest timings','5 PM Meet & Greet · 6 PM Introductions & Recognition · 7 PM Champions’ Panel · 8 PM Roundtables · 9 PM Drinks, dinner & networking'],
+    ['Booking','Contract details','Kept out of this public page: the contract has a confidentiality clause. Load the private data pack (Setup & sync) to see the terms, deadlines and contacts.']
+  ].map((a,i)=>({grp:a[0],label:a[1],value:a[2],ord:i+1}));
+
+  return {
+    cfg:[Object.assign({id:'cfg-main'},CFG_DEFAULT)],
+    show:ids('rs2',show), tasks:ids('tk2',T), digs:ids('dg',D), sponsors:ids('sp2',SP), budget:ids('bg2',B),
+    team:ids('ws2',TEAM), roles:ids('ro2',ROLES), decisions:ids('dc2',DEC), risks:ids('rk2',RISKS), venue:ids('vn',VENUE), members:[]
+  };
+})();
+
+/* ================= playbook (single source for page + export) ================= */
+const PLAYBOOK = [
+  {id:'idea',t:'The idea in one line',b:[
+    {p:'Make the Champions feel like honoured experts, and make sure every member leaves with a real conversation. Members ask, Champions advise, and the business follows afterwards through the hosts.'}]},
+  {id:'itinerary',t:'The published itinerary',b:[
+    {p:'This is what the Champions have been sent (invitation email and guest deck). The run of show fits inside these five blocks, so nothing on the night contradicts what they were told.'},
+    {table:{head:['Time','Block','What happens inside it'],rows:[
+      ['5:00–6:00 PM','Meet & Greet with the Dignitaries','Registration, refreshments, Champions’ Lounge; moderators brief panelists at 5:40'],
+      ['6:00–7:00 PM','Introductions & Panelist Recognition','Lamp lighting, President’s welcome, every Champion recognised with a trophy, title sponsor, the Odyssey Reel, members stand by industry, co-sponsors'],
+      ['7:00–8:00 PM','The Champions’ Panel','Two panels of three, about 27 minutes each including Q&A with credited member questions'],
+      ['8:00–9:00 PM','Exclusive Roundtable Conversations','Two 25-minute rounds of “ask, don’t pitch”'],
+      ['9:00 PM onwards','Drinks, Dinner & Open Networking','Group photo and vote of thanks at 9 sharp, then the lounge bar and buffet']]}}]},
+  {id:'changes',t:'What changed from the original plan, and why',b:[
+    {table:{head:['Original idea','Recommended','Why'],rows:[
+      ['Champions introduced with their achievements on screen','Keep it, inside the 6–7 PM “Introductions & Panelist Recognition”: lamp lighting with every Champion on stage, then each Champion’s achievements on screen and their trophy','Every Champion is honoured in the first hour of the programme, not after two and a half hours.'],
+      ['Each member introduced live for 30 seconds with a slide','A 5-minute Odyssey Reel (every member on screen for 3–4 seconds), members standing by industry group, and an event roster with contacts and top 3 clients','Sixty live intros take about 30 minutes, which is when senior guests stop listening. Members still get their moment on screen, and the details go home in the roster.'],
+      ['A 4-minute pitch per member at the round tables','4 minutes per member to ask one question about their own business: 30-second intro, the question, the answer','Champions are treated as experts, not targets. A good question tells them what the member does and gets the member useful advice.'],
+      ['One Champions’ Panel, 7–8 PM','Two panels of three inside the hour, each about 27 minutes including Q&A','Six panelists on one stage leaves each about five minutes; three per panel lets each one say something worth hearing.'],
+      ['Dinner at 9 PM, close afterwards','Group photo and vote of thanks at 9:00 sharp, before the buffet opens','Senior guests often leave as dinner begins; the photo and thanks must happen while they are all in the room.'],
+      ['—','A Champions’ Lounge during the Meet & Greet','Leaders come partly to meet each other. A space to do that is the cheapest way to make them feel looked after.'],
+      ['—','The best member questions asked on stage during the panels, credited by name and business','Members get visibility in front of every Champion without a pitch.']]}}]},
+  {id:'value',t:'What each side gets',b:[
+    {h:'Champions'},{ul:['Honoured on stage in the first hour of the programme: lamp lighting, achievements on screen, a trophy','A private lounge to meet the other Champions before the programme','A named host who looks after them from the porch to the car','Questions sent in advance, so they are never caught off guard','Professional photos within 24 hours and a clip of their panel within 72 hours','A room of business owners who asked for their advice, not their money']},
+    {h:'Members (₹6,000)'},{ul:['Refreshments, the lounge bar and dinner at Sofitel BKC','A seat at one or two Champions’ Tables, matched to their industry, with their own question','Their face, company and category in the Odyssey Reel, and their profile in the directory every Champion takes home','A chance to have their question asked on stage, credited by name and business','Professional photos','60–70 business leaders in one room']},
+    {h:'Sponsors'},{ul:['Branding across collaterals, the hall and digital promotion','A 1-minute video and 2 minutes on stage (title and co-sponsors)','The trophy sponsor presents the Champions’ trophies on stage','An advertisement in the event roster','A seat at the Champion of their choice for both table rounds','A Hot Seat at a Tuesday chapter meeting','A thank-you hamper']}]},
+  {id:'care',t:'Champion care protocol',b:[
+    {p:'Every Champion has one named Champion Host, usually the member who invited them. The host owns everything below.'},
+    {h:'Before the event'},{ul:['By 5 Dec: confirm attendance, arrival time and how long they can stay','By 8 Dec: collect their bio, photo and three achievements; their office approves the intro slide','By 10 Dec: send their brief: timings, panel questions, the members at their table and each member’s question','11 Dec: call about parking, arrival, dietary needs and anyone they are bringing','Morning of 13 Dec: a short message confirming the plan']},
+    {h:'On arrival'},{ul:['Wait at the porch from 4:45 (Champions are invited for 5:00); valet arranged in advance','Walk them to the Champions’ Lounge and introduce them to the other Champions and the President','The moderator briefs panelists in the lounge at 5:40 for five minutes']},
+    {h:'During the programme'},{ul:['Sit beside them in the Champions’ Row, with reserved name cards','Bring tea or water without being asked; protect them from members trying to pitch in the corridors','At the tables, keep time and hold members to the format','If they must leave early, seat them in Round 1 only and walk them out']},
+    {h:'After'},{ul:['Walk them to the car and hand over the gift there','Within 24 hours: a thank-you message with the five best photos','Within 72 hours: the clip of their panel','Any introduction they offered at the table: the host follows up within 48 hours, not the member']}]},
+  {id:'tables',t:'Champions’ Tables: “ask, don’t pitch”',b:[
+    {p:'8:00–9:00 PM, “Exclusive Roundtable Conversations” in the published itinerary. Each Champion stays at one table for both rounds. Members move. The Champion Host keeps time.'},
+    {p:'The number of Champions at the tables decides the format. With 60 members, two rounds and 18 minutes of talk per round, every member meets two Champions with a proper turn only if about 12 Champions sit at tables. With six Champions at the tables (the number confirmed on 2 December), each member gets one Champions’ Table, and spends the other round in a Power Team round at their own table (structured 1-2-1s with members from related categories). Every extra Champion who confirms for the tables improves the evening for about ten members.'},
+    {ol:['Host opens: who the Champion is and how the next 25 minutes work (1 minute)','Each member in turn: a 30-second intro (name, business, one line), then one question about their own business. The Champion answers.','Open conversation for the last few minutes: the Champion can ask the members anything','Host thanks the Champion. Cards are exchanged only if the Champion offers.']},
+    {p:'The best questions name the business in passing. For example: “We manufacture lifts for mid-rise residential projects. When your team picks a lift vendor, what decides it beyond price?” The Champion learns what the member does, answers as an expert, and remembers them, without being sold to.'},
+    {h:'Rules for members'},{ul:['One question, specific to your business; submit it by 9 December','No brochures, no samples, no request for an order or a meeting at the table','If the Champion is interested they will say so; your host follows up within 48 hours','Keep to your turn; the host signals one minute before the end']},
+    {h:'Question bank for members'},
+    {groups:[
+      ['Growing the business',['What is the first thing that breaks when a business grows from ₹5 crore to ₹50 crore, and how did you handle it?','When did you know it was time to stop doing everything yourself?','Would you grow by adding products or by adding cities first?','How do you decide when to say no to a big order?']],
+      ['Selling to larger companies',['When you place an order with a vendor like me, what decides it beyond price?','What gets a small vendor onto your approved list, and what gets them taken off it?','Who in your company should a vendor like me speak to first, and how?','What would make you trust a smaller company with a larger order?']],
+      ['Deals and trust',['What do you look for in a person before you do business with them?','What red flag in a partner have you learned to spot early?','How do you structure a first deal with someone new?']],
+      ['Cash flow and finance',['How did you manage cash flow when large clients paid late?','Should an MSME accept a large order on 90-day payment terms?','When does it make sense to raise debt, and when equity?']],
+      ['People and hiring',['How do you hire well when you cannot pay big-company salaries?','How do you keep good people from leaving?','When should a founder bring in a professional manager?']],
+      ['The founder’s role',['What should an entrepreneur stop doing after the first few years?','What do you never delegate?','Which early decision are you most glad you made?']],
+      ['Brand, technology and succession',['How did you build trust in your brand before anyone knew you?','Where is technology or AI actually saving your company money today?','How do you bring the next generation into the business without breaking what works?']]]}]},
+  {id:'panels',t:'Panels and the emcee',b:[
+    {p:'Questions for each Champion are in the Panel Question Bank doc. Each panel: an opener to all, one Insight and one Build question per Champion, then Q&A with two member questions sent in advance (credited by name and business) and one from the floor, then the lightning round (“one thing your business will need in the next 12 months”). Trophies are presented earlier, in the 6–7 PM recognition, so the panels end with thanks only.'},
+    {h:'Line-ups from the six confirmed Champions'},{ul:['Panel 1 — Building India: Manan Shah (Man Infra), Chattanathan Devarajan (Arya.ag), Ridhi Khosla Jalan (Anomalia)','Panel 2 — Building brands & businesses: Pritam Shah (Parag Milk Foods), Zuzer Lucknowala (Party Cruisers), Nikhil Barshikar (Imarticus Learning)','Add tentative Champions to whichever panel fits as they confirm; four per panel at most']},
+    {h:'Questions for Manan Shah (Man Infraconstruction)'},{ul:['Insight: “Around 2013 the group moved from infrastructure contracts, including ports, to building homes. What changed when your customer became the homebuyer?”','Insight: “You’ve said that if Mumbai has to grow, it has to grow inward. In Ghatkopar you brought ten buildings together into one project. What does it take to win that many housing societies’ trust?”','Build: “Tardeo, Pali Hill, even Miami: where is MICL building next?”','Partner: “A tower needs hundreds of vendors: lifts, tiles, electrical, fire, security. What gets a vendor onto your approved list, and what gets them removed?”']},
+    {h:'Moderator rules'},{ul:['Send Champions their questions 5–7 days ahead','Introduce each Champion in 20 seconds; the screen carries the rest','Keep answers to about 90 seconds and interrupt politely','Never quote turnover or valuation figures on stage','Stay off IPO timing, fundraising, competitors by name, politics, personal wealth and family disputes']},
+    {h:'Emcee cut list if the programme runs late'},{ol:['Drop “stand by industry” (5 minutes)','Recognition at 30 seconds per Champion on screen instead of 45','Shorten each panel’s Q&A from 7 to 4 minutes','Tables to 22 minutes per round','Never cut: lamp lighting, each Champion’s recognition, the Reel, the group photo, the vote of thanks']}]},
+  {id:'money',t:'Money: budget and collections',b:[
+    {p:'The budget is a plan: member tickets at the target, five sponsor slots (title, two co-sponsors, trophy, gift) and the leadership team kitty against the venue, décor, trophies and gifts, hampers, prints and photography. The figures are in the private data pack, not in this public page; Budget shows them once the pack is loaded.'},
+    {ul:['Members pay by UPI or bank transfer straight to the account the committee names and enter the transaction reference (UTR) on the registration form. No fees.','The Treasurer matches references against the bank statement every evening and marks members Paid in the Members tab.','A payment gateway gives each member an automatic receipt but typically costs about 2% plus GST on the fee: check current pricing before choosing one.','Badges are printed only for Paid members. Walk-ins pay at the payments desk by UPI.','Sponsors need a tax invoice from whichever entity collects the money. The venue contract is not in the chapter’s own name, so agree the money flow in writing first.','Every extra the venue package leaves out (AV, 5 PM refreshments, early access, service charge) goes into Budget as a quote before anyone says yes to it.']}]},
+  {id:'sources',t:'Sources for the cost benchmarks',b:[
+    {links:[['Sofitel Mumbai BKC per-plate listing (WedMeGood)','https://wedmegood.com/wedding-venues/Sofitel-Mumbai-BKC-789'],['LED video wall rental rates in India (Sparsa Digital)','https://sparsadigital.in/led-video-wall-for-events-price-size-rental-guide-in-india/'],['Anchor and emcee booking prices, 2026 guide (StarClinch)','https://starclinch.com/blog/anchor-emcee-booking-price-india/'],['Event photography listings, Mumbai (IndiaMART)','https://m.indiamart.com/impcat/event-photography.html'],['Sofitel Mumbai BKC meetings and events','https://sofitel.accor.com/en/hotels/6451/meetings.html'],['MICL’s vision for Mumbai (Business India), for Manan Shah’s questions','https://businessindia.co/magazine/corporate-report/micls-vision-for-mumbai']]},
+    {p:'These are public benchmarks. The budget itself now uses the committee’s figures and Sofitel’s proforma (private data pack).'}]}
+];
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => Number(v) || 0;
+const inr = n => (n < 0 ? '−' : '') + '₹' + Math.round(Math.abs(num(n))).toLocaleString('en-IN');
+const lakh = n => (n < 0 ? '−' : '') + '₹' + (Math.abs(n)/1e5).toFixed(2) + ' L';
+const uid = p => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const slug = s => String(s).toLowerCase().replace(/^(dr|adv|ca)\.?\s+/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function dParse(s){ const [y,m,d]=String(s).split('-').map(Number); return new Date(y,(m||1)-1,d||1); }
+function dLabel(s){ return s ? dParse(s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}) : 'No date'; }
+function daysBetween(a,b){ return Math.round((dParse(b)-dParse(a))/864e5); }
+function dMinus(s){ const n=daysBetween(s,EVENT_DAY); return n>0?'D-'+n:n===0?'Event day':'D+'+(-n); }
+const toMin = t => { const [h,m]=String(t).split(':').map(Number); return h*60+(m||0); };
+const fmtT = m => { m=((m%1440)+1440)%1440; let h=Math.floor(m/60), mm=String(m%60).padStart(2,'0'); const ap=h>=12?'PM':'AM'; h=h%12||12; return h+':'+mm+' '+ap; };
+const timeStr = d => d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const chip = (t,c='') => `<span class="chip ${c}">${esc(t)}</span>`;
+const ST_CLS = {'Done':'c-green','In progress':'c-blue','Blocked':'c-red','Confirmed':'c-green','Tentative':'c-amber','Invited':'c-blue','Declined':'c-red','Paid':'c-green','Registered':'c-blue','Cancelled':'c-red','Agreed':'c-blue','Invoiced':'c-amber','Pitched':'c-amber','Open slot':'c-gold','Open':'c-amber','Decided':'c-green','Watching':'c-blue','Closed':'c-green','High':'c-red','Medium':'c-amber'};
+const stChip = s => chip(s||'—', ST_CLS[s]||'');
+function sel(c,id,k,opts,v,extra=''){ const list = opts.includes(v)||v===undefined||v===''?opts:[v,...opts]; return `<select class="inl" data-chg="${c}" data-id="${esc(id)}" data-k="${k}" ${extra} aria-label="${esc(k)}">${list.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`; }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),3200); }
+function download(name, text, type='text/plain'){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
+async function copyText(text){ try{ await navigator.clipboard.writeText(text); return true; }catch(e){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} ta.remove(); return ok; } }
+
+/* ================= store ================= */
+let S; let BATCH = false;
+function blank(){ const d={}; COLLS.forEach(c=>d[c]=[]); return {data:d, local:{url:'',key:'',user:''}, meta:{lastPull:0,seeded:false}}; }
+function seed(dirty){ COLLS.forEach(c=>(SEED[c]||[]).forEach(r=>{ if(!get(c,r.id)) S.data[c].push(Object.assign(JSON.parse(JSON.stringify(r)),{u:0},dirty?{_d:1,_v:1}:{})); })); }
+function load(){
+  S = blank();
+  try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const p=JSON.parse(raw); Object.assign(S.data,p.data||{}); Object.assign(S.local,p.local||{}); Object.assign(S.meta,p.meta||{}); } }catch(e){}
+  COLLS.forEach(c=>{ if(!Array.isArray(S.data[c])) S.data[c]=[]; });
+  if(!S.meta.seeded){ seed(false); S.meta.seeded=true; S.meta.planV=PLAN_V; save(); }
+}
+/* v1 → v2: published itinerary, real budget lines, venue contract tasks. Untouched starter records are replaced; anything edited or added stays. */
+const V1_ID = /^(rs|tk|dc|rk|bg|sp|ro|ws)-\d\d$/;
+const TITLE_K = {show:'seg',tasks:'title',decisions:'q',risks:'risk',budget:'item',sponsors:'name',roles:'role',team:'ws',venue:'label'};
+const needsUpgrade = () => S.meta.seeded && (S.meta.planV||1) < PLAN_V;
+function upgradePlan(){
+  let added=0, removed=0, kept=0;
+  batch(()=>{
+    Object.keys(TITLE_K).forEach(c=>{
+      const old=all(c).filter(r=>V1_ID.test(r.id));
+      old.forEach(r=>{ if(c==='show' || (!num(r.u) && !r.ed)){ remove(c,r.id); removed++; } else kept++; });
+      const have=new Set(all(c).map(r=>String(r[TITLE_K[c]]||'').trim().toLowerCase()));
+      (SEED[c]||[]).forEach(r=>{ if(get(c,r.id) && !get(c,r.id).del) return; if(have.has(String(r[TITLE_K[c]]||'').trim().toLowerCase())) return; const n=JSON.parse(JSON.stringify(r)); n.del=false; put(c,n); delete get(c,n.id).ed; added++; });
+    });
+    const c=cfg(), add={}; Object.keys(CFG_DEFAULT).forEach(k=>{ if(c[k]===undefined) add[k]=CFG_DEFAULT[k]; }); if(Object.keys(add).length) put('cfg',Object.assign({id:'cfg-main'},add));
+    S.meta.planV=PLAN_V;
+  });
+  render(true); toast(`Plan updated: ${added} added, ${removed} replaced${kept?`, ${kept} edited items kept`:''}`);
+}
+function loadPack(j){
+  let n=0, skipped=0;
+  batch(()=>Object.keys(j.data||{}).forEach(c=>{ if(!COLLS.includes(c)||c==='members') return; (j.data[c]||[]).forEach(r=>{
+    if(!r||!r.id) return; const ex=get(c,r.id); const rec=Object.assign({},r); const partial=rec._p; delete rec._p;
+    if(partial && (!ex||ex.del)){ skipped++; return; }
+    put(c,rec); n++; }); }));
+  S.meta.packV=j.v||1; save(); render(true);
+  toast(`Private data pack loaded: ${n} items${skipped?`, ${skipped} skipped (not in this plan)`:''}`);
+}
+function save(){ if(BATCH) return; try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){ toast('This browser could not save. Export a backup from Setup.'); } }
+function batch(fn){ BATCH=true; try{ fn(); } finally { BATCH=false; save(); Sync.soon(); } }
+const all = c => S.data[c].filter(r=>!r.del);
+const get = (c,id) => S.data[c].find(r=>r.id===id);
+function put(c, rec){
+  let r = get(c, rec.id);
+  if(r) Object.assign(r, rec); else { r = Object.assign({}, rec); S.data[c].push(r); }
+  r.u = Date.now(); r.by = S.local.user || ''; r.ed = 1; r._d = 1; r._v = (r._v||0)+1;
+  save(); if(!BATCH) Sync.soon(); return r;
+}
+function remove(c,id){ const r=get(c,id); if(r){ r.del=true; r.u=Date.now(); r._d=1; r._v=(r._v||0)+1; save(); Sync.soon(); } }
+function cfg(){ return get('cfg','cfg-main') || put('cfg', Object.assign({id:'cfg-main'}, CFG_DEFAULT)); }
+const clean = r => { const o={}; Object.keys(r).forEach(k=>{ if(!['id','u','by','del','_d','_v'].includes(k)) o[k]=r[k]; }); return o; };
+const dirtyCount = () => COLLS.reduce((a,c)=>a+S.data[c].filter(r=>r._d).length,0);
+
+/* ================= team sync (Google Sheet via Apps Script) ================= */
+function pill(state, txt){ $('#pillDot').className='dot '+(state||''); $('#pillTxt').textContent=txt; }
+function merge(recs){
+  let changed=false;
+  recs.forEach(x=>{
+    if(!S.data[x.c]) return;
+    const loc=get(x.c,x.id);
+    if(loc && loc._d) return;
+    const same = loc && JSON.stringify(clean(loc))===JSON.stringify(x.data) && !!loc.del===!!x.del;
+    const nr = Object.assign({id:x.id}, x.data, {u:x.u, by:x.by||'', del:!!x.del});
+    if(loc){ Object.keys(loc).forEach(k=>delete loc[k]); Object.assign(loc,nr); } else S.data[x.c].push(nr);
+    if(!same) changed=true;
+  });
+  return changed;
+}
+const Sync = {
+  busy:false, t:null, poll:null, msg:'',
+  on(){ return !!(S.local.url && S.local.key); },
+  async call(body){
+    const res = await fetch(S.local.url,{method:'POST',body:JSON.stringify(Object.assign({key:S.local.key,user:S.local.user||''},body))});
+    const txt = await res.text(); let j;
+    try{ j=JSON.parse(txt); }catch(e){ throw new Error('The sync link did not return data. Use the Web app URL ending in /exec, deployed with access for “Anyone”.'); }
+    if(!j.ok) throw new Error(j.error||'Sync failed');
+    return j;
+  },
+  soon(){ if(!this.on()) return; clearTimeout(this.t); this.t=setTimeout(()=>this.run(),1200); },
+  async run(){
+    if(!this.on()||this.busy) return; this.busy=true; pill('busy','Syncing…');
+    try{
+      const dirty=[]; COLLS.forEach(c=>S.data[c].forEach(r=>{ if(r._d) dirty.push({c,r,v:r._v}); }));
+      const body = dirty.length ? {action:'push',since:S.meta.lastPull||0,records:dirty.map(x=>({c:x.c,id:x.r.id,data:clean(x.r),del:!!x.r.del}))} : {action:'pull',since:S.meta.lastPull||0};
+      const j = await this.call(body);
+      dirty.forEach(x=>{ if(x.r._v===x.v) delete x.r._d; });
+      const changed = merge(j.records||[]);
+      S.meta.lastPull = j.serverTime || S.meta.lastPull; S.meta.lastOk = Date.now(); this.msg=''; save();
+      pill('ok','Synced '+timeStr(new Date()));
+      if(changed) render(false);
+    }catch(e){ this.msg=e.message; pill('err','Sync problem'); if(TAB==='setup') render(false); }
+    finally{ this.busy=false; }
+  },
+  start(){
+    clearInterval(this.poll);
+    if(!this.on()){ pill('','Local only'); return; }
+    this.run();
+    this.poll=setInterval(()=>{ if(document.visibilityState==='visible') this.run(); },30000);
+  }
+};
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') Sync.run(); });
+
+async function connect(){
+  S.local.url=$('#s-url').value.trim(); S.local.key=$('#s-key').value.trim(); S.local.user=$('#s-user').value.trim() || S.local.user; save();
+  if(!S.local.url||!S.local.key){ toast('Add both the Web app URL and the team key'); return; }
+  pill('busy','Connecting…');
+  try{
+    const j = await Sync.call({action:'pull',since:0});
+    const recs = j.records||[];
+    if(!recs.length){
+      if(confirm('The shared sheet is empty. Upload this plan (the starter plan plus anything added in this browser) so the whole team works from it?')){
+        COLLS.forEach(c=>S.data[c].forEach(r=>{ r._d=1; r._v=(r._v||0)+1; })); S.meta.lastPull=0; save();
+        await Sync.run(); toast('Plan uploaded. Share the hub link and the team key with your team.');
+      }
+    } else {
+      const n = dirtyCount();
+      if(n===0 || confirm('The shared sheet already holds the team’s plan. Replace what is in this browser with it? '+n+' change(s) made only in this browser will be lost.')){
+        const d={}; COLLS.forEach(c=>d[c]=[]); S.data=d; merge(recs); S.meta.lastPull=j.serverTime; S.meta.seeded=true; save();
+        toast('Connected. You are working on the shared plan.');
+      }
+    }
+    Sync.start(); render(true);
+  }catch(e){ Sync.msg=e.message; pill('err','Sync problem'); toast(e.message); render(true); }
+}
+function disconnect(){ if(!confirm('Stop syncing in this browser? Your copy stays here; the shared sheet is not changed.')) return; S.local.url=''; S.local.key=''; save(); Sync.start(); render(true); }
+
+/* ================= derived numbers ================= */
+function finance(){
+  const c=cfg(), M=all('members'), SPs=all('sponsors'), B=all('budget');
+  const price=num(c.price), target=num(c.target);
+  const regM=M.filter(m=>m.reg==='Registered'||m.reg==='Paid');
+  const tick={est:target*price, committed:regM.length*price, recv:M.reduce((a,m)=>a+num(m.paid),0)};
+  const sp={plan:SPs.filter(s=>s.status!=='Declined').reduce((a,s)=>a+num(s.amount),0), agreed:SPs.filter(s=>SP_COMMITTED.includes(s.status)).reduce((a,s)=>a+num(s.amount),0), recv:SPs.filter(s=>s.status==='Paid').reduce((a,s)=>a+num(s.amount),0)};
+  const incOther=B.filter(b=>b.type==='Income');
+  const oth={est:incOther.reduce((a,b)=>a+num(b.est),0), best:incOther.reduce((a,b)=>a+best(b),0), recv:incOther.reduce((a,b)=>a+num(b.act),0)};
+  const plate=num(c.plate), plateGst=plate*(1+num(c.gst)/100);
+  const exp=B.filter(b=>b.type!=='Income').map(b=>Object.assign({},b));
+  exp.forEach(b=>{ if(b.formula==='fnb') b.est=num(c.covers)*plate; if(b.formula==='fnbgst') b.est=num(c.covers)*plate*num(c.gst)/100; });
+  const cont=exp.filter(b=>b.formula!=='contingency').reduce((a,b)=>a+best(b),0)*0.05;
+  exp.forEach(b=>{ if(b.formula==='contingency') b.est=cont; });
+  const E={est:exp.reduce((a,b)=>a+num(b.est),0), best:exp.reduce((a,b)=>a+best(b),0), act:exp.reduce((a,b)=>a+num(b.act),0), paid:exp.reduce((a,b)=>a+num(b.paidAmt),0)};
+  const incPlan=tick.est+sp.plan+oth.best;
+  const net=incPlan-E.best;
+  const spNeeded=Math.max(0,E.best-tick.est-oth.best);
+  const committed=tick.committed+sp.agreed+oth.best;
+  const unpriced=exp.filter(b=>!best(b));
+  return {c,price,target,tick,sp,oth,exp,E,incPlan,incTarget:incPlan,net,spNeeded,committed,plate,plateGst,unpriced,loaded:plate>0||E.best>0,costPerHead:E.best/Math.max(1,num(c.covers)),received:tick.recv+sp.recv+oth.recv};
+}
+function venueMaths(){
+  const c=cfg(), plate=num(c.plate), minRev=num(c.minRev), mg=num(c.mg), covers=num(c.covers);
+  if(!plate||!minRev) return null;
+  const cook=num(c.cook)||100, sur=num(c.sur);
+  const food=covers*plate, drinksLeft=Math.max(0,minRev-food), cooked=Math.floor(mg*cook/100), over=Math.max(0,covers-cooked);
+  return {plate,minRev,mg,covers,cook,sur,food,drinksLeft,cooked,over,overCost:over*plate*sur/100,foodAtMg:mg*plate,drinksAtMg:Math.max(0,minRev-mg*plate),plateGst:plate*(1+num(c.gst)/100)};
+}
+function best(b){ return num(b.act)||num(b.quote)||num(b.est); }
+function rosCompute(){
+  const rows=all('show').sort((a,b)=>num(a.ord)-num(b.ord)); let t=null; const out=[];
+  rows.forEach(r=>{ let start; if(r.fixed){ start=toMin(r.fixed); if(t!==null) out.push({slack:start-t,before:r}); } else start = t===null?toMin('17:00'):t; const end=start+num(r.dur); out.push({r,start,end}); t=end; });
+  return out;
+}
+function tableChamps(){ return all('digs').filter(d=>d.status==='Confirmed' && d.tables!=='No').sort((a,b)=>a.name.localeCompare(b.name)); }
+function attending(){ return all('members').filter(m=>m.reg==='Paid'||m.reg==='Registered'); }
+function tableMaths(){
+  const c=cfg(); const reg=attending().length; const m=num(c.tmMembers)||reg||num(c.target);
+  const champs=tableChamps(); const d=champs.length; const R=Math.max(1,Math.min(3,num(c.rounds)||2));
+  const talk=Math.max(0,num(c.roundMins)-num(c.overhead));
+  if(!d) return {ok:false,m,d,R,champs,talk};
+  const seatsA=Math.ceil(m/d), seatsB=Math.ceil(m/(d*R));
+  return {ok:true,m,d,R,champs,talk,seatsA,minsA:talk/seatsA,seatsB,minsB:talk/seatsB,source:num(c.tmMembers)?'set by you':reg?'registered so far':'target'};
+}
+const CL_RULES = [
+  [CL.BE,['real estate','building material','facilities management','home automation','solar','vastu','plywood','3d arch','fire fighting','kids furniture','elevator','floor','material testing','marble','tiles','doors','wall mural','furniture','office chairs','home textiles','wallpaper','lighting','cables','windows','wall panels','interior','bathroom','sports court','pvd','architect','security systems','security equipment','painting','dehumidifier','pest control','kitchens','electrical contractor','hardware material','home theatre','prefabricated']],
+  [CL.HW,['health','dietician','nutrition','fitness','dentist','cosmetolog','podiatrist','eyewear','eye surgeon','diagnostic','ayurveda','sports training']],
+  [CL.IS,['thermocol','pipe manufacturing','steel','plastic','movers','welding','courier','weighing','customs','denim','agriculture','spices','vending']],
+  [CL.GB,['printing','sports events','artist management','candles','trophies','ad films','brand building','uniforms','jute bags','outdoor advertising','chocolatier','filmmaker','musical talent','watches','silver','bag manufacturer','exhibition','social media','fragrances','crockery','bathrobes','website','e-commerce consultancy','jewellery']],
+  [CL.PS,['bridal','wedding','choreographer','florist','makeup','graphologist','canvas','fashion designer','tailoring','disc jockey','holidays','leather','crystals','car service','pre owned cars','marriage law','foreign education','baker','restaurant','catering','party planner','mobiles','ngo','stem']],
+  [CL.PF,['lawyer','coach','automation','tax','travel management','cloud','erp','computer','loans','stock broker','forex','investment banking','software','insurance','bpo','cyber','human resources','cfo','trainer','gps','ipr','hr consultancy','mutual fund','company secretary','bank auction','car rental']]
+];
+function guessCluster(cat){ const c=String(cat||'').toLowerCase(); if(!c) return ''; for(const [cl,keys] of CL_RULES) if(keys.some(k=>c.includes(k))) return cl; return ''; }
+
+/* ================= views ================= */
+const UI = {ws:'All',owner:'All',st:'Open',q:'',mq:'',mreg:'All',mcl:'All',lastFocus:null};
+const TABS = [['overview','Overview'],['show','Run of show'],['roadmap','Roadmap'],['team','Team'],['champions','Champions'],['members','Members'],['tables','Champions’ Tables'],['sponsors','Sponsors'],['venue','Venue'],['budget','Budget'],['playbook','Playbook'],['setup','Setup & sync']];
+let TAB = (location.hash||'#overview').slice(1); if(!TABS.some(t=>t[0]===TAB)) TAB='overview';
+let PENDING=false;
+
+function taskRow(t){
+  const late = t.status!=='Done' && t.due && t.due < todayStr();
+  return `<div class="task${t.status==='Done'?' done':''}${late?' late':''}">
+    <input type="checkbox" data-act="toggleTask" data-id="${esc(t.id)}" ${t.status==='Done'?'checked':''} aria-label="Mark done">
+    <div class="t"><div class="ttl">${esc(t.title)}</div>
+      <div class="meta">${chip(t.ws)}${t.owner?`<span>· ${esc(t.owner)}</span>`:'<span class="muted">· no owner yet</span>'}${t.due?`<span class="${late?'pri-High':''}">· ${late?'Overdue, ':''}${dLabel(t.due)}</span>`:''}${t.pri==='High'?'<span class="pri-High">· High</span>':''}${t.status!=='To do'&&t.status!=='Done'?' '+stChip(t.status):''}</div>
+      ${t.notes?`<div class="small muted">${esc(t.notes)}</div>`:''}</div>
+    <button class="btn ghost sm" data-act="edit" data-c="tasks" data-id="${esc(t.id)}">Edit</button></div>`;
+}
+
+function vOverview(){
+  const today=todayStr(), T=all('tasks'), F=finance();
+  const done=T.filter(t=>t.status==='Done').length;
+  const overdue=T.filter(t=>t.status!=='Done'&&t.due&&t.due<today).sort((a,b)=>a.due.localeCompare(b.due));
+  const soon=T.filter(t=>t.status!=='Done'&&t.due&&t.due>=today&&daysBetween(today,t.due)<=3).sort((a,b)=>a.due.localeCompare(b.due)||(a.pri==='High'?-1:1));
+  const D=all('digs'), conf=D.filter(d=>d.status==='Confirmed'), tent=D.filter(d=>d.status==='Tentative'||d.status==='Invited');
+  const M=all('members'), paid=M.filter(m=>m.reg==='Paid'), reg=M.filter(m=>m.reg==='Registered');
+  const decs=all('decisions').filter(d=>d.status!=='Decided').sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+  const risks=all('risks').filter(r=>r.status!=='Closed'&&r.impact==='High');
+  const tb=tableMaths();
+  const kpi=(l,v,n,cls='')=>`<div class="card kpi"><div class="l">${l}</div><div class="v ${cls}">${v}</div><div class="n">${n}</div></div>`;
+  return `<h2>Where we stand</h2><p class="sub">Everything for the evening in one place. Tick tasks as they finish; the numbers below update for everyone when team sync is on.</p>
+  <div class="kpis">
+    ${kpi('Champions confirmed',conf.length,`${tent.length} tentative · ${conf.filter(d=>d.tables!=='No').length} for tables`)}
+    ${kpi('Members paid',`${paid.length}<span class="small muted"> / ${num(F.c.target)}</span>`,`${reg.length} registered, not yet paid`)}
+    ${kpi('Money received',inr(F.received),`tickets ${inr(F.tick.recv)} · sponsors ${inr(F.sp.recv)}`)}
+    ${F.loaded?kpi('Result on plan',inr(F.net),`income ${inr(F.incPlan)} − spends ${inr(F.E.best)}`,F.net<0?'neg':'pos'):kpi('Result on plan','—','load the private data pack')}
+    ${kpi('Sponsors signed',inr(F.sp.agreed),F.sp.plan?`of ${inr(F.sp.plan)} planned`:`${all('sponsors').filter(s=>SP_COMMITTED.includes(s.status)).length} agreed`)}
+    ${kpi('Tasks done',`${done}<span class="small muted"> / ${T.length}</span>`,`${overdue.length} overdue`,overdue.length?'neg':'')}
+  </div>
+  ${needsUpgrade()?upgradeBanner():''}
+  ${!F.loaded?packBanner():''}
+  ${F.loaded&&F.net<0?`<div class="callout red"><p><b>The budget is ${inr(-F.net)} short</b> (income on plan ${inr(F.incPlan)}, spends ${inr(F.E.best)})${F.unpriced.length?`, and ${F.unpriced.length} items are not priced yet: ${esc(F.unpriced.map(b=>b.item.split(':')[0]).join(', '))}`:''}. <a href="#budget" data-tab="budget">Closing the gap</a></p></div>`:''}
+  ${F.plate?`<div class="callout"><p><b>Each member’s own dinner costs about ${inr(F.plateGst)} with GST against the ₹${num(F.c.price).toLocaleString('en-IN')} ticket.</b> Everything else, including every Champion’s plate, the décor, trophies and drinks, is paid for by sponsors and chapter funds.</p></div>`:''}
+  <div class="grid g2">
+    <div class="card"><div class="row"><h3>Due in the next 3 days</h3><span class="sp"></span><button class="btn sm" data-tab="roadmap">Roadmap</button></div>
+      ${soon.length?`<div class="tlist">${soon.slice(0,10).map(taskRow).join('')}</div>${soon.length>10?`<p class="small muted">+${soon.length-10} more in Roadmap</p>`:''}`:'<p class="muted">Nothing due.</p>'}</div>
+    <div class="card"><h3>Overdue</h3>${overdue.length?`<div class="tlist">${overdue.slice(0,10).map(taskRow).join('')}</div>`:'<p class="muted">Nothing overdue.</p>'}</div>
+    <div class="card"><h3>Decisions to make</h3>${decs.length?decs.map(d=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><b style="flex:1;min-width:0">${esc(d.q)}</b>${d.due?chip('by '+dLabel(d.due),d.due<today?'c-red':''):''}</div><div class="small muted">Recommended: ${esc(d.rec)}</div><div class="row" style="margin-top:4px"><button class="btn sm" data-act="edit" data-c="decisions" data-id="${esc(d.id)}">Record decision</button></div></div>`).join(''):'<p class="muted">All decided.</p>'}</div>
+    <div class="card"><h3>Champions’ Tables check</h3>${tbSummary(tb,false)}
+      <h3 class="mt">High-impact risks</h3>${risks.map(r=>`<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(r.risk)}</b><br><span class="muted">${esc(r.mit)}</span></div>`).join('')||'<p class="muted">None open.</p>'}
+      <div class="row mt"><button class="btn sm" data-act="add" data-c="risks">Add a risk</button><button class="btn sm ghost" data-act="showRisks">See all risks</button></div></div>
+  </div>
+  ${UI.showRisks?vRisks():''}`;
+}
+function packBanner(){ return `<div class="callout"><p><b>Budget figures, sponsor amounts and the venue contract are not in this public page.</b> ${Sync.on()?'Ask the person who set up sync to load the private data pack once; it then reaches everyone.':'Load the private data pack once in <a href="#setup" data-tab="setup">Setup & sync</a>, ideally with team sync on so everyone gets it.'}</p></div>`; }
+function upgradeBanner(){ return `<div class="callout"><p><b>This hub has an updated plan:</b> the run of show matched to the published itinerary, the real budget lines, sponsor slots and the venue-contract tasks. Items you edited or added are kept.</p><div class="row" style="margin-top:8px"><button class="btn pri sm" data-act="upgradePlan">Update the plan</button></div></div>`; }
+function vRisks(){
+  return `<div class="card mt"><div class="row"><h3>All risks</h3><span class="sp"></span><button class="btn sm" data-act="add" data-c="risks">Add</button></div><div class="tw"><table><thead><tr><th>Risk</th><th>Impact</th><th>Likelihood</th><th>What we do about it</th><th>Owner</th><th>Status</th><th></th></tr></thead><tbody>${all('risks').map(r=>`<tr><td>${esc(r.risk)}</td><td>${stChip(r.impact)}</td><td>${stChip(r.likely)}</td><td class="small">${esc(r.mit)}</td><td>${esc(r.owner)||'<span class="muted">—</span>'}</td><td>${sel('risks',r.id,'status',['Open','Watching','Closed'],r.status)}</td><td><button class="btn ghost sm" data-act="edit" data-c="risks" data-id="${esc(r.id)}">Edit</button></td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
+function vShow(){
+  const rows=rosCompute();
+  const prog=rows.filter(x=>x.r&&['stage','panel','tables','close'].includes(x.r.ph)).reduce((a,x)=>a+num(x.r.dur),0);
+  const buf=rows.filter(x=>x.slack!==undefined&&x.before&&x.before.ph!=='arrive');
+  let ph=null;
+  return `<h2>Run of show</h2><p class="sub">Times cascade from the fixed anchors (5, 6, 7, 8 and 9 PM, as in the published itinerary). Change a segment’s minutes and everything after it moves; the grey rows show the buffer left before the next anchor.</p>
+  <div class="itin">${ITIN.map(([t,b,d])=>`<div><b>${esc(t)}</b>${esc(b)}<br><span>${esc(d)}</span></div>`).join('')}</div>
+  <div class="row no-print" style="margin-bottom:8px"><button class="btn pri" data-act="add" data-c="show">Add segment</button><button class="btn" data-act="print">Print</button><span class="sp"></span>
+  <span class="small muted">On stage and at tables: <b>${prog} min</b>${buf.length?' · buffers: '+buf.map(x=>`<b class="${x.slack<0?'pri-High':''}">${x.slack} min</b> before ${fmtT(toMin(x.before.fixed))}`).join(', '):''}</span></div>
+  <div class="tw"><table class="ros"><thead><tr><th>Time</th><th>Segment</th><th class="num">Min</th><th>Who / where</th><th>What happens</th><th class="hide-sm">On screen</th><th class="hide-sm">Owner</th><th class="no-print"></th></tr></thead><tbody>
+  ${rows.map(x=>{
+    if(x.slack!==undefined){ const s=x.slack; return `<tr class="slack"><td></td><td colspan="7">${s<0?`<b class="pri-High">Over by ${-s} min</b> before “${esc(x.before.seg)}” at ${fmtT(toMin(x.before.fixed))}`:s===0?`No buffer before “${esc(x.before.seg)}”`:`<b>${s} min</b> buffer before “${esc(x.before.seg)}” at ${fmtT(toMin(x.before.fixed))}`}</td></tr>`; }
+    const r=x.r; const head=r.ph!==ph?`<tr class="blk"><td colspan="8">${esc(PHASES[r.ph]||r.ph)}</td></tr>`:''; ph=r.ph;
+    return head+`<tr class="ph-${esc(r.ph)}"><td class="time">${fmtT(x.start)}<div class="small muted" style="font-weight:400">to ${fmtT(x.end)}</div></td>
+      <td><b>${esc(r.seg)}</b>${r.fixed?`<div>${chip('fixed '+fmtT(toMin(r.fixed)),'c-gold')}</div>`:''}</td>
+      <td class="num"><input class="inl" type="number" min="0" data-chg="show" data-id="${esc(r.id)}" data-k="dur" data-num="1" value="${num(r.dur)}" style="width:64px" aria-label="Minutes"></td>
+      <td class="small">${esc(r.who)}</td><td class="small">${esc(r.detail)}</td><td class="small hide-sm">${esc(r.screen)}</td><td class="small hide-sm">${esc(r.owner)}</td>
+      <td class="no-print nowrap"><button class="btn ghost sm" data-act="mv" data-d="-1" data-id="${esc(r.id)}" aria-label="Move up">↑</button><button class="btn ghost sm" data-act="mv" data-d="1" data-id="${esc(r.id)}" aria-label="Move down">↓</button><button class="btn ghost sm" data-act="edit" data-c="show" data-id="${esc(r.id)}">Edit</button></td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+
+function vRoadmap(){
+  const today=todayStr(); let T=all('tasks');
+  const owners=[...new Set(T.map(t=>t.owner).filter(Boolean))].sort();
+  const total=T.length, done=T.filter(t=>t.status==='Done').length;
+  if(UI.ws!=='All') T=T.filter(t=>t.ws===UI.ws);
+  if(UI.owner==='(no owner)') T=T.filter(t=>!t.owner); else if(UI.owner!=='All') T=T.filter(t=>t.owner===UI.owner);
+  if(UI.st==='Open') T=T.filter(t=>t.status!=='Done'); else if(UI.st!=='All') T=T.filter(t=>t.status===UI.st);
+  if(UI.q){ const q=UI.q.toLowerCase(); T=T.filter(t=>(t.title+' '+t.notes+' '+t.owner).toLowerCase().includes(q)); }
+  const groups={}; T.forEach(t=>{ (groups[t.due||'']=groups[t.due||'']||[]).push(t); });
+  const keys=Object.keys(groups).sort((a,b)=>(a||'9999').localeCompare(b||'9999'));
+  const wsStats=WS.map(w=>{ const a=all('tasks').filter(t=>t.ws===w); const d=a.filter(t=>t.status==='Done').length; return {w,n:a.length,d}; }).filter(x=>x.n);
+  return `<h2>Roadmap</h2><p class="sub">Every task from today to the follow-up, by due date. Assign an owner to each one; filter by your name to see your list.</p>
+  <div class="card" style="margin-bottom:14px"><div class="row"><b>${done} of ${total} done</b><span class="sp"></span><button class="btn pri sm no-print" data-act="add" data-c="tasks">Add task</button></div>
+    <div class="bar" style="margin:8px 0 12px"><i style="width:${total?Math.round(done/total*100):0}%"></i></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px 16px">${wsStats.map(s=>`<div class="small"><div class="row"><span>${esc(s.w)}</span><span class="sp"></span><span class="muted">${s.d}/${s.n}</span></div><div class="bar"><i style="width:${Math.round(s.d/s.n*100)}%"></i></div></div>`).join('')}</div></div>
+  <div class="filters no-print">
+    <input type="search" placeholder="Search tasks" data-filter="q" value="${esc(UI.q)}" aria-label="Search tasks">
+    <select data-filter="ws" aria-label="Workstream">${['All',...WS].map(o=>`<option${o===UI.ws?' selected':''}>${esc(o)}</option>`).join('')}</select>
+    <select data-filter="owner" aria-label="Owner">${['All','(no owner)',...owners].map(o=>`<option${o===UI.owner?' selected':''}>${esc(o)}</option>`).join('')}</select>
+    <select data-filter="st" aria-label="Status">${['Open','All',...TASK_ST].map(o=>`<option${o===UI.st?' selected':''}>${esc(o)}</option>`).join('')}</select>
+  </div>
+  ${keys.length?keys.map(k=>`<div class="day${k===today?' today':''}"><h3>${k?dLabel(k):'No date'}</h3>${k?`<span class="small muted">${dMinus(k)}${k===today?' · today':''}${k<today?' · past':''}</span>`:''}</div><div class="tlist">${groups[k].sort((a,b)=>(a.pri==='High'?0:1)-(b.pri==='High'?0:1)).map(taskRow).join('')}</div>`).join(''):'<div class="empty">No tasks match these filters.</div>'}`;
+}
+
+function vTeam(){
+  const T=all('tasks'), today=todayStr();
+  return `<h2>Team and delegation</h2><p class="sub">One lead per workstream, and a named person for every role on the day. The suggested teams come from the chapter’s existing leadership roles.</p>
+  <div class="grid g3">${all('team').map(w=>{ const a=T.filter(t=>t.ws===w.ws), d=a.filter(t=>t.status==='Done').length, late=a.filter(t=>t.status!=='Done'&&t.due&&t.due<today).length;
+    return `<div class="card"><div class="row"><h3 style="margin:0;flex:1">${esc(w.ws)}</h3><button class="btn ghost sm" data-act="edit" data-c="team" data-id="${esc(w.id)}">Edit</button></div>
+      <label class="f">Lead</label><input type="text" list="people" data-chg="team" data-id="${esc(w.id)}" data-k="lead" value="${esc(w.lead)}" placeholder="Name">
+      <p class="small"><span class="muted">Suggested team:</span> ${esc(w.team)}</p><p class="small" style="margin:4px 0 8px">${esc(w.resp)}</p>
+      <div class="row small"><span>${d}/${a.length} tasks done</span>${late?chip(late+' overdue','c-red'):''}<span class="sp"></span><button class="btn sm" data-act="filterWs" data-ws="${esc(w.ws)}">Tasks</button></div>
+      <div class="bar" style="margin-top:6px"><i style="width:${a.length?Math.round(d/a.length*100):0}%"></i></div></div>`; }).join('')}</div>
+  <div class="row mt" style="margin-bottom:8px"><h3 style="margin:0">On-the-day roles</h3><span class="sp"></span><button class="btn sm" data-act="add" data-c="roles">Add role</button></div>
+  <div class="tw"><table><thead><tr><th>Role</th><th>Person</th><th>Where / when</th><th>Notes</th><th></th></tr></thead><tbody>
+  ${all('roles').map(r=>`<tr><td><b>${esc(r.role)}</b></td><td><input class="inl" type="text" list="people" data-chg="roles" data-id="${esc(r.id)}" data-k="person" value="${esc(r.person)}" placeholder="Name" aria-label="Person"></td><td class="small">${esc(r.where)}</td><td class="small">${esc(r.notes)}</td><td><button class="btn ghost sm" data-act="edit" data-c="roles" data-id="${esc(r.id)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function vChampions(){
+  const order={Confirmed:0,Invited:1,Tentative:2,Declined:3};
+  const D=all('digs').sort((a,b)=>(order[a.status]??9)-(order[b.status]??9)||String(a.panel).localeCompare(String(b.panel))||a.name.localeCompare(b.name));
+  const cnt=s=>D.filter(d=>d.status===s).length;
+  const panel=p=>D.filter(d=>d.panel===p&&d.status!=='Declined');
+  const line=(p)=>{ const a=panel(p); return `<div><b>${p}</b> <span class="muted small">(${a.length})</span><div class="small">${a.map(d=>esc(d.name==='Attendee to be named'?d.org:d.name)+(d.status!=='Confirmed'?' <span class="muted">('+esc(d.status.toLowerCase())+')</span>':'')).join(', ')||'<span class="muted">nobody yet</span>'}</div></div>`; };
+  return `<h2>Champions</h2><p class="sub">Every dignitary, their host, their stage role and the care checklist. Achievements entered here go on their intro slide.</p>
+  <div class="row" style="margin-bottom:12px">${chip(cnt('Confirmed')+' confirmed','c-green')}${chip(cnt('Tentative')+' tentative','c-amber')}${chip(cnt('Invited')+' invited','c-blue')}${chip(cnt('Declined')+' declined','c-red')}<span class="sp"></span><button class="btn pri sm" data-act="add" data-c="digs">Add Champion</button></div>
+  <div class="card" style="margin-bottom:14px"><div class="grid g3">${line('Panel 1')}${line('Panel 2')}${line('Felicitation only')}</div></div>
+  <div class="grid g3">${D.map(d=>{ const done=DIG_CHECKS.filter(([k])=>d[k]).length;
+    return `<div class="card dcard"><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(d.name)}</h3><div class="co">${esc([d.title,d.org].filter(Boolean).join(', '))}</div></div>${sel('digs',d.id,'status',DIG_ST,d.status)}</div>
+      <dl class="kv"><dt>Host</dt><dd>${esc(d.host)||'<span class="pri-High">not assigned</span>'}</dd>
+        <dt>Stage</dt><dd>${sel('digs',d.id,'panel',['Panel 1','Panel 2','Felicitation only','Not decided'],d.panel)}</dd>
+        <dt>Tables</dt><dd>${sel('digs',d.id,'tables',['Yes','No','Ask'],d.tables)}</dd>
+        ${d.stay?`<dt>Stays until</dt><dd>${esc(d.stay)}</dd>`:''}
+        <dt>Best for</dt><dd>${(d.clusters||[]).map(c=>chip(CL_SHORT[c]||c)).join(' ')||'<span class="muted">—</span>'}</dd></dl>
+      <div class="row" style="margin-top:10px"><span class="small muted">Care checklist ${done}/${DIG_CHECKS.length}</span><span class="sp"></span><button class="btn ghost sm" data-act="edit" data-c="digs" data-id="${esc(d.id)}">Edit</button></div>
+      <div class="bar" style="margin-top:4px"><i style="width:${Math.round(done/DIG_CHECKS.length*100)}%"></i></div>
+      <div class="checks">${DIG_CHECKS.map(([k,l])=>`<label class="ck${d[k]?' on':''}"><input type="checkbox" data-chg="digs" data-id="${esc(d.id)}" data-k="${k}" ${d[k]?'checked':''}>${esc(l)}</label>`).join('')}</div></div>`; }).join('')}</div>`;
+}
+
+function vMembers(){
+  const F=finance(), Mall=all('members');
+  if(!Mall.length) return `<h2>Members</h2><div class="card empty"><h3>No members loaded yet</h3><p>Import <b>members-PRIVATE.csv</b> (name, company, category, cluster, contacts) or the MCOM Buddy Report Excel (names only).<br>The file is read in this browser; with team sync on, it goes to your private Google Sheet. It never goes to GitHub.</p><button class="btn pri" data-act="importMembers">Import members</button></div>`;
+  let M=Mall.slice().sort((a,b)=>slug(a.name).localeCompare(slug(b.name)));
+  if(UI.mreg!=='All') M=M.filter(m=>(m.reg||'Not yet')===UI.mreg);
+  if(UI.mcl!=='All') M=M.filter(m=>(m.cluster||'')===UI.mcl);
+  if(UI.mq){ const q=UI.mq.toLowerCase(); M=M.filter(m=>[m.name,m.company,m.category].join(' ').toLowerCase().includes(q)); }
+  const cnt=s=>Mall.filter(m=>(m.reg||'Not yet')===s).length;
+  const reg=cnt('Registered'), paid=cnt('Paid');
+  const champName=id=>{ const d=id&&get('digs',id); return d?(d.name==='Attendee to be named'?d.org:d.name):''; };
+  const tb=tableMaths();
+  return `<h2>Members</h2><p class="sub">Registration, payment and table allocation for all ${Mall.length} members. Choosing “Paid” fills in ₹${num(F.c.price).toLocaleString('en-IN')} and today’s date; change them if needed.</p>
+  <div class="kpis">
+    <div class="card kpi"><div class="l">Paid</div><div class="v">${paid}</div><div class="n">target ${num(F.c.target)}</div></div>
+    <div class="card kpi"><div class="l">Registered, not paid</div><div class="v">${reg}</div><div class="n">${inr(reg*F.price)} to collect</div></div>
+    <div class="card kpi"><div class="l">Collected from members</div><div class="v">${inr(F.tick.recv)}</div><div class="n">at ₹${num(F.c.price).toLocaleString('en-IN')} per ticket</div></div>
+    <div class="card kpi"><div class="l">Questions received</div><div class="v">${attending().filter(m=>m.q).length}</div><div class="n">of ${attending().length} attending</div></div>
+    <div class="card kpi"><div class="l">Reel details received</div><div class="v">${attending().filter(m=>m.reel==='Yes').length}</div><div class="n">of ${attending().length} attending</div></div>
+  </div>
+  <div class="filters no-print">
+    <input type="search" placeholder="Search name, company, category" data-filter="mq" value="${esc(UI.mq)}" aria-label="Search members">
+    <select data-filter="mreg" aria-label="Registration">${['All',...REG_ST].map(o=>`<option${o===UI.mreg?' selected':''}>${esc(o)}</option>`).join('')}</select>
+    <select data-filter="mcl" aria-label="Cluster">${['All',...CLUSTERS,''].map(o=>`<option value="${esc(o)}"${o===UI.mcl?' selected':''}>${esc(o||'(no cluster)')}</option>`).join('')}</select>
+    <span class="sp"></span><button class="btn sm" data-act="add" data-c="members">Add member</button><button class="btn sm" data-act="importMembers">Import</button><button class="btn sm" data-act="exportMembers">Download CSV</button>
+  </div>
+  <p class="small muted">${M.length} shown</p>
+  <div class="tw"><table><thead><tr><th>Member</th><th class="hide-sm">Cluster</th><th>Registration</th><th class="num">Paid ₹</th><th>Question</th>${Array.from({length:tb.R},(_,i)=>`<th class="hide-sm">Table R${i+1}</th>`).join('')}<th></th></tr></thead><tbody>
+  ${M.map(m=>`<tr><td><b>${esc(m.name)}</b><div class="small muted">${esc([m.company,m.category].filter(Boolean).join(' · '))}</div>${m.notes?`<div class="small" style="color:var(--amber)">${esc(m.notes)}</div>`:''}</td>
+    <td class="hide-sm">${m.cluster?chip(CL_SHORT[m.cluster]||m.cluster):'<span class="muted small">—</span>'}</td>
+    <td>${sel('members',m.id,'reg',REG_ST,m.reg||'Not yet')}</td>
+    <td class="num"><input class="inl" type="number" min="0" data-chg="members" data-id="${esc(m.id)}" data-k="paid" data-num="1" value="${num(m.paid)||''}" placeholder="0" aria-label="Amount paid"></td>
+    <td>${m.q?chip('received','c-green'):'<span class="muted small">—</span>'}</td>
+    ${Array.from({length:tb.R},(_,i)=>`<td class="small hide-sm">${esc(champName(m['r'+(i+1)]))||'<span class="muted">—</span>'}</td>`).join('')}
+    <td><button class="btn ghost sm" data-act="edit" data-c="members" data-id="${esc(m.id)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function tbSummary(tb, withButtons=true){
+  if(!tb.ok) return `<p class="muted">Mark Champions as Confirmed (and not “No” for tables) to see how the tables work out.</p>`;
+  const recA = tb.minsA>=3.5;
+  const opt=(t,seats,mins,meets,mode,rec)=>`<div class="card" style="padding:12px;${rec?'border-color:var(--gold);background:var(--gold-bg)':''}"><div class="row"><b>${t}</b>${rec?chip('recommended','c-gold'):''}</div>
+    <div class="small" style="margin-top:4px">${seats} members per table · <b>${mins.toFixed(1)} min</b> each · every member meets <b>${meets}</b> Champion${meets>1?'s':''}</div>
+    ${mins<3?'<div class="small pri-High">Under 3 minutes each is too short for a real answer.</div>':''}
+    ${withButtons?`<button class="btn sm ${rec?'gold':''}" style="margin-top:8px" data-act="alloc" data-mode="${mode}">Allocate this way</button>`:''}</div>`;
+  const needFor2=Math.ceil(tb.m/Math.max(1,Math.floor(tb.talk/3.5)));
+  return `<p class="small" style="margin-top:0">${tb.m} members (${tb.source}) · ${tb.d} Champions at tables · ${tb.R} round${tb.R>1?'s':''} · ${tb.talk} min of talk per round</p>
+  <div class="grid" style="gap:8px">${opt('A. Every member at a table in every round',tb.seatsA,tb.minsA,tb.R,'A',recA)}${opt('B. Every member at one table',tb.seatsB,tb.minsB,1,'B',!recA)}</div>
+  ${!recA&&tb.R>1?`<p class="small" style="margin-bottom:0">With format B, members not at a Champion’s table in a round run a Power Team round at their own tables, then swap. For every member to meet ${tb.R} Champions with at least 3.5 minutes each, about <b>${needFor2} Champions</b> need to sit at tables.</p>`:''}
+  ${withButtons?'':'<p class="small"><a href="#tables" data-tab="tables">Open the Tables calculator</a></p>'}`;
+}
+
+function vTables(){
+  const c=cfg(), tb=tableMaths(), mem=attending();
+  const champName=d=>d.name==='Attendee to be named'?d.org:d.name;
+  const inp=(k,l)=>`<div><label class="f">${l}</label><input type="number" min="0" data-chg="cfg" data-id="cfg-main" data-k="${k}" data-num="1" value="${esc(c[k])}"></div>`;
+  const spAt={}; all('sponsors').forEach(s=>{ if(s.champ&&SP_COMMITTED.includes(s.status)) (spAt[s.champ]=spAt[s.champ]||[]).push(s.name); });
+  let board='';
+  if(tb.ok){
+    board=`<div class="row mt no-print" style="margin-bottom:8px"><h3 style="margin:0">Table allocation</h3><span class="sp"></span><button class="btn sm" data-act="print">Print table lists</button><button class="btn sm danger" data-act="clearAlloc">Clear allocation</button></div>
+    <div class="board">${tb.champs.map(d=>`<div class="card tcard"><h3>${esc(champName(d))}</h3><div class="small muted">${esc(d.org)}${d.host?' · host '+esc(d.host):''}</div>${spAt[d.id]?`<div class="small" style="margin-top:4px">${chip('Sponsor seat','c-gold')} ${esc(spAt[d.id].join(', '))}</div>`:''}
+      ${Array.from({length:tb.R},(_,i)=>{ const list=mem.filter(m=>m['r'+(i+1)]===d.id); return `<div class="rnd">Round ${i+1} · ${list.length}</div>${list.length?`<ol>${list.map(m=>`<li>${esc(m.name)} <span class="small muted">${esc(m.category||'')}</span></li>`).join('')}</ol>`:'<div class="small muted">Nobody yet</div>'}`; }).join('')}</div>`).join('')}</div>`;
+    const seated=(m,i)=>m['r'+(i+1)]&&tb.champs.some(d=>d.id===m['r'+(i+1)]);
+    const un=Array.from({length:tb.R},(_,i)=>mem.filter(m=>!seated(m,i)));
+    const none=mem.filter(m=>Array.from({length:tb.R},(_,i)=>i).every(i=>!seated(m,i)));
+    const anyAlloc=mem.some(m=>m.r1||m.r2||m.r3);
+    if(mem.length&&anyAlloc) board+=`<div class="card mt"><h3>Who is not at a Champion’s table</h3>
+      ${none.length?`<div class="callout red" style="margin:8px 0"><p><b>No Champions’ Table at all (${none.length}):</b> ${none.map(m=>esc(m.name)).join(', ')}</p></div>`:'<p class="small" style="color:var(--green)">Every attending member has at least one Champions’ Table.</p>'}
+      ${un.map((l,i)=>`<div class="small" style="margin-top:6px"><b>Round ${i+1}: ${mem.length-l.length} at Champions’ Tables, ${l.length} in the Power Team round</b>${l.length?`<div class="muted">${l.map(m=>esc(m.name)).join(', ')}</div>`:''}</div>`).join('')}
+      <p class="small muted">Members not at a Champion’s table in a round sit at their own tables for a Power Team round: structured 1-2-1s with members from related categories. Change any member’s table from Members › Edit.</p></div>`;
+  }
+  return `<h2>Champions’ Tables</h2><p class="sub">Each Champion stays at one table; members move between rounds and ask one question about their own business. Set the numbers, choose a format, then allocate. Members are matched to Champions relevant to their industry and never meet the same Champion twice.</p>
+  <div class="grid g2"><div class="card"><h3>Calculator</h3>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">
+      ${inp('tmMembers','Members attending (0 = use registered)')}${inp('rounds','Rounds (1–3)')}${inp('roundMins','Minutes per round')}${inp('overhead','Minutes per round for host intro, open talk, wrap')}
+    </div>
+    <p class="small muted">Champions at tables: confirmed Champions not marked “No” for tables (currently ${tb.d}). Registered or paid members: ${mem.length}. Sponsors who chose a Champion sit at that table in addition.</p></div>
+    <div class="card"><h3>Formats</h3>${tbSummary(tb,true)}</div></div>
+  ${board}`;
+}
+
+function vSponsors(){
+  const SPs=all('sponsors'), F=finance();
+  return `<h2>Sponsors</h2><p class="sub">The title sponsor, two co-sponsors, the trophy and gift sponsors, with each deliverable tracked to the day.</p>
+  ${!F.loaded?packBanner():''}
+  <div class="kpis">
+    <div class="card kpi"><div class="l">Planned</div><div class="v">${inr(F.sp.plan)}</div><div class="n">${SPs.filter(s=>s.status!=='Declined').length} slots in the budget</div></div>
+    <div class="card kpi"><div class="l">Signed</div><div class="v">${inr(F.sp.agreed)}</div><div class="n">${SPs.filter(s=>SP_COMMITTED.includes(s.status)).length} agreed, invoiced or paid</div></div>
+    <div class="card kpi"><div class="l">Still to sign</div><div class="v">${inr(Math.max(0,F.sp.plan-F.sp.agreed))}</div><div class="n">${SPs.filter(s=>s.status==='Open slot').length} open slots</div></div>
+    <div class="card kpi"><div class="l">Received</div><div class="v">${inr(F.sp.recv)}</div><div class="n">status “Paid”</div></div>
+  </div>
+  <div class="callout"><p><b>What a co-sponsor gets</b> (from the sponsorship creative): premium branding across collaterals, venue and digital; a video of up to 1 minute shown to 60–70 business leaders; 2 minutes on stage; an advertisement in the event roster; a seat with the Champion of their choice; a Hot Seat at a Tuesday chapter meeting.</p></div>
+  <div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn pri sm" data-act="add" data-c="sponsors">Add sponsor</button></div>
+  <div class="grid g3">${SPs.map(s=>{ const ch=s.champ&&get('digs',s.champ);
+    return `<div class="card"><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(s.name)}</h3><div class="small muted">${esc(s.tier)}${s.contact?' · '+esc(s.contact):''}</div></div>${sel('sponsors',s.id,'status',SP_ST,s.status)}</div>
+      <dl class="kv"><dt>Amount</dt><dd><input class="inl" type="number" min="0" data-chg="sponsors" data-id="${esc(s.id)}" data-k="amount" data-num="1" value="${num(s.amount)||''}" placeholder="0" aria-label="Amount"></dd>
+      <dt>Champion</dt><dd>${ch?esc(ch.name==='Attendee to be named'?ch.org:ch.name):'<span class="muted">not chosen</span>'}</dd>
+      ${s.owner?`<dt>Managed by</dt><dd>${esc(s.owner)}</dd>`:''}${s.slot?`<dt>Stage slot</dt><dd>${esc(s.slot)}</dd>`:''}${s.hot?`<dt>Hot Seat</dt><dd>${dLabel(s.hot)}</dd>`:''}</dl>
+      ${s.notes?`<p class="small muted" style="margin:8px 0 0">${esc(s.notes)}</p>`:''}
+      ${s.tier!=='In-kind'?`<div class="checks">${SP_CHECKS.map(([k,l])=>`<label class="ck${s[k]?' on':''}"><input type="checkbox" data-chg="sponsors" data-id="${esc(s.id)}" data-k="${k}" ${s[k]?'checked':''}>${esc(l)}</label>`).join('')}</div>`:''}
+      <div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn ghost sm" data-act="edit" data-c="sponsors" data-id="${esc(s.id)}">Edit</button></div></div>`; }).join('')}</div>`;
+}
+
+function gapOptions(F){
+  const gap=-F.net; if(gap<=0) return '';
+  const c=F.c, v=venueMaths(), o=[];
+  const n=Math.ceil(gap/Math.max(1,F.price));
+  o.push(`<b>${n} more paying members</b> (${num(c.target)+n} instead of ${num(c.target)}) bring in ${inr(n*F.price)}.${v?` Their plates come out of the ${inr(v.minRev)} venue minimum first, so they add cost only once food and drinks pass it.`:''}`);
+  o.push(`<b>One more sponsor at ${inr(gap)}</b>: for example the lounge bar, the 5 PM refreshments or the event roster.`);
+  const decor=F.exp.find(b=>/d[ée]cor/i.test(b.item)); if(decor&&best(decor)>=gap) o.push(`<b>Trim décor by ${inr(gap)}</b> (${inr(best(decor))} now, ${Math.round(gap/best(decor)*100)}% of it).`);
+  if(num(c.svc)) o.push(`<b>Ask Sofitel to waive the service charge</b>: about ${inr(c.svc)} with GST on the proforma.`);
+  return `<div class="callout red"><p><b>Closing the gap: ${inr(gap)} short on plan.</b> Any one of these closes it:</p><ul style="margin:6px 0 0;padding-left:20px">${o.map(x=>`<li>${x}</li>`).join('')}</ul>${F.unpriced.length?`<p style="margin-top:6px">Not priced yet, so the real gap is larger: ${esc(F.unpriced.map(b=>b.item).join('; '))}.</p>`:''}</div>`;
+}
+function vBudget(){
+  const F=finance(), c=F.c;
+  const inp=(k,l)=>`<div><label class="f">${l}</label><input type="number" min="0" data-chg="cfg" data-id="cfg-main" data-k="${k}" data-num="1" value="${esc(c[k])}"></div>`;
+  const incRows=all('budget').filter(b=>b.type==='Income');
+  const SPs=all('sponsors').filter(s=>s.status!=='Declined');
+  return `<h2>Budget</h2><p class="sub">The committee’s budget, with Sofitel’s proforma as the venue quote. The best number for each line is the actual if entered, otherwise the quote, otherwise the budget figure.</p>
+  ${!F.loaded?packBanner():''}
+  <div class="kpis">
+    <div class="card kpi"><div class="l">Income on plan</div><div class="v">${inr(F.incPlan)}</div><div class="n">tickets ${inr(F.tick.est)} · sponsors ${inr(F.sp.plan)} · other ${inr(F.oth.best)}</div></div>
+    <div class="card kpi"><div class="l">Spends (best)</div><div class="v">${inr(F.E.best)}</div><div class="n">paid so far ${inr(F.E.paid)}</div></div>
+    <div class="card kpi"><div class="l">Result on plan</div>${F.loaded?`<div class="v ${F.net<0?'neg':'pos'}">${inr(F.net)}</div><div class="n">${F.net<0?'shortfall':'surplus'}</div>`:'<div class="v">—</div><div class="n">load the private data pack</div>'}</div>
+    <div class="card kpi"><div class="l">Income committed now</div><div class="v">${inr(F.committed)}</div><div class="n">registered members, signed sponsors, other income</div></div>
+    <div class="card kpi"><div class="l">Received</div><div class="v">${inr(F.received)}</div><div class="n">members ${inr(F.tick.recv)} · sponsors ${inr(F.sp.recv)}</div></div>
+  </div>
+  ${F.loaded?gapOptions(F):''}
+  <h3>Income</h3>
+  <div class="tw" style="margin-bottom:16px"><table><thead><tr><th>Line</th><th class="num">Plan</th><th class="num">Committed now</th><th class="num">Received</th><th></th></tr></thead><tbody>
+    <tr><td><b>Member tickets</b><div class="small muted">${num(c.target)} × ${inr(F.price)} · from the Members tab</div></td><td class="num">${inr(F.tick.est)}</td><td class="num">${inr(F.tick.committed)}</td><td class="num">${inr(F.tick.recv)}</td><td></td></tr>
+    ${SPs.map(s=>`<tr><td>${esc(s.name)}<div class="small muted">${esc(/sponsor/i.test(s.tier)?s.tier:s.tier+' sponsor')} · ${esc(s.status)}</div></td><td class="num">${inr(s.amount)}</td><td class="num">${SP_COMMITTED.includes(s.status)?inr(s.amount):'—'}</td><td class="num">${s.status==='Paid'?inr(s.amount):'—'}</td><td><button class="btn ghost sm" data-act="edit" data-c="sponsors" data-id="${esc(s.id)}">Edit</button></td></tr>`).join('')}
+    ${incRows.map(b=>`<tr><td>${esc(b.item)}<div class="small muted">${esc(b.cat)}</div></td><td class="num">${inr(best(b))}</td><td class="num">${inr(best(b))}</td><td class="num">${inr(b.act)}</td><td><button class="btn ghost sm" data-act="edit" data-c="budget" data-id="${esc(b.id)}">Edit</button></td></tr>`).join('')}
+  </tbody><tfoot><tr><td>Total</td><td class="num">${inr(F.incPlan)}</td><td class="num">${inr(F.committed)}</td><td class="num">${inr(F.received)}</td><td></td></tr></tfoot></table></div>
+  <div class="row" style="margin-bottom:8px"><h3 style="margin:0">Spends</h3><span class="sp"></span><button class="btn pri sm" data-act="addBudget">Add line</button></div>
+  <div class="tw"><table><thead><tr><th>Item</th><th class="num">Budget</th><th class="num">Quote</th><th class="num">Actual</th><th class="num">Paid</th><th class="num">Best</th><th class="hide-sm">Basis</th><th></th></tr></thead><tbody>
+  ${F.exp.map(b=>`<tr><td><b>${esc(b.item)}</b><div class="small muted">${esc(b.cat)}${b.vendor?' · '+esc(b.vendor):''}${b.formula?' · '+chip('calculated','c-gold'):''}${!best(b)?' · '+chip('not priced','c-amber'):''}</div></td>
+    <td class="num">${inr(b.est)}</td>
+    <td class="num"><input class="inl" type="number" min="0" data-chg="budget" data-id="${esc(b.id)}" data-k="quote" data-num="1" value="${num(b.quote)||''}" placeholder="—" aria-label="Quote"></td>
+    <td class="num"><input class="inl" type="number" min="0" data-chg="budget" data-id="${esc(b.id)}" data-k="act" data-num="1" value="${num(b.act)||''}" placeholder="—" aria-label="Actual"></td>
+    <td class="num"><input class="inl" type="number" min="0" data-chg="budget" data-id="${esc(b.id)}" data-k="paidAmt" data-num="1" value="${num(b.paidAmt)||''}" placeholder="—" aria-label="Paid"></td>
+    <td class="num"><b>${inr(best(b))}</b></td><td class="small muted hide-sm" style="min-width:220px">${esc(b.basis)}</td>
+    <td><button class="btn ghost sm" data-act="edit" data-c="budget" data-id="${esc(b.id)}">Edit</button></td></tr>`).join('')}
+  </tbody><tfoot><tr><td>Total</td><td class="num">${inr(F.E.est)}</td><td></td><td class="num">${inr(F.E.act)}</td><td class="num">${inr(F.E.paid)}</td><td class="num">${inr(F.E.best)}</td><td class="hide-sm"></td><td></td></tr></tfoot></table></div>
+  <div class="card mt"><h3>Assumptions</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">
+    ${inp('price','Ticket price (₹)')}${inp('target','Paying members (plan)')}${inp('covers','Expected plates (all heads)')}${inp('plate','Dinner per plate, before tax (₹)')}${inp('gst','GST on food (%)')}</div>
+    <p class="small muted">Plates = members + Champions + sponsor seats + crew, emcee and photographers. ${F.plate?`Dinner per plate with GST: <b>${inr(F.plateGst)}</b>. `:''}The venue minimum and guaranteed count are in <a href="#venue" data-tab="venue">Venue</a>.</p></div>`;
+}
+
+function vVenue(){
+  const c=cfg(), v=venueMaths(), today=todayStr();
+  const inp=(k,l)=>`<div><label class="f">${l}</label><input type="number" min="0" data-chg="cfg" data-id="cfg-main" data-k="${k}" data-num="1" value="${esc(c[k])}"></div>`;
+  const facts=all('venue').sort((a,b)=>(VGRP.indexOf(a.grp)+1||99)-(VGRP.indexOf(b.grp)+1||99)||num(a.ord)-num(b.ord));
+  const groups=[...new Set(facts.map(f=>f.grp))];
+  const T=all('tasks').filter(t=>t.ws==='Venue & F&B'&&t.status!=='Done').sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
+  const plateCard=v?`<div class="card"><h3>Plate check</h3>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))">${inp('covers','Expected plates')}${inp('mg','Guaranteed count now')}</div>
+    <dl class="kv">
+      <dt>Food at ${v.covers} plates</dt><dd>${inr(v.food)} of the ${inr(v.minRev)} minimum</dd>
+      <dt>Left for drinks</dt><dd>${inr(v.drinksLeft)} before anything is billed above the minimum (at ${v.mg} plates it would be ${inr(v.drinksAtMg)})</dd>
+      <dt>Kitchen cooks for</dt><dd>${v.cooked} plates (${v.cook}% of the guaranteed ${v.mg})</dd>
+      <dt>Each member’s plate</dt><dd>${inr(v.plateGst)} with GST, against the ${inr(num(c.price))} ticket</dd></dl>
+    ${v.over?`<div class="callout red" style="margin:10px 0 0"><p><b>${v.over} plates more than the kitchen will cook.</b> Raise the guaranteed count to ${v.covers} by 8 December: the hotel does not answer for plates beyond the cooked count${v.sur?`, and each costs ${v.sur}% more (about ${inr(v.overCost)} here)`:''}.</p></div>`:v.covers>v.mg?`<p class="small" style="margin:8px 0 0">Within the kitchen’s margin, but give Sofitel the real count (${v.covers}) by 8 December.</p>`:'<p class="small" style="margin:8px 0 0;color:var(--green)">The guaranteed count covers the expected plates.</p>'}</div>`:'';
+  return `<h2>Venue & contract</h2><p class="sub">Sofitel Mumbai BKC: what is booked, what the package covers and leaves out, the deadlines, the house rules and the people to call.</p>
+  ${!v&&!facts.some(f=>f.grp!=='Booking')?packBanner():''}
+  <div class="grid g2">
+    ${plateCard}
+    <div class="card"><div class="row"><h3 style="margin:0">Open venue tasks</h3><span class="sp"></span><button class="btn sm" data-act="filterWs" data-ws="Venue & F&B">All venue tasks</button></div>
+      ${T.length?`<div class="tlist">${T.slice(0,8).map(taskRow).join('')}</div>${T.length>8?`<p class="small muted">+${T.length-8} more in Roadmap</p>`:''}`:'<p class="muted">All done.</p>'}</div>
+  </div>
+  <div class="row mt" style="margin-bottom:8px"><span class="sp"></span><button class="btn sm" data-act="add" data-c="venue">Add a fact</button></div>
+  <div class="vgrid">${groups.map(g=>`<div class="card"><h3>${esc(g)}</h3>${facts.filter(f=>f.grp===g).map(f=>`<div class="fact"><div class="fl">${esc(f.label)}<button class="btn ghost sm no-print" data-act="edit" data-c="venue" data-id="${esc(f.id)}" aria-label="Edit ${esc(f.label)}">Edit</button></div><div class="fv">${esc(f.value)}</div></div>`).join('')}</div>`).join('')}</div>`;
+}
+
+function pbHTML(){
+  const blk=b=>{
+    if(b.p) return `<p>${esc(b.p)}</p>`;
+    if(b.h) return `<h4>${esc(b.h)}</h4>`;
+    if(b.ul) return `<ul>${b.ul.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+    if(b.ol) return `<ol>${b.ol.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`;
+    if(b.table) return `<div class="tw"><table><thead><tr>${b.table.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.table.rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${i?'small':''}">${i===0?'<b>'+esc(c)+'</b>':esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    if(b.groups) return `<div class="grid g2">${b.groups.map(([t,qs])=>`<div class="card" style="padding:12px"><b>${esc(t)}</b><ul>${qs.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+    if(b.links) return `<ul>${b.links.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>`;
+    return '';
+  };
+  return PLAYBOOK.map(s=>`<section class="card" id="pb-${s.id}"><h3>${esc(s.t)}</h3>${s.b.map(blk).join('')}</section>`).join('');
+}
+function vPlaybook(){
+  return `<h2>Playbook</h2><p class="sub">The thinking behind the plan: what changed from the first idea, what each side gets, how Champions are looked after, and how the tables work. Export the whole plan for review from here.</p>
+  <div class="row no-print" style="margin-bottom:12px"><button class="btn pri" data-act="exportMD">Download the plan (Markdown)</button><button class="btn" data-act="copyMD">Copy the plan</button></div>
+  <div class="toc no-print">${PLAYBOOK.map(s=>`<a class="chip" href="#pb-${s.id}" data-act="jump" data-to="pb-${s.id}">${esc(s.t)}</a>`).join('')}</div>
+  <div class="play">${pbHTML()}</div>`;
+}
+
+function vSetup(){
+  const on=Sync.on();
+  return `<h2>Setup & sync</h2><p class="sub">Turn on team sync so everyone edits the same plan, load the member list, and back up or export the plan.</p>
+  <div class="grid g2">
+  <div class="card"><h3>Team sync</h3>
+    ${on?`<div class="callout green"><p><b>Connected.</b> Changes are shared through your Google Sheet every few seconds. ${S.meta.lastOk?'Last sync '+timeStr(new Date(S.meta.lastOk))+'.':''}</p></div>`:`<div class="callout"><p><b>Local only.</b> Until sync is on, everything you enter stays in this browser and nobody else sees it.</p></div>`}
+    ${Sync.msg?`<div class="callout red"><p>${esc(Sync.msg)}</p></div>`:''}
+    <label class="f" for="s-user">Your name (shown on your edits)</label><input id="s-user" type="text" value="${esc(S.local.user)}" data-act-input="user">
+    <label class="f" for="s-url">Web app URL (ends in /exec)</label><input id="s-url" type="url" value="${esc(S.local.url)}" placeholder="https://script.google.com/macros/s/…/exec">
+    <label class="f" for="s-key">Team key</label><input id="s-key" type="password" value="${esc(S.local.key)}" autocomplete="off">
+    <div class="row mt">${on?`<button class="btn pri" data-act="syncNow">Sync now</button><button class="btn danger" data-act="disconnect">Stop syncing here</button>`:`<button class="btn pri" data-act="connect">Connect</button>`}</div>
+    <p class="small muted">The URL and key are stored only in this browser. Share them with the team privately, never in the GitHub repository.</p></div>
+  <div class="card"><h3>Set up the shared sheet (once, 10 minutes)</h3><ol class="steps">
+    <li>Create a new Google Sheet, for example “Night of the Champions – hub data”.</li>
+    <li>In the sheet: <b>Extensions → Apps Script</b>. Delete what is there and paste the script below.</li>
+    <li>Change <code>CHANGE-THIS-PASSWORD</code> to a team key, and save.</li>
+    <li><b>Deploy → New deployment → Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Deploy and approve the permissions (Advanced → Go to project → Allow).</li>
+    <li>Copy the Web app URL, paste it on the left with the team key, and press <b>Connect</b>. The first person uploads the starter plan; everyone after that gets the team’s plan.</li>
+    <li>Optional: reload the sheet and use <b>Event hub → Refresh readable tabs</b> to see Tasks, Members and Budget as normal tabs.</li></ol>
+    <div class="row"><button class="btn" data-act="copyGs">Copy the script</button><button class="btn" data-act="toggleGs">${UI.showGs?'Hide':'Show'} the script</button></div>
+    ${UI.showGs?`<pre class="code">${esc($('#gsCode').textContent)}</pre>`:''}</div>
+  <div class="card"><h3>Private data pack</h3><p class="small">Budget figures, sponsor amounts, the Sofitel contract terms, deadlines and contacts are kept out of this public page. Load <b>notc-private-pack.json</b> once, ideally after connecting team sync, and it reaches everyone through the Google Sheet. Never upload it to GitHub.</p>
+    <div class="row">${needsUpgrade()?'<button class="btn pri" data-act="upgradePlan">Update the plan first</button>':`<button class="btn pri" data-act="importJson">Load the private data pack</button>`}${S.meta.packV?chip('loaded in this browser','c-green'):''}</div></div>
+  <div class="card"><h3>Members</h3><p class="small">Import <b>members-PRIVATE.csv</b> (name, company, category, cluster, contacts) or the MCOM Buddy Report Excel (names only). Importing again updates empty fields and never removes anyone.</p>
+    <div class="row"><button class="btn pri" data-act="importMembers">Import members</button><button class="btn" data-act="exportMembers">Download members CSV</button></div></div>
+  <div class="card"><h3>Plan for review</h3><p class="small">A single Markdown file with the run of show, roadmap, Champions, sponsors, budget, venue terms, decisions, risks and the playbook. The member list and all phone numbers and email addresses are left out.</p>
+    <div class="row"><button class="btn pri" data-act="exportMD">Download plan</button><button class="btn" data-act="copyMD">Copy plan</button></div></div>
+  <div class="card"><h3>Backup</h3><p class="small">A full copy of the hub’s data as a file, including members. Keep it private.</p>
+    <div class="row"><button class="btn" data-act="exportJson">Download backup</button><button class="btn" data-act="importJson">Restore from backup</button>${needsUpgrade()?'<button class="btn" data-act="upgradePlan">Update the plan</button>':''}${on?'':'<button class="btn danger" data-act="reset">Reset to the starter plan</button>'}</div></div>
+  <div class="card"><h3>Host it on GitHub Pages</h3><ol class="steps">
+    <li>The repository holds only <b>index.html</b> and README.md. Do not upload the members file, the private data pack, backups or the script with your key.</li>
+    <li><b>Settings → Pages</b>: Source “Deploy from a branch”, branch <b>main</b>, folder <b>/ (root)</b>. Save. On a free GitHub account Pages needs a public repository; GitHub Pro can publish from a private one. Either way the site itself is public, which is why it carries no member data, money figures or contract terms.</li>
+    <li>After a minute the hub is at <code>https://&lt;your-username&gt;.github.io/&lt;repository&gt;/</code>. Share that link with the committee.</li></ol></div>
+  </div>`;
+}
+
+/* ================= form dialog ================= */
+const fld=(k,l,t='text',o)=>({k,l,t,o});
+const SCHEMA = {
+  tasks:{n:'task',f:[fld('title','Task'),fld('ws','Workstream','select',WS),fld('owner','Owner','person'),fld('due','Due date','date'),fld('status','Status','select',TASK_ST),fld('pri','Priority','select',['High','Medium','Low']),fld('notes','Notes','area')]},
+  show:{n:'segment',f:[fld('seg','Segment'),fld('dur','Minutes','number'),fld('fixed','Fixed start (leave blank to follow the previous segment)','time'),fld('ph','Phase','select',Object.keys(PHASES)),fld('who','Who / where'),fld('detail','What happens','area'),fld('screen','On screen'),fld('owner','Owner','person')]},
+  team:{n:'workstream',f:[fld('ws','Workstream'),fld('lead','Lead','person'),fld('team','Team'),fld('resp','Responsible for','area')]},
+  roles:{n:'role',f:[fld('role','Role'),fld('person','Person','person'),fld('where','Where / when'),fld('notes','Notes','area')]},
+  digs:{n:'Champion',f:[fld('name','Name'),fld('org','Company'),fld('title','Title / role'),fld('status','Status','select',DIG_ST),fld('host','Champion Host (member)','person'),fld('panel','Stage role','select',['Panel 1','Panel 2','Felicitation only','Not decided']),fld('tables','Sits at Champions’ Tables?','select',['Yes','No','Ask']),fld('arrive','Arrival time','time'),fld('stay','Can stay until','time'),fld('clusters','Most relevant to members in','multi',CLUSTERS),fld('diet','Dietary or special needs'),fld('ach','Achievements for the intro slide','area'),fld('qs','Panel questions and notes','area'),fld('phone','Office contact')]},
+  members:{n:'member',f:[fld('name','Name'),fld('company','Company'),fld('category','Category'),fld('cluster','Cluster','select',['',...CLUSTERS]),fld('phone','Phone'),fld('email','Email'),fld('reg','Registration','select',REG_ST),fld('paid','Amount paid (₹)','number'),fld('mode','Payment mode','select',['','UPI','Bank transfer','Cash','Cheque','Gateway']),fld('utr','Payment reference (UTR)'),fld('pdate','Payment date','date'),fld('reel','Reel details received','select',['No','Yes']),fld('q','Question for the Champions’ Table','area'),fld('r1','Round 1 table','champ'),fld('r2','Round 2 table','champ'),fld('r3','Round 3 table','champ'),fld('notes','Notes','area')]},
+  sponsors:{n:'sponsor',f:[fld('name','Sponsor'),fld('tier','Type','select',['Title','Co-sponsor','Trophy','Gift','In-kind','Other']),fld('status','Status','select',SP_ST),fld('amount','Amount (₹)','number'),fld('contact','Contact person and phone'),fld('owner','Managed by','person'),fld('champ','Chosen Champion','champ'),fld('slot','Stage slot'),fld('inv','Invoice number'),fld('hot','Hot Seat date','date'),fld('notes','Notes','area')]},
+  budget:{n:'budget line',f:[fld('type','Type','select',['Expense','Income']),fld('cat','Category'),fld('item','Item'),fld('est','Estimate (₹)','number'),fld('quote','Quote (₹)','number'),fld('act','Actual (₹)','number'),fld('paidAmt','Paid so far (₹)','number'),fld('vendor','Vendor'),fld('due','Payment due','date'),fld('basis','Basis or source','area'),fld('notes','Notes','area')]},
+  decisions:{n:'decision',f:[fld('q','Decision'),fld('opts','Options'),fld('rec','Recommendation','area'),fld('owner','Owner','person'),fld('due','Decide by','date'),fld('status','Status','select',['Open','Decided']),fld('outcome','What was decided','area')]},
+  venue:{n:'venue fact',f:[fld('grp','Section','select',VGRP),fld('label','Item'),fld('value','Detail','area'),fld('ord','Order in section','number')]},
+  risks:{n:'risk',f:[fld('risk','Risk'),fld('impact','Impact','select',['High','Medium','Low']),fld('likely','Likelihood','select',['High','Medium','Low']),fld('mit','What we do about it','area'),fld('owner','Owner','person'),fld('status','Status','select',['Open','Watching','Closed'])]}
+};
+const PREFIX = {tasks:'tk',show:'rs',team:'ws',roles:'ro',digs:'dg',members:'m',sponsors:'sp',budget:'bg',decisions:'dc',risks:'rk',venue:'vn'};
+function fieldHTML(f,v){
+  const id='f-'+f.k, lab=`<label class="f" for="${id}">${esc(f.l)}</label>`;
+  if(f.t==='area') return lab+`<textarea id="${id}" name="${f.k}">${esc(v)}</textarea>`;
+  if(f.t==='select'){ const o=f.o.includes(v)||v===undefined||v===null?f.o:[v,...f.o]; return lab+`<select id="${id}" name="${f.k}">${o.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(x===''?'—':(PHASES[x]||x))}</option>`).join('')}</select>`; }
+  if(f.t==='champ'){ const D=all('digs').filter(d=>d.status!=='Declined').sort((a,b)=>a.name.localeCompare(b.name)); return lab+`<select id="${id}" name="${f.k}"><option value="">—</option>${D.map(d=>`<option value="${esc(d.id)}"${d.id===v?' selected':''}>${esc((d.name==='Attendee to be named'?d.org:d.name)+(d.status!=='Confirmed'?' ('+d.status.toLowerCase()+')':''))}</option>`).join('')}</select>`; }
+  if(f.t==='multi'){ const a=Array.isArray(v)?v:[]; return `<label class="f">${esc(f.l)}</label><div class="cbgroup">${f.o.map(x=>`<label class="ck${a.includes(x)?' on':''}"><input type="checkbox" name="${f.k}" value="${esc(x)}" ${a.includes(x)?'checked':''}>${esc(x)}</label>`).join('')}</div>`; }
+  const type={number:'number',date:'date',time:'time'}[f.t]||'text';
+  return lab+`<input id="${id}" name="${f.k}" type="${type}" ${f.t==='person'?'list="people"':''} ${f.t==='number'?'min="0" step="any"':''} value="${esc(v)}">`;
+}
+let FORM=null;
+function openForm(c,id,defaults){
+  const sch=SCHEMA[c]; const rec=id?get(c,id):Object.assign({},defaults||{}); FORM={c,id};
+  const dlg=$('#dlg');
+  dlg.innerHTML=`<form id="frm"><div class="dlg-h"><h3>${id?'Edit':'Add'} ${esc(sch.n)}</h3><button type="button" class="btn ghost sm" data-x>Close</button></div>
+    <div class="dlg-b">${sch.f.map(f=>fieldHTML(f,rec[f.k])).join('')}</div>
+    <div class="dlg-f">${id?'<button type="button" class="btn danger sm" data-del>Delete</button>':''}<span class="sp small muted">${rec.by?'Last edited by '+esc(rec.by):''}</span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn pri">Save</button></div></form>`;
+  dlg.showModal();
+  const first=dlg.querySelector('input,select,textarea'); if(first&&!id) first.focus();
+}
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='frm') return; e.preventDefault();
+  const {c,id}=FORM, sch=SCHEMA[c], fd=new FormData(e.target), rec={id:id||uid(PREFIX[c])};
+  sch.f.forEach(f=>{ if(f.t==='multi') rec[f.k]=fd.getAll(f.k); else if(f.t==='number') rec[f.k]=num(fd.get(f.k)); else rec[f.k]=(fd.get(f.k)??'').toString(); });
+  if(c==='show' && !id) rec.ord=Math.max(0,...all('show').map(r=>num(r.ord)))+1;
+  if(c==='members' && rec.reg==='Paid' && !rec.paid) rec.paid=num(cfg().price);
+  if(c==='members' && !id) rec.id='m-'+slug(rec.name||rec.id);
+  put(c,rec); $('#dlg').close(); render(true); toast('Saved');
+});
+$('#dlg').addEventListener('click',e=>{
+  if(e.target.closest('[data-x]')) $('#dlg').close();
+  if(e.target.closest('[data-del]')){ if(confirm('Delete this '+SCHEMA[FORM.c].n+'?')){ remove(FORM.c,FORM.id); $('#dlg').close(); render(true); toast('Deleted'); } }
+  const ck=e.target.closest('.ck'); if(ck){ const i=ck.querySelector('input'); setTimeout(()=>ck.classList.toggle('on',i.checked)); }
+});
+
+/* ================= import / export ================= */
+function parseCSV(text){
+  text=text.replace(/^﻿/,''); const rows=[]; let row=[], cell='', q=false;
+  for(let i=0;i<text.length;i++){ const ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){ cell+='"'; i++; } else q=false; } else cell+=ch; }
+    else if(ch==='"') q=true; else if(ch===','){ row.push(cell); cell=''; }
+    else if(ch==='\n'||ch==='\r'){ if(ch==='\r'&&text[i+1]==='\n') i++; row.push(cell); rows.push(row); row=[]; cell=''; }
+    else cell+=ch; }
+  if(cell||row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+function loadXLSX(){ return new Promise((res,rej)=>{ if(window.XLSX) return res(); const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=res; s.onerror=()=>rej(new Error('could not load the Excel reader')); document.head.appendChild(s); }); }
+async function importMembers(file){
+  let rows=[];
+  try{
+    if(/\.csv$/i.test(file.name)) rows=parseCSV(await file.text());
+    else{ await loadXLSX(); const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+      const am=wb.Sheets['All Members'];
+      if(am){ const aoa=XLSX.utils.sheet_to_json(am,{header:1,defval:''}); const hi=aoa.findIndex(r=>r.includes('Member')); if(hi>=0){ const ci=aoa[hi].indexOf('Member'); rows=[['Name']].concat(aoa.slice(hi+1).map(r=>[r[ci]]).filter(r=>String(r[0]).trim())); } }
+      if(!rows.length) rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}); }
+  }catch(e){ toast('Could not read that file: '+e.message); return; }
+  const hi=rows.findIndex(r=>r.some(x=>/^\s*(name|member)\s*$/i.test(String(x))));
+  if(hi<0){ toast('No “Name” column found in that file'); return; }
+  const H=rows[hi].map(x=>String(x).trim().toLowerCase());
+  const col=k=>H.findIndex(h=>h===k||h.startsWith(k));
+  const ix={name:H.findIndex(h=>h==='name'||h==='member'),company:col('company'),category:col('category'),cluster:col('cluster'),phone:col('phone'),email:col('email'),note:col('roster')};
+  let add=0,upd=0;
+  batch(()=>rows.slice(hi+1).forEach(r=>{
+    let nm=String(r[ix.name]||'').trim(); if(!nm) return;
+    if(nm===nm.toUpperCase()) nm=nm.toLowerCase().replace(/(^|[\s.\-])([a-z])/g,(_,a,b)=>a+b.toUpperCase());
+    const v=k=>ix[k]>=0?String(r[ix[k]]??'').trim():'';
+    const id='m-'+slug(nm), ex=get('members',id), rec={id};
+    if(!ex||ex.del||!ex.name) rec.name=nm;
+    ['company','category','phone','email'].forEach(k=>{ const x=v(k); if(x&&(!ex||ex.del||!ex[k])) rec[k]=x; });
+    const cl=CLUSTERS.includes(v('cluster'))?v('cluster'):guessCluster(v('category')||(ex&&ex.category));
+    if(cl&&(!ex||ex.del||!ex.cluster)) rec.cluster=cl;
+    if(v('note')&&(!ex||ex.del||!ex.notes)) rec.notes=v('note');
+    if(!ex||ex.del){ rec.reg='Not yet'; rec.del=false; add++; } else upd++;
+    put('members',rec);
+  }));
+  toast(`Members: ${add} added, ${upd} updated`); render(true);
+}
+function csvCell(v){ v=String(v??''); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function exportMembers(){
+  const cols=['name','company','category','cluster','phone','email','reg','paid','mode','utr','pdate','reel','q','r1','r2','r3','notes'];
+  const champ=id=>{ const d=id&&get('digs',id); return d?(d.name==='Attendee to be named'?d.org:d.name):''; };
+  const lines=[cols.join(',')].concat(all('members').map(m=>cols.map(k=>csvCell(/^r\d$/.test(k)?champ(m[k]):m[k])).join(',')));
+  download('members-PRIVATE.csv','﻿'+lines.join('\n'),'text/csv');
+}
+function planMD(){
+  const F=finance(), T=all('tasks'), today=todayStr(), L=[];
+  const p=s=>L.push(s);
+  const tbl=(head,rows)=>{ p('| '+head.join(' | ')+' |'); p('|'+head.map(()=>' --- ').join('|')+'|'); rows.forEach(r=>p('| '+r.map(c=>String(c??'').replace(/\|/g,'/').replace(/\n/g,' ')).join(' | ')+' |')); p(''); };
+  p('# Night of the Champions — event plan'); p('');
+  p('BNI Odyssey · Sunday 13 December 2026 · 5 PM onwards · Sofitel BKC, Mumbai  '); p('Exported '+new Date().toLocaleString('en-GB')+' from the event hub. The member list and contact details are not included.'); p('');
+  const D=all('digs'), M=all('members');
+  p('## Where we stand'); p('');
+  p(`- Champions: ${D.filter(d=>d.status==='Confirmed').length} confirmed, ${D.filter(d=>d.status==='Tentative'||d.status==='Invited').length} tentative or invited, ${D.filter(d=>d.status==='Declined').length} declined`);
+  p(`- Members: ${M.filter(m=>m.reg==='Paid').length} paid, ${M.filter(m=>m.reg==='Registered').length} registered not paid, target ${num(F.c.target)} at ${inr(F.price)}`);
+  p(F.loaded?`- Budget on plan: income ${inr(F.incPlan)} (tickets ${inr(F.tick.est)}, sponsors ${inr(F.sp.plan)}, other ${inr(F.oth.best)}), spends ${inr(F.E.best)}, result ${inr(F.net)}; sponsors signed ${inr(F.sp.agreed)}${F.unpriced.length?`; not priced yet: ${F.unpriced.map(b=>b.item).join('; ')}`:''}`:'- Budget: figures not loaded (private data pack)');
+  if(F.plate) p(`- Dinner per plate with GST: ${inr(F.plateGst)} against a ${inr(F.price)} ticket`);
+  p(`- Tasks: ${T.filter(t=>t.status==='Done').length} of ${T.length} done, ${T.filter(t=>t.status!=='Done'&&t.due&&t.due<today).length} overdue`); p('');
+  p('## Run of show'); p('');
+  tbl(['Time','Segment','Min','Who / where','What happens'], rosCompute().map(x=>x.slack!==undefined?['','*Buffer before '+x.before.seg+': '+x.slack+' min*','','','']:[fmtT(x.start)+'–'+fmtT(x.end),x.r.seg,x.r.dur,x.r.who,x.r.detail]));
+  PLAYBOOK.forEach(s=>{ p('## '+s.t); p(''); s.b.forEach(b=>{
+    if(b.p){ p(b.p); p(''); } else if(b.h){ p('### '+b.h); p(''); }
+    else if(b.ul){ b.ul.forEach(x=>p('- '+x)); p(''); } else if(b.ol){ b.ol.forEach((x,i)=>p((i+1)+'. '+x)); p(''); }
+    else if(b.table){ tbl(b.table.head,b.table.rows); }
+    else if(b.groups){ b.groups.forEach(([t,qs])=>{ p('**'+t+'**'); qs.forEach(q=>p('- '+q)); p(''); }); }
+    else if(b.links){ b.links.forEach(([t,u])=>p('- ['+t+']('+u+')')); p(''); } }); });
+  p('## Champions'); p('');
+  tbl(['Name','Company','Status','Stage role','Tables','Host'], D.map(d=>[d.name,d.org,d.status,d.panel,d.tables,d.host]));
+  const tb=tableMaths();
+  p('## Champions’ Tables maths'); p('');
+  if(tb.ok){ p(`${tb.m} members (${tb.source}), ${tb.d} Champions at tables, ${tb.R} rounds, ${tb.talk} minutes of talk per round.`); p(''); p(`- Option A, every member at a table in every round: ${tb.seatsA} per table, ${tb.minsA.toFixed(1)} minutes each, each member meets ${tb.R} Champions`); p(`- Option B, every member at one table: ${tb.seatsB} per table, ${tb.minsB.toFixed(1)} minutes each`); p(''); } else { p('No Champions marked for tables yet.'); p(''); }
+  p('## Sponsors'); p('');
+  tbl(['Sponsor','Type','Status','Amount'], all('sponsors').map(s=>[s.name,s.tier,s.status,inr(s.amount)]));
+  p('## Budget'); p('');
+  p('### Income'); p('');
+  tbl(['Line','Plan','Committed now'], [['Member tickets ('+num(F.c.target)+' × '+inr(F.price)+')',inr(F.tick.est),inr(F.tick.committed)]].concat(all('sponsors').filter(s=>s.status!=='Declined').map(s=>[s.name+' ('+s.tier+')',inr(s.amount),SP_COMMITTED.includes(s.status)?inr(s.amount):'—'])).concat(all('budget').filter(b=>b.type==='Income').map(b=>[b.item,inr(best(b)),inr(best(b))])).concat([['**Total**','**'+inr(F.incPlan)+'**','**'+inr(F.committed)+'**']]));
+  p('### Spends'); p('');
+  tbl(['Item','Budget','Quote','Actual','Best','Basis'], F.exp.map(b=>[b.item,inr(b.est),num(b.quote)?inr(b.quote):'',num(b.act)?inr(b.act):'',inr(best(b)),b.basis]).concat([['**Total**','','','','**'+inr(F.E.best)+'**','']]));
+  p(`Result on plan: ${inr(F.net)}.`); p('');
+  const VF=all('venue').filter(f=>f.grp!=='Contacts').sort((a,b)=>(VGRP.indexOf(a.grp)+1||99)-(VGRP.indexOf(b.grp)+1||99)||num(a.ord)-num(b.ord));
+  p('## Venue & contract'); p('');
+  const vm=venueMaths(); if(vm){ p(`Plate check: ${vm.covers} expected plates, guaranteed count ${vm.mg}, kitchen cooks for ${vm.cooked}; food ${inr(vm.food)} of the ${inr(vm.minRev)} minimum leaves ${inr(vm.drinksLeft)} for drinks.`); p(''); }
+  tbl(['Section','Item','Detail'], VF.map(f=>[f.grp,f.label,f.value]));
+  p('## Team and delegation'); p('');
+  tbl(['Workstream','Lead','Suggested team','Responsible for'], all('team').map(w=>[w.ws,w.lead||'(to assign)',w.team,w.resp]));
+  tbl(['On-the-day role','Person','Where / when','Notes'], all('roles').map(r=>[r.role,r.person||'(to assign)',r.where,r.notes]));
+  p('## Roadmap'); p('');
+  const g={}; T.forEach(t=>(g[t.due||'']=g[t.due||'']||[]).push(t));
+  Object.keys(g).sort().forEach(k=>{ p('### '+(k?dLabel(k)+' ('+dMinus(k)+')':'No date')); p(''); g[k].forEach(t=>p(`- [${t.status==='Done'?'x':' '}] ${t.title} — ${t.ws}${t.owner?' · '+t.owner:''}${t.status!=='To do'&&t.status!=='Done'?' · '+t.status:''}${t.pri==='High'?' · high priority':''}`)); p(''); });
+  p('## Decisions'); p('');
+  tbl(['Decision','Options','Recommendation','By','Status / outcome'], all('decisions').map(d=>[d.q,d.opts,d.rec,d.due?dLabel(d.due):'',d.status+(d.outcome?': '+d.outcome:'')]));
+  p('## Risks'); p('');
+  tbl(['Risk','Impact','Likelihood','What we do about it','Status'], all('risks').map(r=>[r.risk,r.impact,r.likely,r.mit,r.status]));
+  return L.join('\n');
+}
+
+/* ================= actions ================= */
+const ACT = {
+  add:el=>openForm(el.dataset.c,null,el.dataset.c==='tasks'?{status:'To do',pri:'Medium',ws:UI.ws!=='All'?UI.ws:'Core team',due:todayStr()}:el.dataset.c==='members'?{reg:'Not yet'}:el.dataset.c==='digs'?{status:'Tentative',panel:'Not decided',tables:'Ask'}:el.dataset.c==='show'?{ph:'stage',dur:10}:el.dataset.c==='risks'?{impact:'Medium',likely:'Medium',status:'Open'}:el.dataset.c==='sponsors'?{tier:'Co-sponsor',status:'Prospect'}:el.dataset.c==='venue'?{grp:'House rules'}:{}),
+  addBudget:()=>openForm('budget',null,{type:'Expense'}),
+  edit:el=>openForm(el.dataset.c,el.dataset.id),
+  toggleTask:el=>{ const t=get('tasks',el.dataset.id); put('tasks',{id:t.id,status:t.status==='Done'?'To do':'Done'}); render(true); },
+  mv:el=>{ const rows=all('show').sort((a,b)=>num(a.ord)-num(b.ord)); const i=rows.findIndex(r=>r.id===el.dataset.id), j=i+num(el.dataset.d); if(j<0||j>=rows.length) return; const a=rows[i], b=rows[j], o=a.ord; batch(()=>{ put('show',{id:a.id,ord:b.ord}); put('show',{id:b.id,ord:o}); }); render(true); },
+  filterWs:el=>{ UI.ws=el.dataset.ws; UI.st='Open'; go('roadmap'); },
+  showRisks:()=>{ UI.showRisks=!UI.showRisks; render(true); },
+  alloc:el=>allocate(el.dataset.mode),
+  clearAlloc:()=>{ if(!confirm('Clear every member’s table allocation?')) return; batch(()=>all('members').forEach(m=>{ if(m.r1||m.r2||m.r3) put('members',{id:m.id,r1:'',r2:'',r3:''}); })); render(true); },
+  print:()=>window.print(),
+  importMembers:()=>$('#fileMembers').click(),
+  exportMembers,
+  exportMD:()=>download('Night-of-the-Champions-plan.md',planMD(),'text/markdown'),
+  copyMD:async()=>toast(await copyText(planMD())?'Plan copied. Paste it into your review chat.':'Copy failed; use Download instead'),
+  exportJson:()=>download('notc-hub-backup-'+todayStr()+'.json',JSON.stringify({v:1,data:S.data},null,1),'application/json'),
+  importJson:()=>$('#fileJson').click(),
+  upgradePlan:()=>{ if(confirm('Update to the new plan? The run of show is replaced; other starter items you never edited are replaced; everything you edited or added stays.')) upgradePlan(); },
+  reset:()=>{ if(!confirm('Replace everything in this browser with the starter plan? Members will be removed too.')) return; S.data=blank().data; seed(false); save(); render(true); toast('Starter plan restored'); },
+  connect, disconnect, syncNow:()=>Sync.run(),
+  copyGs:async()=>toast(await copyText($('#gsCode').textContent)?'Script copied':'Copy failed; use Show the script'),
+  toggleGs:()=>{ UI.showGs=!UI.showGs; render(true); },
+  jump:(el,e)=>{ e.preventDefault(); const t=document.getElementById(el.dataset.to); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); }
+};
+function allocate(mode){
+  const tb=tableMaths(); if(!tb.ok){ toast('No Champions at tables yet'); return; }
+  const mem=attending(); if(!mem.length){ toast('No registered or paid members yet'); return; }
+  if(mem.some(m=>m.r1||m.r2||m.r3) && !confirm('Replace the current table allocation?')) return;
+  const R=tb.R, champs=tb.champs, per=mode==='A'?Math.ceil(mem.length/champs.length):Math.ceil(mem.length/(champs.length*R));
+  const fits=(d,m)=>(d.clusters||[]).includes(m.cluster);
+  const asg={}; mem.forEach(m=>asg[m.id]=[]);
+  const order=mem.slice().sort((a,b)=>champs.filter(d=>fits(d,a)).length-champs.filter(d=>fits(d,b)).length||a.name.localeCompare(b.name));
+  for(let r=0;r<R;r++){
+    const load={}; champs.forEach(d=>load[d.id]=0);
+    const pool=mode==='A'?order:order.filter(m=>asg[m.id].every(x=>!x));
+    pool.forEach(m=>{
+      const cand=champs.filter(d=>load[d.id]<per&&!asg[m.id].includes(d.id));
+      if(!cand.length){ asg[m.id][r]=''; return; }
+      cand.sort((x,y)=>(fits(x,m)?0:1)-(fits(y,m)?0:1)||load[x.id]-load[y.id]||x.name.localeCompare(y.name));
+      asg[m.id][r]=cand[0].id; load[cand[0].id]++;
+    });
+    // repair: a member left without a seat only because the free seats are with a Champion they already met swaps with someone who can move there
+    pool.filter(m=>!asg[m.id][r]).forEach(m=>{
+      for(const f of champs.filter(d=>load[d.id]<per)){
+        const x=pool.find(x=>x!==m&&asg[x.id][r]&&!asg[m.id].includes(asg[x.id][r])&&!asg[x.id].some((v,i)=>i!==r&&v===f.id));
+        if(x){ const d=asg[x.id][r]; asg[x.id][r]=f.id; load[f.id]++; asg[m.id][r]=d; return; }
+      }
+    });
+  }
+  batch(()=>{ mem.forEach(m=>{ const a=asg[m.id]; put('members',{id:m.id,r1:a[0]||'',r2:a[1]||'',r3:a[2]||''}); }); put('cfg',{id:'cfg-main',tableMode:mode}); });
+  toast('Tables allocated. Change any member from Members › Edit.'); render(true);
+}
+
+/* ================= wiring ================= */
+function go(tab){ TAB=tab; history.replaceState(null,'','#'+tab); window.scrollTo(0,0); render(true); }
+function isTyping(){ const a=document.activeElement; return a && $('#main').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type!=='checkbox' && !a.dataset.filter; }
+function people(){
+  const s=new Set(); all('members').forEach(m=>m.name&&s.add(m.name)); all('digs').forEach(d=>d.host&&s.add(d.host)); all('team').forEach(w=>w.lead&&s.add(w.lead)); all('roles').forEach(r=>r.person&&s.add(r.person)); all('tasks').forEach(t=>t.owner&&s.add(t.owner));
+  $('#people').innerHTML=[...s].sort().map(n=>`<option value="${esc(n)}">`).join('');
+}
+function countdown(){
+  const ms=EVENT_START-Date.now(); const el=$('#count');
+  if(ms<=0){ el.innerHTML=`<div><b>Today</b><span>event</span></div>`; return; }
+  const d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4);
+  el.innerHTML=`<div><b>${d}</b><span>days</span></div><div><b>${h}</b><span>hours</span></div><div class="hide-sm"><b>${m}</b><span>min</span></div>`;
+}
+function render(force){
+  if(!force && isTyping()){ PENDING=true; return; }
+  PENDING=false;
+  const fk=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.filter:null;
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab${k===TAB?' on':''}" data-tab="${k}"${k===TAB?' aria-current="page"':''}>${esc(l)}</button>`).join('');
+  const V={overview:vOverview,show:vShow,roadmap:vRoadmap,team:vTeam,champions:vChampions,members:vMembers,tables:vTables,sponsors:vSponsors,venue:vVenue,budget:vBudget,playbook:vPlaybook,setup:vSetup};
+  $('#main').innerHTML=V[TAB]();
+  people();
+  if(fk){ const f=document.querySelector(`[data-filter="${fk}"]`); if(f){ f.focus(); if(f.setSelectionRange&&f.type==='search'){ const n=f.value.length; f.setSelectionRange(n,n); } } }
+  const on=$('.tabs-in .tab.on'); if(on) on.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('dialog')) return;
+  const a=e.target.closest('[data-act]');
+  if(a && ACT[a.dataset.act] && a.tagName!=='INPUT'){ ACT[a.dataset.act](a,e); return; }
+  if(a && a.dataset.act==='toggleTask'){ ACT.toggleTask(a); return; }
+  const t=e.target.closest('[data-tab]'); if(t){ e.preventDefault(); go(t.dataset.tab); }
+});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.closest('dialog')) return;
+  if(el.id==='fileMembers'){ if(el.files[0]) importMembers(el.files[0]); el.value=''; return; }
+  if(el.id==='fileJson'){ const f=el.files[0]; el.value=''; if(!f) return; f.text().then(t=>{ try{ const j=JSON.parse(t); if(!j.data) throw 0;
+    if(j.type==='notc-private-pack'){ if(needsUpgrade()){ toast('Update the plan first (Overview), then load the pack'); return; } if(confirm('Load the private data pack? It fills in the budget, sponsor amounts and venue contract details'+(Sync.on()?' for the whole team':' in this browser')+'. Nothing is removed.')) loadPack(j); return; }
+    if(!confirm('Replace the hub’s data with this backup?')) return; COLLS.forEach(c=>S.data[c]=(j.data[c]||[]).map(r=>Object.assign(r,Sync.on()?{_d:1,_v:(r._v||0)+1}:{}))); save(); Sync.soon(); render(true); toast('Backup restored'); }catch(_){ toast('That file is not a hub backup'); } }); return; }
+  if(el.id==='s-user'){ S.local.user=el.value.trim(); save(); return; }
+  if(el.dataset.chg){
+    const c=el.dataset.chg, k=el.dataset.k, id=el.dataset.id;
+    let v=el.type==='checkbox'?el.checked:(el.dataset.num?num(el.value):el.value);
+    const rec={id,[k]:v};
+    if(c==='members'&&k==='reg'&&v==='Paid'){ const m=get('members',id); if(!num(m.paid)) rec.paid=num(cfg().price); if(!m.pdate) rec.pdate=todayStr(); }
+    put(c,rec); render(true);
+  }
+});
+document.addEventListener('input',e=>{ const el=e.target; if(el.dataset&&el.dataset.filter){ UI[el.dataset.filter]=el.value; render(true); } });
+document.addEventListener('focusout',()=>{ if(PENDING) setTimeout(()=>{ if(!isTyping()) render(true); },50); });
+window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(TABS.some(t=>t[0]===h)&&h!==TAB){ TAB=h; render(true); } });
+
+/* ================= start ================= */
+load();
+countdown(); setInterval(countdown,30000);
+render(true);
+Sync.start();
+</script>
+</body>
+</html>

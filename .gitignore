@@ -1,0 +1,6 @@
+# Private: never commit these
+notc-private-pack.json
+members-PRIVATE.csv
+*backup*.json
+Code.gs
+*.xlsx

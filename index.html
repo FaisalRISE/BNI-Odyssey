@@ -979,7 +979,7 @@ function vChampions(){
 
 function vMembers(){
   const F=finance(), Mall=all('members');
-  if(!Mall.length) return `<h2>Members</h2><div class="card empty"><h3>No members loaded yet</h3><p>Import <b>members-PRIVATE.csv</b> (name, company, category, cluster, contacts) or the MCOM Buddy Report Excel (names only).<br>The file is read in this browser; with team sync on, it goes to your private Google Sheet. It never goes to GitHub.</p><button class="btn pri" data-act="importMembers">Import members</button></div>`;
+  if(!Mall.length) return `<h2>Members</h2><div class="card empty"><h3>No members loaded yet</h3><p>Import <b>members-PRIVATE.csv</b> (name, company, category, cluster, contacts) or the MCOM Buddy Report Excel (names only).<br>The file is read in this browser; with team sync on, it goes to your private Google Sheet. It never goes to GitHub.</p><button class="btn pri" data-act="importMembers">Import members</button> <button class="btn" data-act="payments">Record payments</button></div>`;
   let M=Mall.slice().sort((a,b)=>slug(a.name).localeCompare(slug(b.name)));
   if(UI.mreg!=='All') M=M.filter(m=>(m.reg||'Not yet')===UI.mreg);
   if(UI.mcl!=='All') M=M.filter(m=>(m.cluster||'')===UI.mcl);
@@ -1000,7 +1000,7 @@ function vMembers(){
     <input type="search" placeholder="Search name, company, category" data-filter="mq" value="${esc(UI.mq)}" aria-label="Search members">
     <select data-filter="mreg" aria-label="Registration">${['All',...REG_ST].map(o=>`<option${o===UI.mreg?' selected':''}>${esc(o)}</option>`).join('')}</select>
     <select data-filter="mcl" aria-label="Cluster">${['All',...CLUSTERS,''].map(o=>`<option value="${esc(o)}"${o===UI.mcl?' selected':''}>${esc(o||'(no cluster)')}</option>`).join('')}</select>
-    <span class="sp"></span><button class="btn sm" data-act="add" data-c="members">Add member</button><button class="btn sm" data-act="importMembers">Import</button><button class="btn sm" data-act="exportMembers">Download CSV</button>
+    <span class="sp"></span><button class="btn pri sm" data-act="payments">Record payments</button><button class="btn sm" data-act="add" data-c="members">Add member</button><button class="btn sm" data-act="importMembers">Import</button><button class="btn sm" data-act="exportMembers">Download CSV</button>
   </div>
   <p class="small muted">${M.length} shown</p>
   <div class="tw"><table><thead><tr><th>Member</th><th class="hide-sm">Cluster</th><th>Registration</th><th class="num">Paid ₹</th><th>Question</th>${Array.from({length:tb.R},(_,i)=>`<th class="hide-sm">Table R${i+1}</th>`).join('')}<th></th></tr></thead><tbody>
@@ -1253,7 +1253,81 @@ $('#dlg').addEventListener('click',e=>{
   if(e.target.closest('[data-x]')) $('#dlg').close();
   if(e.target.closest('[data-del]')){ if(confirm('Delete this '+SCHEMA[FORM.c].n+'?')){ remove(FORM.c,FORM.id); $('#dlg').close(); render(true); toast('Deleted'); } }
   const ck=e.target.closest('.ck'); if(ck){ const i=ck.querySelector('input'); setTimeout(()=>ck.classList.toggle('on',i.checked)); }
+  const pa=e.target.closest('[data-pay]'); if(pa) payAct(pa.dataset.pay);
 });
+
+/* ================= record payments (paste a list of names) ================= */
+const NOISE = new Set(['rs','inr','paid','gpay','upi','received','via','on','from','payment','google','pay','phonepe','paytm','neft','imps','rtgs','mr','mrs','ms','dr','adv','ca','shri','smt']);
+function nameTokens(s){ return String(s||'').toLowerCase().replace(/\(\d+\)/g,' ').replace(/[^a-z\s]/g,' ').split(/\s+/).filter(t=>t&&!NOISE.has(t)); }
+function lev(a,b){ const d=Array.from({length:a.length+1},(_,i)=>[i]); for(let j=1;j<=b.length;j++) d[0][j]=j; for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return d[a.length][b.length]; }
+function tokClose(a,b){ if(a===b) return true; if(a.length===1||b.length===1) return a[0]===b[0]; return lev(a,b)<=Math.max(1,Math.floor(Math.min(a.length,b.length)/5)); }
+function matchMember(line){
+  const pt=nameTokens(line); if(!pt.length) return [];
+  return all('members').map(m=>{ const nt=nameTokens(m.name); if(!nt.length) return null;
+    const f=tokClose(pt[0],nt[0]), l=pt.length>1&&nt.length>1&&tokClose(pt[pt.length-1],nt[nt.length-1]);
+    const overlap=pt.filter(t=>nt.some(n=>n.length>1&&t.length>1&&tokClose(t,n))).length;
+    const score=(f?2:0)+(l?2:0)+overlap; return score>=3?{id:m.id,score}:null; }).filter(Boolean).sort((a,b)=>b.score-a.score);
+}
+let PAY=null;
+function openPayments(){ PAY={step:1,text:'',amount:num(cfg().price),mode:'UPI',date:todayStr(),rows:[]}; renderPay(); $('#dlg').showModal(); setTimeout(()=>{ const t=$('#pay-text'); if(t) t.focus(); },30); }
+function payLabel(m){ return m.name+(m.company?' · '+m.company:'')+(m.reg==='Paid'?' (already paid)':''); }
+function renderPay(){
+  const d=$('#dlg'); const modes=['UPI','Bank transfer','Cash','Cheque','Gateway'];
+  if(PAY.step===1){
+    d.innerHTML=`<div class="dlg-h"><h3>Record payments</h3><button type="button" class="btn ghost sm" data-x>Close</button></div>
+    <div class="dlg-b"><p class="small muted" style="margin-top:0">Paste the names from GPay, the bank statement or WhatsApp, one per line. Numbering, ₹ amounts and words like “paid” are ignored. You check every match before anything is saved.</p>
+      <label class="f" for="pay-text">Names</label><textarea id="pay-text" rows="10" style="min-height:180px">${esc(PAY.text)}</textarea>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))">
+        <div><label class="f" for="pay-amt">Amount each (₹)</label><input id="pay-amt" type="number" min="0" value="${esc(PAY.amount)}"></div>
+        <div><label class="f" for="pay-mode">Mode</label><select id="pay-mode">${modes.map(o=>`<option${o===PAY.mode?' selected':''}>${o}</option>`).join('')}</select></div>
+        <div><label class="f" for="pay-date">Date received</label><input id="pay-date" type="date" value="${esc(PAY.date)}"></div></div></div>
+    <div class="dlg-f"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button type="button" class="btn pri" data-pay="check">Check names</button></div>`;
+    return;
+  }
+  const n=PAY.rows.filter(r=>r.choice!=='skip').length;
+  d.innerHTML=`<div class="dlg-h"><h3>Check the matches</h3><button type="button" class="btn ghost sm" data-x>Close</button></div>
+  <div class="dlg-b">${all('members').length?'':'<div class="callout red"><p>No members are loaded yet, so nothing can be matched. Import the member list first, or add these as new members.</p></div>'}
+    <p class="small muted" style="margin-top:0">${inr(PAY.amount)} each · ${esc(PAY.mode)} · ${dLabel(PAY.date)}</p>
+    <div class="tw"><table><thead><tr><th>Pasted</th><th>Member</th></tr></thead><tbody>
+    ${PAY.rows.map((r,i)=>{ const top=r.cands[0];
+      const flag=r.dupe?chip('listed twice','c-amber'):!top?chip('not on the member list','c-red'):r.sure?chip('match','c-green'):chip('check','c-amber');
+      return `<tr><td><b>${esc(r.line)}</b><div>${flag}</div></td><td><select data-payrow="${i}" aria-label="Member for ${esc(r.line)}" style="width:100%">
+        ${r.cands.map(c=>{ const m=get('members',c.id); return `<option value="${esc(c.id)}"${r.choice===c.id?' selected':''}>${esc(payLabel(m))}</option>`; }).join('')}
+        <option value="new"${r.choice==='new'?' selected':''}>Add “${esc(r.clean)}” as a new member</option>
+        <option value="skip"${r.choice==='skip'?' selected':''}>Skip this line</option></select></td></tr>`; }).join('')}
+    </tbody></table></div></div>
+  <div class="dlg-f"><button type="button" class="btn" data-pay="back">Back</button><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button type="button" class="btn pri" data-pay="save"${n?'':' disabled'}>Mark ${n} as paid</button></div>`;
+}
+function payAct(a){
+  if(a==='check'){
+    PAY.text=$('#pay-text').value; PAY.amount=num($('#pay-amt').value); PAY.mode=$('#pay-mode').value; PAY.date=$('#pay-date').value||todayStr();
+    const seen=new Set();
+    PAY.rows=PAY.text.split(/\r?\n|;/).map(l=>l.trim()).filter(l=>nameTokens(l).length).map(line=>{
+      const cands=matchMember(line).slice(0,4); const top=cands[0];
+      const sure=!!top&&top.score>=5&&!(cands[1]&&cands[1].score===top.score);
+      const clean=nameTokens(line).map(t=>t[0].toUpperCase()+t.slice(1)).join(' ');
+      let choice=top?top.id:'new'; let dupe=false;
+      if(top&&seen.has(top.id)){ choice='skip'; dupe=true; } else if(top) seen.add(top.id);
+      if(top&&get('members',top.id).reg==='Paid'&&!dupe) choice='skip';
+      return {line,cands,sure,clean,choice,dupe};
+    });
+    if(!PAY.rows.length){ toast('Paste at least one name'); return; }
+    PAY.step=2; renderPay(); return;
+  }
+  if(a==='back'){ PAY.step=1; renderPay(); return; }
+  if(a==='save'){
+    document.querySelectorAll('[data-payrow]').forEach(s=>{ PAY.rows[num(s.dataset.payrow)].choice=s.value; });
+    let done=0, added=0;
+    batch(()=>PAY.rows.forEach(r=>{
+      if(r.choice==='skip') return;
+      const rec={reg:'Paid',paid:PAY.amount,mode:PAY.mode,pdate:PAY.date};
+      if(r.choice==='new'){ let id='m-'+slug(r.clean); const ex=get('members',id); if(ex&&!ex.del&&ex.reg==='Paid') return; put('members',Object.assign({id,name:r.clean,del:false},rec)); added++; done++; return; }
+      put('members',Object.assign({id:r.choice},rec)); done++;
+    }));
+    $('#dlg').close(); render(true); toast(`${done} marked paid${added?` (${added} added as new members)`:''}`);
+  }
+}
+document.addEventListener('change',e=>{ const s=e.target.closest&&e.target.closest('[data-payrow]'); if(s&&PAY){ PAY.rows[num(s.dataset.payrow)].choice=s.value; const n=PAY.rows.filter(r=>r.choice!=='skip').length; const b=document.querySelector('[data-pay="save"]'); if(b){ b.textContent=`Mark ${n} as paid`; b.disabled=!n; } } });
 
 /* ================= import / export ================= */
 function parseCSV(text){
@@ -1283,7 +1357,7 @@ async function importMembers(file){
   const ix={name:H.findIndex(h=>h==='name'||h==='member'),company:col('company'),category:col('category'),cluster:col('cluster'),phone:col('phone'),email:col('email'),note:col('roster')};
   let add=0,upd=0;
   batch(()=>rows.slice(hi+1).forEach(r=>{
-    let nm=String(r[ix.name]||'').trim(); if(!nm) return;
+    let nm=String(r[ix.name]||'').replace(/\s*\(\d+\)\s*$/,'').trim(); if(!nm) return;
     if(nm===nm.toUpperCase()) nm=nm.toLowerCase().replace(/(^|[\s.\-])([a-z])/g,(_,a,b)=>a+b.toUpperCase());
     const v=k=>ix[k]>=0?String(r[ix[k]]??'').trim():'';
     const id='m-'+slug(nm), ex=get('members',id), rec={id};
@@ -1369,6 +1443,7 @@ const ACT = {
   print:()=>window.print(),
   importMembers:()=>$('#fileMembers').click(),
   exportMembers,
+  payments:()=>openPayments(),
   exportMD:()=>download('Night-of-the-Champions-plan.md',planMD(),'text/markdown'),
   copyMD:async()=>toast(await copyText(planMD())?'Plan copied. Paste it into your review chat.':'Copy failed; use Download instead'),
   exportJson:()=>download('notc-hub-backup-'+todayStr()+'.json',JSON.stringify({v:1,data:S.data},null,1),'application/json'),

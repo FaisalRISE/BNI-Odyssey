@@ -2,7 +2,14 @@
 
 The planning and execution hub for **BNI Odyssey · Night of the Champions**, Sunday 13 December 2026, 5 PM onwards, Sofitel BKC, Mumbai.
 
-One page with the run of show (matched to the published itinerary), a day-by-day roadmap with owners, workstreams and on-the-day roles, the Champions (dignitaries) and their care checklist, member registration and payments, the Champions' Tables calculator and allocation, sponsors, the venue and its contract terms, the budget, and the playbook behind the plan.
+Six sections, built for a phone:
+
+- **Today**: paid, table turns secured, budget, the next five tasks (filter to your own), decisions waiting, Champions who still owe an answer.
+- **Plan**: run of show, tasks, team.
+- **People**: Champions (a table seat counts only when they say yes to that round), members and payments, table allocation, sponsors.
+- **Money**: budget and the venue contract.
+- **Event day**: *Now* (the current cue, the next one, the cut list), *Door* (search a name, see paid and table, check in) and *Tables* (speaking order, mark each turn answered or missed).
+- **More**: the playbook and setup.
 
 ## What is (and isn't) in this repository
 
@@ -32,7 +39,7 @@ Without sync, each person's edits stay in their own browser. With sync, the hub 
 4. **Deploy → New deployment → Web app**. Execute as **Me**. Who has access **Anyone**. Approve the permissions (Advanced → Go to project → Allow).
 5. Copy the Web app URL (it ends in `/exec`).
 6. In the hub, open **Setup & sync**, enter your name, the URL and the team key, and press **Connect**. The first person uploads the plan; everyone after that loads the team's plan.
-7. The first person then loads **notc-private-pack.json** (Setup & sync) so the budget and venue details reach everyone.
+7. The first person then loads **notc-private-pack.json** (More → Setup) so the budget and venue details reach everyone. If the hub shows "This hub has an updated plan", press **Update the plan** first, then load the latest pack.
 8. Share the hub link, the Web app URL and the team key with the committee privately (not in this repository).
 
 Optional: reload the Google Sheet and use **Event hub → Refresh readable tabs** to see Tasks, Members, Budget, Venue and the rest as ordinary tabs.

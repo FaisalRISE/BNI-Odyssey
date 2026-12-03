@@ -42,7 +42,7 @@ The hub saves to a private Google Sheet. People open the team link and type a pa
 2. Change `CHANGE-ME-COMMITTEE` and `CHANGE-ME-VOLUNTEER` to two different passwords. Save.
 3. Already deployed: **Deploy → Manage deployments → pencil → Version: New version → Deploy** (the link stays the same). First time: **Deploy → New deployment → Web app**, Execute as **Me**, access **Anyone**, approve the permissions (Advanced → Go to project → Allow).
 4. In the hub's **More → Setup**, paste the Web app URL and the committee password and press **Connect** (first time only).
-5. Press **Copy the team link** and send it, with the right password, privately on WhatsApp.
+5. Send the hub link with the right password, privately on WhatsApp. The sheet's address is built into the page (`SYNC_URL` in index.html), so every visitor is asked for a password. The address alone gives no access.
 
 To change a password: edit it in the script and deploy a new version. Everyone is asked for the new one at their next sync.
 

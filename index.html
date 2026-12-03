@@ -194,6 +194,42 @@ dialog::backdrop{background:rgba(12,23,48,.45)}
   .filters input,.filters select{min-width:0;flex:1 1 140px}
   .count div{min-width:48px;padding:3px 7px}
 }
+/* Planning workspace */
+:root{--r:14px;--bg:#f5f6f8;--line:#dce2e9;--sh:0 2px 8px rgba(19,39,60,.045)}
+main h2{letter-spacing:-.025em}
+button:focus-visible{outline:3px solid #4375bc;outline-offset:2px}
+.plan-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+.plan-heading h2{font-size:clamp(1.5rem,3vw,2rem);margin:0}
+.task-summary{padding:clamp(14px,2vw,24px);margin-bottom:16px}
+.task-summary h3,.results-head h3{margin:0;font-size:1rem}
+.task-summary .overall{margin:10px 0 22px}
+.task-summary .overall i{background:#537c70}
+.filter-hint{font-size:.875rem;color:var(--muted);margin:7px 0 12px}
+.stream-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:8px}
+.stream{min-width:0;cursor:pointer;background:#f7f9fb;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;color:var(--navy)}
+.stream:hover,.person-chip:hover{border-color:#8799aa}
+.stream[aria-pressed=true]{background:var(--navy2);border-color:var(--navy2);color:white}
+.stream-line{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:.875rem}
+.stream .bar{display:block;height:4px;margin-top:10px;background:#dee4ea}
+.stream[aria-pressed=true] .bar{background:#475b79}
+.fraction{font-size:.8125rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.selector{font-size:.875rem}
+.selector[aria-pressed=true]{background:#edf2f8;border-color:#8a9bb0;color:var(--navy)}
+.results-head{padding-top:4px}
+.task-board .task{padding:13px 14px}
+.task-board .day{margin-top:16px}
+.task-board .ttl{font-weight:600}
+.team-card{display:flex;flex-direction:column}
+.team-card h3{font-size:1.07rem}
+.team-roster{margin-top:14px;padding:12px;background:#f4f7fa;border-radius:10px}
+.team-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:.875rem}
+.person-chip{border:1px solid var(--line);background:white;padding:5px 9px;border-radius:24px;cursor:pointer;overflow-wrap:anywhere}
+.team-card>p:last-of-type{flex:1}
+@media(max-width:640px){
+  .stream-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stream{padding:10px}.stream-line{align-items:flex-start}
+  .task-summary .selector{min-height:40px}
+}
 @media print{
   .top,nav.tabs,.no-print,#toast{display:none!important}
   body{background:#fff}
@@ -1146,7 +1182,7 @@ const CL_RULES = [
 function guessCluster(cat){ const c=String(cat||'').toLowerCase(); if(!c) return ''; for(const [cl,keys] of CL_RULES) if(keys.some(k=>c.includes(k))) return cl; return ''; }
 
 /* ================= views ================= */
-const UI = {ws:'All',owner:'All',st:'Open',q:'',mq:'',mreg:'All',mcl:'All',mdet:'All details',lastFocus:null};
+const UI = {workstreams:[],multiWorkstream:false,owner:'All',st:'Open',q:'',mq:'',mreg:'All',mcl:'All',mdet:'All details',lastFocus:null};
 const TABS = [['today','Today'],['show','Run of show'],['roadmap','Tasks'],['team','Team'],['champions','Champions'],['members','Members'],['tables','Tables'],['sponsors','Sponsors'],['budget','Budget'],['venue','Venue'],['day','Event day'],['playbook','Playbook'],['setup','Setup']];
 const GROUPS = [['Today',['today']],['Plan',['show','roadmap','team']],['People',['champions','members','tables','sponsors']],['Money',['budget','venue']],['Event day',['day']],['More',['playbook','setup']]];
 const tabOf = h => h==='overview'?'today':h;
@@ -1273,36 +1309,57 @@ function vShow(){
   }).join('')}</tbody></table></div>`;
 }
 
+function selectWorkstream(name, additive){
+  if(!name) UI.workstreams=[];
+  else if(!additive) UI.workstreams=[name];
+  else if(UI.workstreams.includes(name)) UI.workstreams=UI.workstreams.filter(w=>w!==name);
+  else UI.workstreams=[...UI.workstreams,name];
+}
 function vRoadmap(){
   const today=todayStr(); let T=all('tasks');
   const owners=[...new Set(T.map(t=>t.owner).filter(Boolean))].sort();
   const total=T.length, done=T.filter(t=>t.status==='Done').length;
-  if(UI.ws!=='All') T=T.filter(t=>t.ws===UI.ws);
+  if(UI.workstreams.length) T=T.filter(t=>UI.workstreams.includes(t.ws));
   if(UI.owner==='(no owner)') T=T.filter(t=>!t.owner); else if(UI.owner!=='All') T=T.filter(t=>t.owner===UI.owner);
   if(UI.st==='Open') T=T.filter(t=>t.status!=='Done'); else if(UI.st!=='All') T=T.filter(t=>t.status===UI.st);
   if(UI.q){ const q=UI.q.toLowerCase(); T=T.filter(t=>(t.title+' '+t.notes+' '+t.owner).toLowerCase().includes(q)); }
   const groups={}; T.forEach(t=>{ (groups[t.due||'']=groups[t.due||'']||[]).push(t); });
   const keys=Object.keys(groups).sort((a,b)=>(a||'9999').localeCompare(b||'9999'));
-  const wsStats=WS.map(w=>{ const a=all('tasks').filter(t=>t.ws===w); const d=a.filter(t=>t.status==='Done').length; return {w,n:a.length,d}; }).filter(x=>x.n);
-  return `<h2>Roadmap</h2><p class="sub">Every task from today to the follow-up, by due date. Assign an owner to each one; filter by your name to see your list.</p>
-  <div class="card" style="margin-bottom:14px"><div class="row"><b>${done} of ${total} done</b><span class="sp"></span><button class="btn pri sm no-print" data-act="add" data-c="tasks">Add task</button></div>
-    <div class="bar" style="margin:8px 0 12px"><i style="width:${total?Math.round(done/total*100):0}%"></i></div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px 16px">${wsStats.map(s=>`<div class="small"><div class="row"><span>${esc(s.w)}</span><span class="sp"></span><span class="muted">${s.d}/${s.n}</span></div><div class="bar"><i style="width:${Math.round(s.d/s.n*100)}%"></i></div></div>`).join('')}</div></div>
+  const categories=[...new Set([...WS,...all('tasks').map(t=>t.ws).filter(Boolean)])];
+  const wsStats=categories.map(w=>{
+    const tasks=all('tasks').filter(t=>t.ws===w);
+    return {w,n:tasks.length,d:tasks.filter(t=>t.status==='Done').length};
+  });
+  const selected=UI.workstreams;
+  return `<section class="task-board"><header class="plan-heading"><h2>Tasks</h2><button class="btn pri no-print" data-act="add" data-c="tasks">Add task</button></header>
+    <div class="card task-summary">
+      <div class="row"><h3>Overall progress</h3><span class="sp"></span><strong>${done} of ${total} done</strong></div>
+      <div class="bar overall"><i style="width:${total?100*done/total:0}%"></i></div>
+      <div class="row"><h3>Workstreams</h3><span class="sp"></span>
+        <button class="btn selector no-print" aria-pressed="${!selected.length}" data-act="allWorkstreams">All categories</button>
+        <button class="btn selector no-print" aria-pressed="${UI.multiWorkstream}" data-act="multiWorkstream">Select multiple</button></div>
+      <p class="filter-hint no-print">Choose a category to see its tasks. Ctrl-click, ⌘-click or use Select multiple to combine categories.</p>
+      <div class="stream-grid">${wsStats.map(({w,n,d})=>`<button class="stream" data-act="selectWorkstream" data-ws="${esc(w)}" aria-pressed="${selected.includes(w)}">
+        <span class="stream-line"><b>${esc(w)}</b><span class="fraction" aria-label="${d} of ${n} done">${d}/${n}</span></span>
+        <span class="bar"><i style="width:${n?100*d/n:0}%"></i></span></button>`).join('')}</div></div>
   <div class="filters no-print">
     <input type="search" placeholder="Search tasks" data-filter="q" value="${esc(UI.q)}" aria-label="Search tasks">
-    <select data-filter="ws" aria-label="Workstream">${['All',...WS].map(o=>`<option${o===UI.ws?' selected':''}>${esc(o)}</option>`).join('')}</select>
+    <select data-filter="ws" aria-label="Workstream"><option value=""${!selected.length?' selected':''}>All categories</option>${selected.length>1?`<option disabled selected>${selected.length} categories selected</option>`:''}${categories.map(o=>`<option value="${esc(o)}"${selected.length===1&&selected[0]===o?' selected':''}>${esc(o)}</option>`).join('')}</select>
     <select data-filter="owner" aria-label="Owner">${['All','(no owner)',...owners].map(o=>`<option${o===UI.owner?' selected':''}>${esc(o)}</option>`).join('')}</select>
     <select data-filter="st" aria-label="Status">${['Open','All',...TASK_ST].map(o=>`<option${o===UI.st?' selected':''}>${esc(o)}</option>`).join('')}</select>
   </div>
-  ${keys.length?keys.map(k=>`<div class="day${k===today?' today':''}"><h3>${k?dLabel(k):'No date'}</h3>${k?`<span class="small muted">${dMinus(k)}${k===today?' · today':''}${k<today?' · past':''}</span>`:''}</div><div class="tlist">${groups[k].sort((a,b)=>(a.pri==='High'?0:1)-(b.pri==='High'?0:1)).map(taskRow).join('')}</div>`).join(''):'<div class="empty">No tasks match these filters.</div>'}`;
+  <div class="row results-head"><h3 aria-live="polite">${T.length} matching task${T.length===1?'':'s'}</h3><span class="sp"></span><button class="btn ghost no-print" data-act="resetTaskFilters">Reset filters</button></div>
+  ${keys.length?keys.map(k=>`<div class="day${k===today?' today':''}"><h3>${k?dLabel(k):'No date'}</h3>${k?`<span class="small muted">${dMinus(k)}${k===today?' · today':''}${k<today?' · past':''}</span>`:''}</div><div class="tlist">${groups[k].sort((a,b)=>(a.pri==='High'?0:1)-(b.pri==='High'?0:1)).map(t=>taskRow(t,false)).join('')}</div>`).join(''):'<div class="empty">No tasks match these filters.</div>'}</section>`;
 }
 
 function vTeam(){
   const T=all('tasks'), today=todayStr();
-  return `<h2>Team and delegation</h2><p class="sub">One lead per workstream, and a named person for every role on the day. The suggested teams come from the chapter’s existing leadership roles.</p>
+  return `<header class="plan-heading"><h2>Team and delegation</h2></header><p class="sub">Assign people to each workstream. Use the roles below for duties on event day.</p>
   <div class="grid g3">${all('team').map(w=>{ const a=T.filter(t=>t.ws===w.ws), d=a.filter(t=>t.status==='Done').length, late=a.filter(t=>t.status!=='Done'&&t.due&&t.due<today).length;
-    return `<div class="card"><div class="row"><h3 style="margin:0;flex:1">${esc(w.ws)}</h3><button class="btn ghost sm" data-act="edit" data-c="team" data-id="${esc(w.id)}">Edit</button></div>
-      <label class="f">Lead</label><input type="text" list="people" data-chg="team" data-id="${esc(w.id)}" data-k="lead" value="${esc(w.lead)}" placeholder="Name">
+    return `<div class="card team-card"><div class="row"><h3 style="margin:0;flex:1">${esc(w.ws)}</h3><button class="btn ghost sm" data-act="edit" data-c="team" data-id="${esc(w.id)}">Edit workstream</button></div>
+      <label class="f" for="lead-${esc(w.id)}">Workstream lead</label><input id="lead-${esc(w.id)}" type="text" list="people" data-chg="team" data-id="${esc(w.id)}" data-k="lead" value="${esc(w.lead)}" placeholder="Name">
+      <div class="team-roster"><div class="row"><b>Team members</b><span class="sp"></span><button class="btn sm" data-act="teamPerson" data-id="${esc(w.id)}">Add member</button></div>
+      <div class="team-names">${(w.assignees||[]).map(name=>`<button class="person-chip" data-act="teamPerson" data-id="${esc(w.id)}" data-name="${esc(name)}" aria-label="Edit ${esc(name)}">${esc(name)} <span aria-hidden="true">✎</span></button>`).join('')||'<span class="muted">No members assigned</span>'}</div></div>
       <p class="small"><span class="muted">Suggested team:</span> ${esc(w.team)}</p><p class="small" style="margin:4px 0 8px">${esc(w.resp)}</p>
       <div class="row small"><span>${d}/${a.length} tasks done</span>${late?chip(late+' overdue','c-red'):''}<span class="sp"></span><button class="btn sm" data-act="filterWs" data-ws="${esc(w.ws)}">Tasks</button></div>
       <div class="bar" style="margin-top:6px"><i style="width:${a.length?Math.round(d/a.length*100):0}%"></i></div></div>`; }).join('')}</div>
@@ -1577,7 +1634,7 @@ const fld=(k,l,t='text',o)=>({k,l,t,o});
 const SCHEMA = {
   tasks:{n:'task',f:[fld('title','Task'),fld('ws','Workstream','select',WS),fld('owner','Owner','person'),fld('due','Due date','date'),fld('status','Status','select',TASK_ST),fld('pri','Priority','select',['High','Medium','Low']),fld('notes','Notes','area')]},
   show:{n:'segment',f:[fld('seg','Segment'),fld('dur','Minutes','number'),fld('fixed','Fixed start (leave blank to follow the previous segment)','time'),fld('ph','Phase','select',Object.keys(PHASES)),fld('who','Who / where'),fld('detail','What happens','area'),fld('screen','On screen'),fld('owner','Owner','person')]},
-  team:{n:'workstream',f:[fld('ws','Workstream'),fld('lead','Lead','person'),fld('team','Team'),fld('resp','Responsible for','area')]},
+  team:{n:'workstream',f:[fld('ws','Workstream'),fld('lead','Lead','person'),fld('team','Suggested chapter roles'),fld('resp','Responsible for','area')]},
   roles:{n:'role',f:[fld('role','Role'),fld('person','Person','person'),fld('where','Where / when'),fld('notes','Notes','area')]},
   digs:{n:'Champion',f:[fld('name','Name'),fld('org','Company'),fld('title','Title / role'),fld('status','Status','select',DIG_ST),fld('host','Champion Host (member)','person'),fld('panel','Stage role','select',['Panel 1','Panel 2','Felicitation only','Not decided']),fld('t1','Hosts Round 1 (8:04)?','select',['Yes','No','Ask']),fld('t2','Hosts Round 2 (8:34)?','select',['Yes','No','Ask']),fld('topics','Two topics they enjoy'),fld('arrive','Arrival time','time'),fld('stay','Leaving at','time'),fld('clusters','Most relevant to members in','multi',CLUSTERS),fld('diet','Dietary or special needs'),fld('ach','Achievements for the intro slide','area'),fld('qs','Panel questions and notes','area')]},
   members:{n:'member',f:[fld('name','Name'),fld('company','Company'),fld('category','Category'),fld('cluster','Cluster','select',['',...CLUSTERS]),fld('phone','Phone'),fld('email','Email'),fld('reg','Registration','select',REG_ST),fld('paid','Amount paid (₹)','number'),fld('mode','Payment mode','select',['','UPI','Bank transfer','Cash','Cheque','Gateway']),fld('utr','Payment reference (UTR)'),fld('pdate','Payment date','date'),fld('reel','Reel details received','select',['No','Yes']),fld('q','Question for the Champions’ Table','area'),fld('clients','Top 3 clients','area'),fld('consent','OK to show in the Reel and roster','select',['','Yes','No']),fld('photo','Photo (Drive link)'),fld('logo','Logo (Drive link)'),fld('r1','Round 1 table','champ'),fld('r2','Round 2 table','champ'),fld('notes','Notes','area')]},
@@ -1596,6 +1653,29 @@ function fieldHTML(f,v){
   if(f.t==='multi'){ const a=Array.isArray(v)?v:[]; return `<label class="f">${esc(f.l)}</label><div class="cbgroup">${f.o.map(x=>`<label class="ck${a.includes(x)?' on':''}"><input type="checkbox" name="${f.k}" value="${esc(x)}" ${a.includes(x)?'checked':''}>${esc(x)}</label>`).join('')}</div>`; }
   const type={number:'number',date:'date',time:'time'}[f.t]||'text';
   return lab+`<input id="${id}" name="${f.k}" type="${type}" ${f.t==='person'?'list="people"':''} ${f.t==='number'?'min="0" step="any"':''} value="${esc(v)}">`;
+}
+function openTeamPerson(id,original){
+  const w=get('team',id), dlg=$('#dlg');
+  dlg.innerHTML=`<form id="team-person"><div class="dlg-h"><h3>${original?'Edit':'Add'} team member</h3><button class="btn ghost" type="button" data-x>Close</button></div>
+    <div class="dlg-b"><p>${esc(w.ws)}</p><label class="f" for="team-name">Member name</label><input id="team-name" type="text" list="people" required value="${esc(original)}"></div>
+    <div class="dlg-f">${original?'<button type="button" class="btn danger" data-unassign>Remove from team</button>':''}<span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri" type="submit">Save</button></div></form>`;
+  const form=dlg.querySelector('form'), input=form.querySelector('input');
+  input.oninput=()=>input.setCustomValidity('');
+  function saveAssignment(remove){
+    const latest=get('team',id);
+    if(!latest||latest.del){ dlg.close(); render(true); toast('This workstream was removed'); return; }
+    const names=latest.assignees||[], name=input.value.trim();
+    if(original && !names.includes(original)){ dlg.close(); render(true); toast('The assignment changed. Open it again to edit.'); return; }
+    if(!remove && (!name || names.some(n=>n!==original && n.toLowerCase()===name.toLowerCase()))){
+      input.setCustomValidity(name?'Already assigned to this workstream.':'Enter a name.'); input.reportValidity(); return;
+    }
+    const assignees=remove?names.filter(n=>n!==original):original?names.map(n=>n===original?name:n):[...names,name];
+    put('team',{id,assignees}); dlg.close(); render(true); toast(remove?'Removed from workstream':'Team member saved');
+  }
+  form.onsubmit=e=>{ e.preventDefault(); saveAssignment(false); };
+  const unassign=form.querySelector('[data-unassign]');
+  if(unassign) unassign.onclick=()=>{ if(confirm('Remove '+original+' from '+w.ws+'?')) saveAssignment(true); };
+  dlg.showModal(); input.focus();
 }
 let FORM=null;
 function openForm(c,id,defaults){
@@ -1801,7 +1881,7 @@ function planMD(){
   const vm=venueMaths(); if(vm){ p(`Plate check: ${vm.covers} expected plates, guaranteed count ${vm.mg}, kitchen cooks for ${vm.cooked}; food ${inr(vm.food)} of the ${inr(vm.minRev)} minimum leaves ${inr(vm.drinksLeft)} for drinks.`); p(''); }
   tbl(['Section','Item','Detail'], VF.map(f=>[f.grp,f.label,f.value]));
   p('## Team and delegation'); p('');
-  tbl(['Workstream','Lead','Suggested team','Responsible for'], all('team').map(w=>[w.ws,w.lead||'(to assign)',w.team,w.resp]));
+  tbl(['Workstream','Lead','Team members','Suggested team','Responsible for'], all('team').map(w=>[w.ws,w.lead||'(to assign)',(w.assignees||[]).join(', '),w.team,w.resp]));
   tbl(['On-the-day role','Person','Where / when','Notes'], all('roles').map(r=>[r.role,r.person||'(to assign)',r.where,r.notes]));
   p('## Roadmap'); p('');
   const g={}; T.forEach(t=>(g[t.due||'']=g[t.due||'']||[]).push(t));
@@ -1815,12 +1895,17 @@ function planMD(){
 
 /* ================= actions ================= */
 const ACT = {
-  add:el=>openForm(el.dataset.c,null,el.dataset.c==='tasks'?{status:'To do',pri:'Medium',ws:UI.ws!=='All'?UI.ws:'Core team',due:todayStr()}:el.dataset.c==='members'?{reg:'Not yet'}:el.dataset.c==='digs'?{status:'Tentative',panel:'Not decided',t1:'Ask',t2:'Ask'}:el.dataset.c==='show'?{ph:'stage',dur:10}:el.dataset.c==='risks'?{impact:'Medium',likely:'Medium',status:'Open'}:el.dataset.c==='sponsors'?{tier:'Co-sponsor',status:'Prospect'}:el.dataset.c==='venue'?{grp:'House rules'}:{}),
+  add:el=>openForm(el.dataset.c,null,el.dataset.c==='tasks'?{status:'To do',pri:'Medium',ws:UI.workstreams.length===1?UI.workstreams[0]:'Core team',due:todayStr()}:el.dataset.c==='members'?{reg:'Not yet'}:el.dataset.c==='digs'?{status:'Tentative',panel:'Not decided',t1:'Ask',t2:'Ask'}:el.dataset.c==='show'?{ph:'stage',dur:10}:el.dataset.c==='risks'?{impact:'Medium',likely:'Medium',status:'Open'}:el.dataset.c==='sponsors'?{tier:'Co-sponsor',status:'Prospect'}:el.dataset.c==='venue'?{grp:'House rules'}:{}),
   addBudget:()=>openForm('budget',null,{type:'Expense'}),
   edit:el=>openForm(el.dataset.c,el.dataset.id),
   toggleTask:el=>{ const t=get('tasks',el.dataset.id); put('tasks',{id:t.id,status:t.status==='Done'?'To do':'Done'}); render(true); },
   mv:el=>{ const rows=all('show').sort((a,b)=>num(a.ord)-num(b.ord)); const i=rows.findIndex(r=>r.id===el.dataset.id), j=i+num(el.dataset.d); if(j<0||j>=rows.length) return; const a=rows[i], b=rows[j], o=a.ord; batch(()=>{ put('show',{id:a.id,ord:b.ord}); put('show',{id:b.id,ord:o}); }); render(true); },
-  filterWs:el=>{ UI.ws=el.dataset.ws; UI.st='Open'; go('roadmap'); },
+  filterWs:el=>{ selectWorkstream(el.dataset.ws,false); UI.multiWorkstream=false; UI.st='Open'; go('roadmap'); },
+  selectWorkstream:(el,e)=>{ selectWorkstream(el.dataset.ws,UI.multiWorkstream||e.ctrlKey||e.metaKey); render(true); },
+  allWorkstreams:()=>{ selectWorkstream('',false); UI.multiWorkstream=false; render(true); },
+  multiWorkstream:()=>{ UI.multiWorkstream=!UI.multiWorkstream; render(true); },
+  resetTaskFilters:()=>{ Object.assign(UI,{workstreams:[],multiWorkstream:false,owner:'All',st:'All',q:''}); render(true); },
+  teamPerson:el=>openTeamPerson(el.dataset.id,el.dataset.name||''),
   showRisks:()=>{ UI.showRisks=!UI.showRisks; render(true); },
   alloc:el=>allocate(el.dataset.mode),
   dayMode:el=>{ UI.day=el.dataset.m; render(true); },
@@ -1884,7 +1969,7 @@ function allocate(mode){
 function go(tab){ TAB=tab; history.replaceState(null,'','#'+tab); window.scrollTo(0,0); render(true); }
 function isTyping(){ const a=document.activeElement; return a && $('#main').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type!=='checkbox' && !a.dataset.filter; }
 function people(){
-  const s=new Set(); all('members').forEach(m=>m.name&&s.add(m.name)); all('digs').forEach(d=>d.host&&s.add(d.host)); all('team').forEach(w=>w.lead&&s.add(w.lead)); all('roles').forEach(r=>r.person&&s.add(r.person)); all('tasks').forEach(t=>t.owner&&s.add(t.owner));
+  const s=new Set(); all('members').forEach(m=>m.name&&s.add(m.name)); all('digs').forEach(d=>d.host&&s.add(d.host)); all('team').forEach(w=>{ if(w.lead) s.add(w.lead); (w.assignees||[]).forEach(n=>s.add(n)); }); all('roles').forEach(r=>r.person&&s.add(r.person)); all('tasks').forEach(t=>t.owner&&s.add(t.owner));
   $('#people').innerHTML=[...s].sort().map(n=>`<option value="${esc(n)}">`).join('');
 }
 function countdown(){
@@ -1896,6 +1981,7 @@ function countdown(){
 function render(force){
   if(!force && isTyping()){ PENDING=true; return; }
   PENDING=false;
+  const focusButton=document.activeElement?.closest('.task-board button[data-act]');
   const fk=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.filter:null;
   if(locked()){ $('#tabs').innerHTML=''; $('#subtabs').hidden=true; $('#main').innerHTML=vLock(); return; }
   const GR=isVol()?[['Event day',['day']]]:GROUPS;
@@ -1906,6 +1992,10 @@ function render(force){
   const V={today:vToday,day:vDay,show:vShow,roadmap:vRoadmap,team:vTeam,champions:vChampions,members:vMembers,tables:vTables,sponsors:vSponsors,venue:vVenue,budget:vBudget,playbook:vPlaybook,setup:vSetup};
   $('#main').innerHTML=V[TAB]();
   people();
+  if(focusButton){
+    const replacement=Array.from(document.querySelectorAll('.task-board button[data-act]')).find(b=>b.dataset.act===focusButton.dataset.act && b.dataset.ws===focusButton.dataset.ws && b.dataset.id===focusButton.dataset.id);
+    replacement?.focus({preventScroll:true});
+  }
   if(fk){ const f=document.querySelector(`[data-filter="${fk}"]`); if(f){ f.focus(); if(f.setSelectionRange&&f.type==='search'){ const n=f.value.length; f.setSelectionRange(n,n); } } }
 }
 document.addEventListener('click',e=>{
@@ -1933,7 +2023,7 @@ document.addEventListener('change',e=>{
     put(c,rec); render(true);
   }
 });
-document.addEventListener('input',e=>{ const el=e.target; if(el.dataset&&el.dataset.filter){ UI[el.dataset.filter]=el.value; render(true); } });
+document.addEventListener('input',e=>{ const el=e.target; if(el.dataset&&el.dataset.filter){ if(el.dataset.filter==='ws'){ selectWorkstream(el.value,false); UI.multiWorkstream=false; } else UI[el.dataset.filter]=el.value; render(true); } });
 document.addEventListener('focusout',()=>{ if(PENDING) setTimeout(()=>{ if(!isTyping()) render(true); },50); });
 window.addEventListener('hashchange',()=>{ if(readJoin()){ Sync.start(); render(true); return; } const h=tabOf(location.hash.slice(1)); if(TABS.some(t=>t[0]===h)&&h!==TAB){ TAB=h; render(true); } });
 

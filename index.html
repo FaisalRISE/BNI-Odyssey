@@ -557,7 +557,8 @@ const CL_SHORT = {[CL.BE]:'Built env',[CL.PF]:'Prof & finance',[CL.GB]:'Gifting 
 const WS = ['Core team','Champions','Members & payments','Sponsors','Venue & F&B','Programme','AV & creatives','On-ground','Finance','Follow-up'];
 const TASK_ST = ['To do','In progress','Blocked','Done'];
 const DIG_ST = ['Confirmed','Tentative','Invited','Declined'];
-const REG_ST = ['Not yet','Registered','Paid','Not attending','Cancelled'];
+const REG_ST = ['Not yet','Registered','Paid','Sponsor seat','Not attending','Cancelled'];
+const IN_ROOM = ['Paid','Sponsor seat'];
 const SP_ST = ['Open slot','Prospect','Pitched','Agreed','Invoiced','Paid','Declined'];
 const SP_COMMITTED = ['Agreed','Invoiced','Paid'];
 const PHASES = {crew:'Crew & set-up',arrive:'5–6 PM · Meet & Greet',stage:'6–7 PM · Introductions & Recognition',panel:'7–8 PM · The Champions’ Panel',tables:'8–9 PM · Roundtables',close:'9 PM · Photo & thanks',dinner:'9 PM onwards · Drinks, dinner & networking'};
@@ -829,7 +830,7 @@ const PLAYBOOK = [
   {id:'value',t:'What each side gets',b:[
     {h:'Champions'},{ul:['Honoured on stage in the first hour of the programme: lamp lighting, achievements on screen, a trophy','A private lounge to meet the other Champions before the programme','A named host who looks after them from the porch to the car','Questions sent in advance, so they are never caught off guard','Professional photos within 24 hours and a clip of their panel within 72 hours','A room of business owners who asked for their advice, not their money']},
     {h:'Members (₹6,000)'},{ul:['Refreshments, the lounge bar and dinner at Sofitel BKC','A seat at one or two Champions’ Tables, matched to their industry, with their own question','Their face, company and category in the Odyssey Reel, and their profile in the directory every Champion takes home','A chance to have their question asked on stage, credited by name and business','Professional photos','60–70 business leaders in one room']},
-    {h:'Sponsors'},{ul:['Branding across collaterals, the hall and digital promotion','A 1-minute video and 2 minutes on stage (title and co-sponsors)','The trophy sponsor presents the Champions’ trophies on stage','An advertisement in the event roster','A seat at the Champion of their choice for both table rounds','A Hot Seat at a Tuesday chapter meeting','A thank-you hamper']}]},
+    {h:'Sponsors'},{ul:['Branding across collaterals, the hall and digital promotion','A 1-minute video and 2 minutes on stage (title and co-sponsors)','The trophy sponsor presents the Champions’ trophies on stage','An advertisement in the event roster','A seat for their representative with no ₹6,000 fee','A seat at the Champion of their choice for both table rounds','A Hot Seat at a Tuesday chapter meeting','A thank-you hamper']}]},
   {id:'care',t:'Champion care protocol',b:[
     {p:'Every Champion has one named Champion Host, usually the member who invited them. The host owns everything below.'},
     {h:'Before the event'},{ul:['By 5 Dec: confirm attendance, arrival time and how long they can stay','By 8 Dec: collect their bio, photo and three achievements; their office approves the intro slide','By 10 Dec: send their brief: timings, panel questions, the members at their table and each member’s question','11 Dec: call about parking, arrival, dietary needs and anyone they are bringing','Morning of 13 Dec: a short message confirming the plan']},
@@ -1123,7 +1124,7 @@ const RT = [['20:04','20:29'],['20:34','20:59']];
 function tAns(d,i){ const v=d['t'+i]; if(v) return v; return d.tables==='Yes'?'Yes':d.tables==='No'?'No':'Ask'; }
 function roundChamps(i){ return all('digs').filter(d=>d.status==='Confirmed' && tAns(d,i)==='Yes' && !(d.stay && d.stay<RT[i-1][1])).sort((a,b)=>a.name.localeCompare(b.name)); }
 function tableChamps(){ const s=new Map(); [1,2].forEach(i=>roundChamps(i).forEach(d=>s.set(d.id,d))); return [...s.values()].sort((a,b)=>a.name.localeCompare(b.name)); }
-function attending(){ return all('members').filter(m=>m.reg==='Paid'||m.reg==='Registered'); }
+function attending(){ return all('members').filter(m=>m.reg==='Paid'||m.reg==='Registered'||m.reg==='Sponsor seat'); }
 function tableMaths(){
   const c=cfg(); const reg=attending().length; const m=num(c.tmMembers)||reg||num(c.target);
   const seats=Math.max(1,num(c.seats)||5), talk=Math.max(0,num(c.roundMins)-num(c.overhead));
@@ -1171,7 +1172,7 @@ function vToday(){
   const open=openAll.filter(t=>!me||t.owner===me).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||(b.mb?1:0)-(a.mb?1:0)||(a.pri==='High'?-1:1));
   const overdue=openAll.filter(t=>t.due&&t.due<today).length;
   const noOwner=openAll.filter(t=>!t.owner&&t.due&&daysBetween(today,t.due)<=3).length;
-  const M=all('members'), paid=M.filter(m=>m.reg==='Paid'), inN=paid.filter(m=>m.cin).length;
+  const M=all('members'), paid=M.filter(m=>m.reg==='Paid'), inN=M.filter(m=>IN_ROOM.includes(m.reg)&&m.cin).length, inAll=M.filter(m=>IN_ROOM.includes(m.reg)).length;
   const decs=all('decisions').filter(d=>d.status!=='Decided').sort((a,b)=>(a.due||'').localeCompare(b.due||''));
   const risks=all('risks').filter(r=>r.status!=='Closed'&&r.impact==='High');
   const ask=tb.conf.filter(d=>[1,2].some(i=>tAns(d,i)==='Ask'));
@@ -1182,7 +1183,7 @@ function vToday(){
     ${kpi('Paid',of(paid.length,num(F.c.target)),inr(F.tick.recv)+' in')}
     ${kpi('Turns secured',of(tb.secured,tb.m),tb.pending?tb.pending+' answers pending':'all answered',tb.secured>=tb.m?'pos':'neg')}
     ${F.loaded?kpi('Budget',inr(F.net),F.unpriced.length?F.unpriced.length+' lines not priced':'on plan',F.net<0?'neg':'pos'):kpi('Budget','—','pack not loaded')}
-    ${today===EVENT_DAY?kpi('Checked in',of(inN,paid.length),'paid members'):kpi('Tasks',of(T.length-openAll.length,T.length),overdue?overdue+' overdue':'none overdue',overdue?'neg':'')}
+    ${today===EVENT_DAY?kpi('Checked in',of(inN,inAll),'paid and sponsor seats'):kpi('Tasks',of(T.length-openAll.length,T.length),overdue?overdue+' overdue':'none overdue',overdue?'neg':'')}
   </div>
   <div class="grid g2">
     <div class="card"><div class="row"><h3 style="margin:0">Do next</h3><span class="sp"></span><select data-me aria-label="Whose work" style="width:auto;max-width:60%"><option value="">Everyone</option>${owners.map(o=>`<option${o===me?' selected':''}>${esc(o)}</option>`).join('')}</select></div>
@@ -1219,16 +1220,16 @@ function dayNow(){
 }
 function champLabel(id){ const d=id&&get('digs',id); return d?(d.name==='Attendee to be named'?d.org:d.name):''; }
 function dayDoor(){
-  const M=all('members'), paid=M.filter(m=>m.reg==='Paid'), inN=paid.filter(m=>m.cin).length;
+  const M=all('members'), paid=M.filter(m=>IN_ROOM.includes(m.reg)), inN=paid.filter(m=>m.cin).length;
   const q=(UI.dq||'').toLowerCase().trim();
   let L=q?M.filter(m=>[m.name,m.company].join(' ').toLowerCase().includes(q)):paid.filter(m=>!m.cin);
   L=L.sort((a,b)=>slug(a.name).localeCompare(slug(b.name))).slice(0,q?12:300);
   const rnd=(m,i)=>'R'+i+' · '+(m['r'+i]?champLabel(m['r'+i]):m['p'+i]?'Peer table '+m['p'+i]:'—');
   return `<div class="row" style="margin:0 0 10px"><div class="nowstat"><b>${inN}</b> / ${paid.length} checked in</div></div>
   <input type="search" class="bigsearch" placeholder="Name or company" data-filter="dq" value="${esc(UI.dq||'')}" aria-label="Find a member">
-  <p class="small muted">${q?L.length+' found':L.length+' paid, not yet arrived'}</p>
-  <div class="doorlist">${L.map(m=>{ const ok=m.reg==='Paid';
-    return `<div class="card door"><div style="flex:1;min-width:0"><b>${esc(m.name)}</b><div class="small muted">${esc(m.company||'')}</div><div class="row" style="margin-top:4px">${ok?chip('Paid','c-green')+chip(rnd(m,1))+chip(rnd(m,2)):chip(m.reg==='Registered'?'Not paid':'Not registered','c-red')}</div></div>
+  <p class="small muted">${q?L.length+' found':L.length+' expected, not yet arrived'}</p>
+  <div class="doorlist">${L.map(m=>{ const ok=IN_ROOM.includes(m.reg);
+    return `<div class="card door"><div style="flex:1;min-width:0"><b>${esc(m.name)}</b><div class="small muted">${esc(m.company||'')}</div><div class="row" style="margin-top:4px">${ok?chip(m.reg==='Sponsor seat'?'Sponsor seat':'Paid',m.reg==='Sponsor seat'?'c-gold':'c-green')+chip(rnd(m,1))+chip(rnd(m,2)):chip(m.reg==='Registered'?'Not paid':'Not registered','c-red')}</div></div>
       ${ok?(m.cin?`<button class="btn" data-act="checkin" data-id="${esc(m.id)}" data-undo="1">In ${fmtT(toMin(m.cin))} · undo</button>`:`<button class="btn pri" data-act="checkin" data-id="${esc(m.id)}">Check in</button>`):'<span class="small pri-High">Payments desk</span>'}</div>`; }).join('')||'<p class="muted">Nobody matches.</p>'}</div>`;
 }
 function dayTables(){
@@ -1348,9 +1349,9 @@ function vMembers(){
   const reg=cnt('Registered'), paid=cnt('Paid');
   const champName=id=>{ const d=id&&get('digs',id); return d?(d.name==='Attendee to be named'?d.org:d.name):''; };
   const tb=tableMaths();
-  return `<h2>Members</h2><p class="sub">Registration, payment and table allocation for all ${Mall.length} members. Choosing “Paid” fills in ₹${num(F.c.price).toLocaleString('en-IN')} and today’s date; change them if needed.</p>
+  return `<h2>Members</h2><p class="sub">Registration, payment and table allocation for all ${Mall.length} members. Choosing “Paid” fills in ₹${num(F.c.price).toLocaleString('en-IN')} and today’s date. Sponsors’ representatives are “Sponsor seat”: no fee, but a plate and a table turn.</p>
   <div class="kpis">
-    <div class="card kpi"><div class="l">Paid</div><div class="v">${paid}</div><div class="n">target ${num(F.c.target)}</div></div>
+    <div class="card kpi"><div class="l">Paid</div><div class="v">${paid}</div><div class="n">target ${num(F.c.target)}${cnt('Sponsor seat')?' · +'+cnt('Sponsor seat')+' sponsor seats':''}</div></div>
     <div class="card kpi"><div class="l">Registered, not paid</div><div class="v">${reg}</div><div class="n">${inr(reg*F.price)} to collect</div></div>
     <div class="card kpi"><div class="l">Collected from members</div><div class="v">${inr(F.tick.recv)}</div><div class="n">at ₹${num(F.c.price).toLocaleString('en-IN')} per ticket</div></div>
     <div class="card kpi"><div class="l">Forms received</div><div class="v">${att.filter(m=>m.formAt).length}</div><div class="n">of ${att.length} attending</div></div>
@@ -1419,13 +1420,14 @@ function vSponsors(){
     <div class="card kpi"><div class="l">Still to sign</div><div class="v">${inr(Math.max(0,F.sp.plan-F.sp.agreed))}</div><div class="n">${SPs.filter(s=>s.status==='Open slot').length} open slots</div></div>
     <div class="card kpi"><div class="l">Received</div><div class="v">${inr(F.sp.recv)}</div><div class="n">part-payments count</div></div>
   </div>
-  <div class="callout"><p><b>What a co-sponsor gets</b> (from the sponsorship creative): premium branding across collaterals, venue and digital; a video of up to 1 minute shown to 60–70 business leaders; 2 minutes on stage; an advertisement in the event roster; a seat with the Champion of their choice; a Hot Seat at a Tuesday chapter meeting. Proposed change, to be voted: first pick of Champion for one round.</p></div>
+  <div class="callout"><p><b>What a co-sponsor gets</b> (from the sponsorship creative): premium branding across collaterals, venue and digital; a video of up to 1 minute shown to 60–70 business leaders; 2 minutes on stage; an advertisement in the event roster; a seat with the Champion of their choice; a Hot Seat at a Tuesday chapter meeting. Their representative attends with no ₹6,000 fee. Proposed change, to be voted: first pick of Champion for one round.</p></div>
   <div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn pri sm" data-act="add" data-c="sponsors">Add sponsor</button></div>
   <div class="grid g3">${SPs.map(s=>{ const ch=s.champ&&get('digs',s.champ);
     return `<div class="card"><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(s.name)}</h3><div class="small muted">${esc(s.tier)}${s.contact?' · '+esc(s.contact):''}</div></div>${sel('sponsors',s.id,'status',SP_ST,s.status)}</div>
       <dl class="kv"><dt>Amount</dt><dd><input class="inl" type="number" min="0" data-chg="sponsors" data-id="${esc(s.id)}" data-k="amount" data-num="1" value="${num(s.amount)||''}" placeholder="0" aria-label="Amount"></dd>
       <dt>Received</dt><dd><input class="inl" type="number" min="0" data-chg="sponsors" data-id="${esc(s.id)}" data-k="recv" data-num="1" value="${num(s.recv)||''}" placeholder="0" aria-label="Received so far"></dd>
-      <dt>First pick</dt><dd>${ch?esc(ch.name==='Attendee to be named'?ch.org:ch.name):'<span class="muted">not chosen</span>'}${s.rep?' · '+esc(s.rep):''}</dd>
+      <dt>Attends free</dt><dd>${s.rep?esc(s.rep):'<span class="muted">not named</span>'}</dd>
+      <dt>First pick</dt><dd>${ch?esc(ch.name==='Attendee to be named'?ch.org:ch.name):'<span class="muted">not chosen</span>'}</dd>
       ${s.owner?`<dt>Managed by</dt><dd>${esc(s.owner)}</dd>`:''}${s.slot?`<dt>Stage slot</dt><dd>${esc(s.slot)}</dd>`:''}${s.hot?`<dt>Hot Seat</dt><dd>${dLabel(s.hot)}</dd>`:''}</dl>
       ${s.notes?`<p class="small muted" style="margin:8px 0 0">${esc(s.notes)}</p>`:''}
       ${s.tier!=='In-kind'?`<div class="checks">${SP_CHECKS.map(([k,l])=>`<label class="ck${s[k]?' on':''}"><input type="checkbox" data-chg="sponsors" data-id="${esc(s.id)}" data-k="${k}" ${s[k]?'checked':''}>${esc(l)}</label>`).join('')}</div>`:''}
@@ -1579,7 +1581,7 @@ const SCHEMA = {
   roles:{n:'role',f:[fld('role','Role'),fld('person','Person','person'),fld('where','Where / when'),fld('notes','Notes','area')]},
   digs:{n:'Champion',f:[fld('name','Name'),fld('org','Company'),fld('title','Title / role'),fld('status','Status','select',DIG_ST),fld('host','Champion Host (member)','person'),fld('panel','Stage role','select',['Panel 1','Panel 2','Felicitation only','Not decided']),fld('t1','Hosts Round 1 (8:04)?','select',['Yes','No','Ask']),fld('t2','Hosts Round 2 (8:34)?','select',['Yes','No','Ask']),fld('topics','Two topics they enjoy'),fld('arrive','Arrival time','time'),fld('stay','Leaving at','time'),fld('clusters','Most relevant to members in','multi',CLUSTERS),fld('diet','Dietary or special needs'),fld('ach','Achievements for the intro slide','area'),fld('qs','Panel questions and notes','area')]},
   members:{n:'member',f:[fld('name','Name'),fld('company','Company'),fld('category','Category'),fld('cluster','Cluster','select',['',...CLUSTERS]),fld('phone','Phone'),fld('email','Email'),fld('reg','Registration','select',REG_ST),fld('paid','Amount paid (₹)','number'),fld('mode','Payment mode','select',['','UPI','Bank transfer','Cash','Cheque','Gateway']),fld('utr','Payment reference (UTR)'),fld('pdate','Payment date','date'),fld('reel','Reel details received','select',['No','Yes']),fld('q','Question for the Champions’ Table','area'),fld('clients','Top 3 clients','area'),fld('consent','OK to show in the Reel and roster','select',['','Yes','No']),fld('photo','Photo (Drive link)'),fld('logo','Logo (Drive link)'),fld('r1','Round 1 table','champ'),fld('r2','Round 2 table','champ'),fld('notes','Notes','area')]},
-  sponsors:{n:'sponsor',f:[fld('name','Sponsor'),fld('tier','Type','select',['Title','Co-sponsor','Trophy','Gift','Hospitality','In-kind','Other']),fld('status','Status','select',SP_ST),fld('amount','Amount (₹)','number'),fld('recv','Received so far (₹)','number'),fld('contact','Contact person and phone'),fld('owner','Managed by','person'),fld('champ','First pick of Champion (one round)','champ'),fld('rep','Their representative, if a paying member','person'),fld('hot','Hot Seat date','date'),fld('notes','Notes','area')]},
+  sponsors:{n:'sponsor',f:[fld('name','Sponsor'),fld('tier','Type','select',['Title','Co-sponsor','Trophy','Gift','Hospitality','In-kind','Other']),fld('status','Status','select',SP_ST),fld('amount','Amount (₹)','number'),fld('recv','Received so far (₹)','number'),fld('contact','Contact person and phone'),fld('owner','Managed by','person'),fld('champ','First pick of Champion (one round)','champ'),fld('rep','Who attends for them (no ₹6,000 fee; separate names with commas)','person'),fld('hot','Hot Seat date','date'),fld('notes','Notes','area')]},
   budget:{n:'budget line',f:[fld('type','Type','select',['Expense','Income']),fld('cat','Category'),fld('item','Item'),fld('est','Estimate (₹)','number'),fld('quote','Quote (₹)','number'),fld('act','Actual (₹)','number'),fld('paidAmt','Paid so far (₹)','number'),fld('zero','Confirmed at ₹0 (free or waived)','select',['','Yes']),fld('vendor','Vendor'),fld('due','Payment due','date'),fld('basis','Basis or source','area'),fld('notes','Notes','area')]},
   decisions:{n:'decision',f:[fld('q','Decision'),fld('opts','Options'),fld('rec','Recommendation','area'),fld('owner','Owner','person'),fld('due','Decide by','date'),fld('status','Status','select',['Open','Decided']),fld('outcome','What was decided','area')]},
   venue:{n:'venue fact',f:[fld('grp','Section','select',VGRP),fld('label','Item'),fld('value','Detail','area'),fld('ord','Order in section','number')]},
@@ -1614,8 +1616,23 @@ document.addEventListener('submit',e=>{
   if(c==='show' && !id) rec.ord=Math.max(0,...all('show').map(r=>num(r.ord)))+1;
   if(c==='members' && rec.reg==='Paid' && !rec.paid) rec.paid=num(cfg().price);
   if(c==='members' && !id) rec.id='m-'+slug(rec.name||rec.id);
-  put(c,rec); $('#dlg').close(); render(true); toast('Saved');
+  put(c,rec); $('#dlg').close();
+  const note=c==='sponsors'?sponsorSeats(get('sponsors',rec.id)):'';
+  render(true); toast(note||'Saved');
 });
+/* A sponsor's representatives attend without the ₹6,000 fee: they get a sponsor seat (a plate and a table turn) and appear at the door. */
+function sponsorSeats(sp){
+  if(!sp||!sp.rep||sp.status==='Declined') return '';
+  const names=String(sp.rep).split(',').map(x=>x.trim()).filter(Boolean); let added=0, set=0; const paid=[];
+  batch(()=>names.forEach(n=>{
+    const m=all('members').find(x=>slug(x.name)===slug(n));
+    if(!m){ put('members',{id:'m-'+slug(n),name:n,company:sp.name,reg:'Sponsor seat',notes:'Attends for sponsor '+sp.name,del:false}); added++; return; }
+    if(m.reg==='Paid'){ paid.push(m.name); return; }
+    if(m.reg!=='Sponsor seat'){ put('members',{id:m.id,reg:'Sponsor seat',notes:(m.notes?m.notes+' · ':'')+'Attends for sponsor '+sp.name}); set++; }
+  }));
+  const bits=[]; if(set) bits.push(set+' given a sponsor seat'); if(added) bits.push(added+' added to Members'); if(paid.length) bits.push(paid.join(', ')+' already paid ₹6,000: refund it or count it towards the sponsorship');
+  return bits.length?'Saved. '+bits.join('; ')+'.':'';
+}
 $('#dlg').addEventListener('click',e=>{
   if(e.target.closest('[data-x]')) $('#dlg').close();
   if(e.target.closest('[data-del]')){ if(confirm('Delete this '+SCHEMA[FORM.c].n+'?')){ remove(FORM.c,FORM.id); $('#dlg').close(); render(true); toast('Deleted'); } }
@@ -1637,7 +1654,7 @@ function matchMember(line){
 }
 let PAY=null;
 function openPayments(){ PAY={step:1,text:'',amount:num(cfg().price),mode:'UPI',date:todayStr(),rows:[]}; renderPay(); $('#dlg').showModal(); setTimeout(()=>{ const t=$('#pay-text'); if(t) t.focus(); },30); }
-function payLabel(m){ return m.name+(m.company?' · '+m.company:'')+(m.reg==='Paid'?' (already paid)':''); }
+function payLabel(m){ return m.name+(m.company?' · '+m.company:'')+(m.reg==='Paid'?' (already paid)':m.reg==='Sponsor seat'?' (sponsor seat, no fee)':''); }
 function renderPay(){
   const d=$('#dlg'); const modes=['UPI','Bank transfer','Cash','Cheque','Gateway'];
   if(PAY.step===1){
@@ -1675,7 +1692,7 @@ function payAct(a){
       const clean=nameTokens(line).map(t=>t[0].toUpperCase()+t.slice(1)).join(' ');
       let choice=top?top.id:'new'; let dupe=false;
       if(top&&seen.has(top.id)){ choice='skip'; dupe=true; } else if(top) seen.add(top.id);
-      if(top&&get('members',top.id).reg==='Paid'&&!dupe) choice='skip';
+      if(top&&IN_ROOM.includes(get('members',top.id).reg)&&!dupe) choice='skip';
       return {line,cands,sure,clean,choice,dupe};
     });
     if(!PAY.rows.length){ toast('Paste at least one name'); return; }
@@ -1754,7 +1771,7 @@ function planMD(){
   const D=all('digs'), M=all('members');
   p('## Where we stand'); p('');
   p(`- Champions: ${D.filter(d=>d.status==='Confirmed').length} confirmed, ${D.filter(d=>d.status==='Tentative'||d.status==='Invited').length} tentative or invited, ${D.filter(d=>d.status==='Declined').length} declined`);
-  p(`- Members: ${M.filter(m=>m.reg==='Paid').length} paid, ${M.filter(m=>m.reg==='Registered').length} registered not paid, target ${num(F.c.target)} at ${inr(F.price)}`);
+  p(`- Members: ${M.filter(m=>m.reg==='Paid').length} paid, ${M.filter(m=>m.reg==='Registered').length} registered not paid, ${M.filter(m=>m.reg==='Sponsor seat').length} sponsor seats (no fee), target ${num(F.c.target)} paying at ${inr(F.price)}`);
   p(F.loaded?`- Budget on plan: income ${inr(F.incPlan)} (tickets ${inr(F.tick.est)}, sponsors ${inr(F.sp.plan)}, other ${inr(F.oth.best)}), spends ${inr(F.E.best)}, result ${inr(F.net)}; sponsors signed ${inr(F.sp.agreed)}${F.unpriced.length?`; not priced yet: ${F.unpriced.map(b=>b.item).join('; ')}`:''}`:'- Budget: figures not loaded (private data pack)');
   if(F.plate) p(`- Dinner per plate with GST: ${inr(F.plateGst)} against a ${inr(F.price)} ticket`);
   p(`- Tasks: ${T.filter(t=>t.status==='Done').length} of ${T.length} done, ${T.filter(t=>t.status!=='Done'&&t.due&&t.due<today).length} overdue`); p('');
@@ -1839,7 +1856,7 @@ function allocate(mode){
   const asg={}; mem.forEach(m=>asg[m.id]=['','']);
   const load=[{},{}]; tb.rc.forEach((L,r)=>L.forEach(d=>load[r][d.id]=0));
   // a sponsor's first pick: one turn with the Champion they chose
-  all('sponsors').filter(s=>SP_COMMITTED.includes(s.status)&&s.champ&&s.rep).forEach(s=>{ const m=mem.find(x=>slug(x.name)===slug(s.rep)); if(!m||asg[m.id].some(Boolean)) return;
+  all('sponsors').filter(s=>SP_COMMITTED.includes(s.status)&&s.champ&&s.rep).forEach(s=>{ const m=mem.find(x=>slug(x.name)===slug(String(s.rep).split(',')[0])); if(!m||asg[m.id].some(Boolean)) return;
     for(let r=0;r<2;r++){ if(load[r][s.champ]!==undefined&&load[r][s.champ]<per){ asg[m.id][r]=s.champ; load[r][s.champ]++; break; } } });
   const order=mem.slice().sort((a,b)=>tb.champs.filter(d=>fits(d,a)).length-tb.champs.filter(d=>fits(d,b)).length||a.name.localeCompare(b.name));
   const capR=tb.rc.map(L=>L.length*per);

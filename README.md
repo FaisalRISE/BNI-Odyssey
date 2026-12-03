@@ -17,10 +17,10 @@ The repository holds **index.html** and this README only. The page carries the p
 
 It does **not** carry budget figures, sponsor amounts, the Sofitel contract terms, or anyone's phone number or email. The Sofitel contract has a confidentiality clause, and a GitHub Pages site is public. Those details live in two private places:
 
-- **notc-private-pack.json**: budget, sponsor amounts, contract terms, deadlines and contacts. Load it once in the hub (Setup & sync → Load the private data pack).
+- **notc-private-pack.json**: budget, sponsor amounts, contract terms, deadlines and contacts. Load it once in the hub (More → Setup → Load the private data pack).
 - **The team's Google Sheet**: once sync is on, everything the team enters (including the pack and the member list) is stored there, not here.
 
-**Never upload** `notc-private-pack.json`, `members-PRIVATE.csv`, any backup file, or `Code.gs` once it has your team key in it.
+**Never upload** `notc-private-pack.json`, `members-PRIVATE.csv`, any backup file, or `Code.gs` once it has your passwords in it.
 
 ## Put it online (GitHub Pages)
 
@@ -29,20 +29,38 @@ It does **not** carry budget figures, sponsor amounts, the Sofitel contract term
 
 On a free GitHub account, Pages only publishes from a **public** repository; GitHub Pro can publish from a private one. Either way the published site is public, which is why the page holds nothing confidential.
 
-## Turn on team sync (so everyone sees the same plan)
+## Team access: two passwords
 
-Without sync, each person's edits stay in their own browser. With sync, the hub saves to a private Google Sheet that only the sheet owner can open.
+The hub saves to a private Google Sheet. People open the team link and type a password:
 
-1. Create a new Google Sheet.
-2. **Extensions → Apps Script**. Delete what is there and paste the script from the hub's *Setup & sync* tab (Copy the script).
-3. Change `CHANGE-THIS-PASSWORD` to a team key and save.
-4. **Deploy → New deployment → Web app**. Execute as **Me**. Who has access **Anyone**. Approve the permissions (Advanced → Go to project → Allow).
-5. Copy the Web app URL (it ends in `/exec`).
-6. In the hub, open **Setup & sync**, enter your name, the URL and the team key, and press **Connect**. The first person uploads the plan; everyone after that loads the team's plan.
-7. The first person then loads **notc-private-pack.json** (More → Setup) so the budget and venue details reach everyone. If the hub shows "This hub has an updated plan", press **Update the plan** first, then load the latest pack.
-8. Share the hub link, the Web app URL and the team key with the committee privately (not in this repository).
+- **Committee password**: sees and edits everything.
+- **Volunteer password**: sees only Event day (door check-in and table ticks). The Google Sheet never sends a volunteer the budget, the contract, sponsors, tasks or anyone's phone number, and ignores any change they try beyond check-in and table ticks.
 
-Optional: reload the Google Sheet and use **Event hub → Refresh readable tabs** to see Tasks, Members, Budget, Venue and the rest as ordinary tabs.
+**Set up or update the script (once)**
+
+1. In the Google Sheet: **Extensions → Apps Script**. Delete everything and paste the script from the hub (**More → Setup → Copy the script**).
+2. Change `CHANGE-ME-COMMITTEE` and `CHANGE-ME-VOLUNTEER` to two different passwords. Save.
+3. Already deployed: **Deploy → Manage deployments → pencil → Version: New version → Deploy** (the link stays the same). First time: **Deploy → New deployment → Web app**, Execute as **Me**, access **Anyone**, approve the permissions (Advanced → Go to project → Allow).
+4. In the hub's **More → Setup**, paste the Web app URL and the committee password and press **Connect** (first time only).
+5. Press **Copy the team link** and send it, with the right password, privately on WhatsApp.
+
+To change a password: edit it in the script and deploy a new version. Everyone is asked for the new one at their next sync.
+
+On a shared or borrowed phone, use **Log out** when done: it removes the hub's data from that phone.
+
+## Member details form
+
+Members fill in their own company, category, top 3 clients, payment reference, table question, photo and logo. No password: it is a Google Form.
+
+1. Import the member list into the hub first (with sync on).
+2. In Apps Script, choose **buildMemberForm** at the top and press **Run**. Approve the permissions.
+3. In the Google Sheet, open the **Member form** tab and click **Edit the form**.
+4. Add two questions of type **File upload**: **Your photo** and **Company logo** (images only, 1 file, 10 MB). Google cannot add upload questions by script.
+5. In the hub, **Sync now**, then **Copy the form link** (Members or Setup) and share it with members.
+
+Answers appear in **People → Members** by themselves, with Photo, Logo, Clients and Question ticks. Photos and logos are saved in a Drive folder only the sheet owner can open; share it with the creatives team. Uploading a file needs the member to be signed in to Google; anyone who is not can send theirs on WhatsApp.
+
+Optional: **Event hub → Refresh readable tabs** in the sheet shows Tasks, Members, Budget and the rest as ordinary tabs.
 
 ## Load the members
 

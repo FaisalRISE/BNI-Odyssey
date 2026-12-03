@@ -41,6 +41,10 @@ nav.tabs{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px soli
 .subtabs{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px;padding:8px 16px;border-top:1px solid var(--line)}
 .stab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer;color:var(--muted);font-weight:500}
 .stab.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.lockwrap{display:flex;justify-content:center;padding:24px 0}
+.lock{width:100%;max-width:400px;padding:20px}
+.lock h2{font-family:"Playfair Display",Georgia,serif;font-size:24px;margin:4px 0}
+.lock input{height:46px;font-size:16px}
 .seg3{display:flex;gap:6px;margin:0 0 12px}.seg3 .btn{flex:1;min-height:46px;font-weight:600}
 .nowc .l{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--muted)}
 .nowc .nv{font-size:18px;font-weight:700;line-height:1.25;margin:4px 0 8px}
@@ -218,33 +222,78 @@ dialog::backdrop{background:rgba(12,23,48,.45)}
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script type="text/plain" id="gsCode">/**
- * Night of the Champions — team sync for the event hub.
- * 1. Create a new Google Sheet. 2. Extensions → Apps Script. 3. Paste this file.
- * 4. Change TEAM_KEY below to a password only your team knows.
- * 5. Deploy → New deployment → Web app. Execute as: Me. Who has access: Anyone.
- * 6. Copy the Web app URL (ends in /exec) into the hub's Setup tab with the same key.
+ * Night of the Champions: team sync and the member details form for the event hub.
+ *
+ * SET UP OR UPDATE (10 minutes)
+ * 1. In the hub's Google Sheet: Extensions → Apps Script. Delete everything there and paste this file.
+ * 2. Change the two passwords below. Make them different and hard to guess (three words and a number works).
+ * 3. Save. Then Deploy → Manage deployments → pencil icon → Version: New version → Deploy.
+ *    First time ever: Deploy → New deployment → Web app. Execute as: Me. Who has access: Anyone.
+ *
+ * MEMBER FORM (once, after the member list is in the hub)
+ * 4. In the function list at the top of this editor choose buildMemberForm and press Run.
+ * 5. Open the "Member form" tab in the sheet: it has the form's edit link. Add the two upload questions
+ *    (Your photo, Company logo) as the hub's Setup page explains, then share the form link with members.
  */
-const TEAM_KEY = 'CHANGE-THIS-PASSWORD';
+const COMMITTEE_PASSWORD = 'CHANGE-ME-COMMITTEE';
+const VOLUNTEER_PASSWORD = 'CHANGE-ME-VOLUNTEER';
+
 const SHEET = 'HubData';
 const HEAD = ['collection', 'id', 'data', 'updatedAt', 'updatedBy', 'deleted'];
 
+/* What a volunteer password can see and change. Everything else (money, contract, phone numbers, plans) stays hidden. */
+const VOL_READ = {
+  members: ['name', 'company', 'category', 'cluster', 'reg', 'r1', 'r2', 'p1', 'p2', 'cin', 'ans1', 'ans2', 'q'],
+  digs: ['name', 'org', 'status', 't1', 't2', 'tables', 'stay', 'host', 'topics', 'panel'],
+  show: null,
+  cfg: ['price', 'target', 'seats', 'roundMins', 'overhead', 'rounds', 'tmMembers']
+};
+const VOL_WRITE = { members: ['cin', 'ans1', 'ans2'] };
+
+/* The member form's questions. The two upload questions are added by hand (Google does not let scripts create them). */
+const FQ = {
+  name: 'Your name',
+  other: 'If your name is not in the list, type it here',
+  company: 'Company',
+  category: 'Business category',
+  clients: 'Your top 3 clients',
+  utr: 'Payment reference (UTR) for your ₹6,000',
+  q: 'The business decision you want help with',
+  consent: 'May we show your photo, company and category in the event Reel and roster?',
+  photo: 'Your photo',
+  logo: 'Company logo'
+};
+const NOT_LISTED = 'My name is not in this list';
+
 function doGet() {
-  return json_({ ok: true, message: 'Night of the Champions sync is running. Paste this URL into the hub Setup tab.' });
+  return json_({ ok: true, message: 'Night of the Champions sync is running.' });
+}
+
+function role_(key) {
+  key = String(key || '');
+  if (!key) return '';
+  if (key === COMMITTEE_PASSWORD) return 'committee';
+  if (key === VOLUNTEER_PASSWORD) return 'volunteer';
+  return '';
 }
 
 function doPost(e) {
   let body = {};
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'Bad request' }); }
-  if (TEAM_KEY === 'CHANGE-THIS-PASSWORD') return json_({ ok: false, error: 'Set TEAM_KEY in the Apps Script first, then deploy again' });
-  if (body.key !== TEAM_KEY) return json_({ ok: false, error: 'Wrong team key' });
+  if (/^CHANGE-ME/.test(COMMITTEE_PASSWORD) || /^CHANGE-ME/.test(VOLUNTEER_PASSWORD)) return json_({ ok: false, error: 'Set both passwords in the Apps Script, then deploy a new version' });
+  if (COMMITTEE_PASSWORD === VOLUNTEER_PASSWORD) return json_({ ok: false, error: 'The two passwords must be different' });
+  const role = role_(body.key);
+  if (!role) { Utilities.sleep(1000); return json_({ ok: false, error: 'Wrong password', code: 'auth' }); }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(25000)) return json_({ ok: false, error: 'The sheet is busy, try again in a moment' });
   try {
     const sh = sheet_();
     let last = 0;
-    if (body.action === 'push') last = write_(sh, body.records || [], String(body.user || '').slice(0, 60));
+    if (body.action === 'push') last = write_(sh, body.records || [], String(body.user || '').slice(0, 60), role === 'committee' ? null : VOL_WRITE);
     const now = Math.max(Date.now(), last);
-    return json_({ ok: true, serverTime: now, records: read_(sh, Number(body.since) || 0) });
+    const out = { ok: true, role: role, serverTime: now, records: read_(sh, Number(body.since) || 0, role === 'committee' ? null : VOL_READ) };
+    if (role === 'committee') out.formUrl = PropertiesService.getScriptProperties().getProperty('FORM_URL') || '';
+    return json_(out);
   } finally {
     lock.releaseLock();
   }
@@ -261,22 +310,32 @@ function sheet_() {
   return sh;
 }
 
-function read_(sh, since) {
+function pick_(d, keys) {
+  if (!keys) return d;
+  const o = {};
+  keys.forEach(function (k) { if (d[k] !== undefined) o[k] = d[k]; });
+  return o;
+}
+
+function read_(sh, since, allow) {
   const n = sh.getLastRow();
   if (n < 2) return [];
   const out = [];
   sh.getRange(2, 1, n - 1, HEAD.length).getValues().forEach(function (r) {
     const u = Number(r[3]) || 0;
-    if (u > since && r[0] && r[1] !== '') {
+    const c = String(r[0]);
+    if (u > since && c && r[1] !== '') {
+      if (allow && !(c in allow)) return;
       let d = {};
       try { d = JSON.parse(r[2] || '{}'); } catch (e) {}
-      out.push({ c: String(r[0]), id: String(r[1]), data: d, u: u, by: String(r[4] || ''), del: r[5] === true || r[5] === 'TRUE' });
+      out.push({ c: c, id: String(r[1]), data: allow ? pick_(d, allow[c]) : d, u: u, by: String(r[4] || ''), del: r[5] === true || r[5] === 'TRUE' });
     }
   });
   return out;
 }
 
-function write_(sh, recs, user) {
+/* allow = null: the committee replaces whole records. allow = {collection: [fields]}: only those fields of existing records change. */
+function write_(sh, recs, user, allow) {
   const n = sh.getLastRow();
   const rows = n > 1 ? sh.getRange(2, 1, n - 1, HEAD.length).getValues() : [];
   const idx = {};
@@ -284,9 +343,29 @@ function write_(sh, recs, user) {
   let t = Date.now();
   recs.forEach(function (rec) {
     if (!rec || !rec.c || !rec.id) return;
-    t++;
-    const row = [String(rec.c), String(rec.id), JSON.stringify(rec.data || {}), t, user, !!rec.del];
     const k = rec.c + '|' + rec.id;
+    if (allow) {
+      const keys = allow[rec.c];
+      if (!keys || !(k in idx)) return;
+      const r = rows[idx[k]];
+      let d = {};
+      try { d = JSON.parse(r[2] || '{}'); } catch (e) {}
+      let changed = false;
+      keys.forEach(function (f) { const v = (rec.data || {})[f]; if (v !== undefined && v !== d[f]) { d[f] = v; changed = true; } });
+      if (!changed) return;
+      t++;
+      rows[idx[k]] = [r[0], r[1], JSON.stringify(d), t, user + ' (volunteer)', r[5]];
+      return;
+    }
+    t++;
+    let data = rec.data || {};
+    // members also get fields from the member form and the door desk: keep those unless this edit sets them
+    if (rec.c === 'members' && (k in idx)) {
+      let old = {};
+      try { old = JSON.parse(rows[idx[k]][2] || '{}'); } catch (e) {}
+      data = Object.assign(old, data);
+    }
+    const row = [String(rec.c), String(rec.id), JSON.stringify(data), t, user, !!rec.del];
     if (k in idx) rows[idx[k]] = row; else { idx[k] = rows.length; rows.push(row); }
   });
   if (rows.length) {
@@ -300,15 +379,141 @@ function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/* Optional: a menu that writes easy-to-read tabs (Tasks, Members, Budget…) from the hub data. */
+/* ================= member details form ================= */
+
+function slug_(s) {
+  return String(s).toLowerCase().replace(/^(dr|adv|ca)\.?\s+/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+function members_(sh) {
+  const n = sh.getLastRow();
+  if (n < 2) return [];
+  const out = [];
+  sh.getRange(2, 1, n - 1, HEAD.length).getValues().forEach(function (r, i) {
+    if (String(r[0]) !== 'members' || r[5] === true || r[5] === 'TRUE') return;
+    let d = {};
+    try { d = JSON.parse(r[2] || '{}'); } catch (e) {}
+    if (d.name) out.push({ row: i + 2, id: String(r[1]), data: d });
+  });
+  return out;
+}
+
+/* Run once from the Apps Script editor, after the member list is in the hub. */
+function buildMemberForm() {
+  const ss = SpreadsheetApp.getActive();
+  const M = members_(sheet_()).map(function (m) { return m.data.name; }).sort(function (a, b) { return a.localeCompare(b); });
+  if (!M.length) throw new Error('No members in the hub yet. Import the member list in the hub (More → Setup), then run this again.');
+  const form = FormApp.create('Night of the Champions · your details');
+  form.setDescription('Sunday 13 December · 5 PM · Sofitel BKC\n\nTwo minutes. Your answers go to the BNI Odyssey event team only.\nWe use them for your Champion table, the event Reel and the event roster.');
+  form.setCollectEmail(false);
+  form.setAllowResponseEdits(true);
+  form.setConfirmationMessage('Thank you. Your details are with the event team. You can edit them with the link in this confirmation.');
+  form.addListItem().setTitle(FQ.name).setChoiceValues(M.concat([NOT_LISTED])).setRequired(true);
+  form.addTextItem().setTitle(FQ.other);
+  form.addTextItem().setTitle(FQ.company).setRequired(true);
+  form.addTextItem().setTitle(FQ.category).setHelpText('For example: Lift installation, Corporate gifting, Chartered accountant').setRequired(true);
+  form.addParagraphTextItem().setTitle(FQ.clients).setHelpText('Shown in the event roster. Names, or the kind of client if you cannot name them.');
+  form.addTextItem().setTitle(FQ.utr).setHelpText('From GPay, PhonePe or your bank. Leave blank if you have not paid yet.');
+  form.addParagraphTextItem().setTitle(FQ.q).setHelpText('One line about the decision, then one question for a Champion. Example: "Our biggest customer is 45% of sales and wants 90-day credit. How would you decide?"').setRequired(true);
+  form.addMultipleChoiceItem().setTitle(FQ.consent).setChoiceValues(['Yes', 'No']).setRequired(true);
+  form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty('FORM_ID', form.getId());
+  props.setProperty('FORM_URL', form.getPublishedUrl());
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'onMemberForm') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('onMemberForm').forSpreadsheet(ss).onFormSubmit().create();
+  let info = ss.getSheetByName('Member form') || ss.insertSheet('Member form');
+  info.clear();
+  info.getRange(1, 1, 4, 2).setValues([
+    ['Share with members', form.getPublishedUrl()],
+    ['Edit the form', form.getEditUrl()],
+    ['Next step', 'Open the edit link and add two File upload questions: "' + FQ.photo + '" and "' + FQ.logo + '" (images, 1 file, 10 MB).'],
+    ['Built', new Date()]
+  ]);
+  info.setColumnWidth(1, 160);
+  Logger.log('Share with members: ' + form.getPublishedUrl());
+  Logger.log('Edit the form: ' + form.getEditUrl());
+}
+
+/* Runs on every form submission (installed by buildMemberForm). */
+function onMemberForm(e) {
+  if (!e || !e.namedValues) return;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try { apply_(sheet_(), [e.namedValues]); } finally { lock.releaseLock(); }
+}
+
+/* Menu: re-applies every answer, e.g. after members were imported again. */
+function applyAllFormAnswers() {
+  const ss = SpreadsheetApp.getActive();
+  const id = PropertiesService.getScriptProperties().getProperty('FORM_ID');
+  const rs = ss.getSheets().filter(function (s) { const u = s.getFormUrl(); return u && (!id || u.indexOf(id) >= 0); })[0];
+  if (!rs || rs.getLastRow() < 2) return;
+  const v = rs.getDataRange().getValues(), h = v[0];
+  const answers = v.slice(1).map(function (r) { const o = {}; h.forEach(function (k, i) { o[k] = [r[i] instanceof Date ? r[i].toISOString() : String(r[i])]; }); return o; });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try { apply_(sheet_(), answers); } finally { lock.releaseLock(); }
+}
+
+function col_(nv, test) {
+  const k = Object.keys(nv).filter(test)[0];
+  return k ? String((nv[k] || [''])[0] || '').trim() : '';
+}
+
+function apply_(sh, list) {
+  const M = members_(sh);
+  const byName = {};
+  M.forEach(function (m) { byName[slug_(m.data.name)] = m; });
+  let t = Date.now();
+  list.forEach(function (nv) {
+    const low = function (k) { return String(k).toLowerCase().trim(); };
+    let name = col_(nv, function (k) { return low(k) === low(FQ.name); });
+    if (!name || name === NOT_LISTED) name = col_(nv, function (k) { return low(k) === low(FQ.other); });
+    if (!name) return;
+    const get = function (q) { return col_(nv, function (k) { return low(k) === low(q); }); };
+    const photo = col_(nv, function (k) { return /photo/i.test(k) && !/may we show/i.test(k); });
+    const logo = col_(nv, function (k) { return /logo/i.test(k); });
+    let m = byName[slug_(name)];
+    let d, row;
+    if (m) { d = m.data; row = m.row; }
+    else {
+      d = { name: name, reg: 'Not yet', notes: 'Added from the member form' };
+      sh.appendRow(['members', 'm-' + slug_(name), '{}', 0, '', false]);
+      row = sh.getLastRow();
+      m = { row: row, id: 'm-' + slug_(name), data: d };
+      byName[slug_(name)] = m;
+    }
+    const set = function (k, v) { if (v) d[k] = v; };
+    set('company', get(FQ.company));
+    set('category', get(FQ.category));
+    set('clients', get(FQ.clients));
+    set('utr', get(FQ.utr));
+    set('q', get(FQ.q));
+    set('consent', get(FQ.consent));
+    set('photo', photo.split(',')[0].trim());
+    set('logo', logo.split(',')[0].trim());
+    d.formAt = new Date().toISOString();
+    if (d.photo && d.company && d.category) d.reel = 'Yes';
+    if (d.utr && (!d.reg || d.reg === 'Not yet')) d.reg = 'Registered';
+    t++;
+    sh.getRange(row, 1, 1, HEAD.length).setValues([['members', m.id, JSON.stringify(d), t, 'Member form', false]]);
+  });
+}
+
+/* ================= readable tabs ================= */
+
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Event hub').addItem('Refresh readable tabs', 'refreshViews').addToUi();
+  SpreadsheetApp.getUi().createMenu('Event hub')
+    .addItem('Refresh readable tabs', 'refreshViews')
+    .addItem('Apply all member form answers', 'applyAllFormAnswers')
+    .addToUi();
 }
 
 function refreshViews() {
   const names = { tasks: 'Tasks', show: 'Run of show', digs: 'Champions', members: 'Members', sponsors: 'Sponsors', budget: 'Budget', venue: 'Venue', team: 'Workstreams', roles: 'On-the-day roles', decisions: 'Decisions', risks: 'Risks' };
   const by = {};
-  read_(sheet_(), 0).forEach(function (r) { if (!r.del) (by[r.c] = by[r.c] || []).push(r.data); });
+  read_(sheet_(), 0, null).forEach(function (r) { if (!r.del) (by[r.c] = by[r.c] || []).push(r.data); });
   const ss = SpreadsheetApp.getActive();
   Object.keys(names).forEach(function (c) {
     const rows = by[c] || [];
@@ -336,6 +541,8 @@ function refreshViews() {
 const EVENT_START = new Date('2026-12-13T17:00:00+05:30');
 const EVENT_DAY = '2026-12-13';
 const LS_KEY = 'notc-hub-v1';
+/* Optional: paste the Web app URL (ends in /exec) here to build it into the page. Leave empty to share a team link from Setup instead. */
+const SYNC_URL = '';
 const COLLS = ['cfg','show','tasks','team','roles','digs','members','sponsors','budget','decisions','risks','venue'];
 const PLAN_V = 3;
 const ITIN = [['5:00–6:00 PM','Meet & Greet with the Dignitaries','Welcome, refreshments, personal introductions and networking'],['6:00–7:00 PM','Introductions & Panelist Recognition','Formal introductions of panelists, dignitaries and members'],['7:00–8:00 PM','The Champions’ Panel','Panel discussion with industry leaders, then an interactive Q&A'],['8:00–9:00 PM','Exclusive Roundtable Conversations','Members and dignitaries in small-group conversations'],['9:00 PM onwards','Drinks, Dinner & Open Networking','Lounge bar, starters and the dinner buffet']];
@@ -680,7 +887,10 @@ async function copyText(text){ try{ await navigator.clipboard.writeText(text); r
 
 /* ================= store ================= */
 let S; let BATCH = false;
-function blank(){ const d={}; COLLS.forEach(c=>d[c]=[]); return {data:d, local:{url:'',key:'',user:''}, meta:{lastPull:0,seeded:false}}; }
+function blank(){ const d={}; COLLS.forEach(c=>d[c]=[]); return {data:d, local:{url:'',key:'',user:'',role:''}, meta:{lastPull:0,seeded:false}}; }
+const syncUrl = () => SYNC_URL || S.local.url;
+const isVol = () => S.local.role==='volunteer' && !!S.local.key;
+const locked = () => !!syncUrl() && !S.local.key;
 function seed(dirty){ COLLS.forEach(c=>(SEED[c]||[]).forEach(r=>{ if(!get(c,r.id)) S.data[c].push(Object.assign(JSON.parse(JSON.stringify(r)),{u:0},dirty?{_d:1,_v:1}:{})); })); }
 function load(){
   S = blank();
@@ -756,12 +966,14 @@ function merge(recs){
 }
 const Sync = {
   busy:false, t:null, poll:null, msg:'',
-  on(){ return !!(S.local.url && S.local.key); },
+  on(){ return !!(syncUrl() && S.local.key); },
   async call(body){
-    const res = await fetch(S.local.url,{method:'POST',body:JSON.stringify(Object.assign({key:S.local.key,user:S.local.user||''},body))});
+    const res = await fetch(syncUrl(),{method:'POST',body:JSON.stringify(Object.assign({key:S.local.key,user:S.local.user||''},body))});
     const txt = await res.text(); let j;
     try{ j=JSON.parse(txt); }catch(e){ throw new Error('The sync link did not return data. Use the Web app URL ending in /exec, deployed with access for “Anyone”.'); }
-    if(!j.ok) throw new Error(j.error||'Sync failed');
+    if(!j.ok){ const err=new Error(j.error||'Sync failed'); err.auth=j.code==='auth'||/wrong (team key|password)/i.test(j.error||''); throw err; }
+    S.local.role = j.role || 'committee';
+    if(j.formUrl!==undefined) S.meta.formUrl=j.formUrl;
     return j;
   },
   soon(){ if(!this.on()) return; clearTimeout(this.t); this.t=setTimeout(()=>this.run(),1200); },
@@ -774,14 +986,14 @@ const Sync = {
       dirty.forEach(x=>{ if(x.r._v===x.v) delete x.r._d; });
       const changed = merge(j.records||[]);
       S.meta.lastPull = j.serverTime || S.meta.lastPull; S.meta.lastOk = Date.now(); this.msg=''; save();
-      pill('ok','Synced '+timeStr(new Date()));
+      pill('ok',(isVol()?'Volunteer · ':'')+'Synced '+timeStr(new Date()));
       if(changed) render(false);
-    }catch(e){ this.msg=e.message; pill('err','Sync problem'); if(TAB==='setup') render(false); }
+    }catch(e){ this.msg=e.message; if(e.auth){ this.busy=false; lockOut('The password has changed. Ask the event co-ordinator for the new one.'); return; } pill('err','Sync problem'); if(TAB==='setup') render(false); }
     finally{ this.busy=false; }
   },
   start(){
     clearInterval(this.poll);
-    if(!this.on()){ pill('','Local only'); return; }
+    if(!this.on()){ pill(locked()?'err':'',locked()?'Locked':'Local only'); return; }
     this.run();
     this.poll=setInterval(()=>{ if(document.visibilityState==='visible') this.run(); },30000);
   }
@@ -790,7 +1002,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 
 async function connect(){
   S.local.url=$('#s-url').value.trim(); S.local.key=$('#s-key').value.trim(); S.local.user=$('#s-user').value.trim() || S.local.user; save();
-  if(!S.local.url||!S.local.key){ toast('Add both the Web app URL and the team key'); return; }
+  if(!S.local.url||!S.local.key){ toast('Add both the Web app URL and the committee password'); return; }
   pill('busy','Connecting…');
   try{
     const j = await Sync.call({action:'pull',since:0});
@@ -798,7 +1010,7 @@ async function connect(){
     if(!recs.length){
       if(confirm('The shared sheet is empty. Upload this plan (the starter plan plus anything added in this browser) so the whole team works from it?')){
         COLLS.forEach(c=>S.data[c].forEach(r=>{ r._d=1; r._v=(r._v||0)+1; })); S.meta.lastPull=0; save();
-        await Sync.run(); toast('Plan uploaded. Share the hub link and the team key with your team.');
+        await Sync.run(); toast('Plan uploaded. Use Copy the team link and send it with the password.');
       }
     } else {
       const n = dirtyCount();
@@ -810,7 +1022,61 @@ async function connect(){
     Sync.start(); render(true);
   }catch(e){ Sync.msg=e.message; pill('err','Sync problem'); toast(e.message); render(true); }
 }
-function disconnect(){ if(!confirm('Stop syncing in this browser? Your copy stays here; the shared sheet is not changed.')) return; S.local.url=''; S.local.key=''; save(); Sync.start(); render(true); }
+/* ---- password access ---- */
+function planVOf(){ const ids=all('show').map(r=>r.id); return !ids.length?PLAN_V:ids.some(i=>/^rs3-/.test(i))?3:ids.some(i=>/^rs2-/.test(i))?2:1; }
+async function login(){
+  const pw=($('#l-pw')||{}).value||'', nm=(($('#l-user')||{}).value||'').trim();
+  if(!pw.trim()){ UI.lockMsg='Enter the password.'; render(true); return; }
+  if(nm) S.local.user=nm;
+  S.local.key=pw.trim(); UI.lockMsg='';
+  const btn=$('#l-go'); if(btn){ btn.disabled=true; btn.textContent='Checking…'; }
+  pill('busy','Checking…');
+  try{
+    const j=await Sync.call({action:'pull',since:0});
+    const recs=j.records||[];
+    if(recs.length || isVol()){
+      const keep=[]; COLLS.forEach(c=>S.data[c].forEach(r=>{ if(r._d) keep.push([c,r]); }));
+      const d={}; COLLS.forEach(c=>d[c]=[]); S.data=d; merge(recs);
+      keep.forEach(([c,r])=>{ const i=S.data[c].findIndex(x=>x.id===r.id); if(i>=0) S.data[c][i]=Object.assign({},S.data[c][i],r); else S.data[c].push(r); });
+      S.meta.seeded=true; S.meta.planV=planVOf(); S.meta.lastPull=j.serverTime;
+    } else {
+      COLLS.forEach(c=>S.data[c].forEach(r=>{ r._d=1; r._v=(r._v||0)+1; })); S.meta.lastPull=0;
+    }
+    save(); if(isVol()) TAB='day';
+    Sync.start(); render(true); toast(isVol()?'Signed in as a volunteer':'Signed in as committee');
+  }catch(e){
+    S.local.key=''; S.local.role=''; save(); pill('err','Locked');
+    UI.lockMsg=e.auth?'That password is not right. Check with the event co-ordinator.':e.message; render(true);
+  }
+}
+function lockOut(msg){ S.local.key=''; S.local.role=''; save(); UI.lockMsg=msg||''; Sync.start(); render(true); }
+function logout(){
+  const n=dirtyCount();
+  if(!confirm((n?n+' change(s) have not reached the team yet and will be lost. ':'')+'Log out and remove the hub’s data from this device?')) return;
+  const url=S.local.url;
+  try{ localStorage.removeItem(LS_KEY); }catch(e){}
+  S=blank(); S.local.url=url; seed(false); S.meta.seeded=true; S.meta.planV=PLAN_V; save();
+  UI.lockMsg=''; TAB='today'; Sync.start(); render(true);
+}
+function readJoin(){
+  const m=location.hash.match(/^#join=(.+)$/); if(!m) return false;
+  let u=''; try{ u=decodeURIComponent(m[1]); }catch(e){}
+  if(/^https:\/\/script\.google\.com\/[\w\/.-]+\/exec$/.test(u)){ if(u!==S.local.url){ S.local.url=u; S.local.key=''; S.local.role=''; } save(); }
+  history.replaceState(null,'','#today'); TAB='today'; return true;
+}
+const teamLink = () => location.origin+location.pathname+'#join='+encodeURIComponent(syncUrl());
+function vLock(){
+  return `<div class="lockwrap"><form class="card lock" id="lockfrm">
+    <div class="org" style="color:var(--gold)">Committee and volunteers</div>
+    <h2>Enter the password</h2>
+    <p class="small muted">Ask the event co-ordinator for the committee or volunteer password.</p>
+    ${UI.lockMsg?`<div class="callout red"><p>${esc(UI.lockMsg)}</p></div>`:''}
+    <label class="f" for="l-user">Your name</label><input id="l-user" type="text" autocomplete="name" value="${esc(S.local.user||'')}">
+    <label class="f" for="l-pw">Password</label><input id="l-pw" type="password" autocomplete="current-password" required>
+    <button class="btn pri" id="l-go" type="submit" style="width:100%;min-height:46px;margin-top:12px">Open the hub</button>
+  </form></div>`;
+}
+function disconnect(){ if(!confirm('Stop syncing in this browser? Your copy stays here; the shared sheet is not changed.')) return; S.local.url=''; S.local.key=''; S.local.role=''; save(); Sync.start(); render(true); }
 
 /* ================= derived numbers ================= */
 function finance(){
@@ -874,7 +1140,7 @@ const CL_RULES = [
 function guessCluster(cat){ const c=String(cat||'').toLowerCase(); if(!c) return ''; for(const [cl,keys] of CL_RULES) if(keys.some(k=>c.includes(k))) return cl; return ''; }
 
 /* ================= views ================= */
-const UI = {ws:'All',owner:'All',st:'Open',q:'',mq:'',mreg:'All',mcl:'All',lastFocus:null};
+const UI = {ws:'All',owner:'All',st:'Open',q:'',mq:'',mreg:'All',mcl:'All',mdet:'All details',lastFocus:null};
 const TABS = [['today','Today'],['show','Run of show'],['roadmap','Tasks'],['team','Team'],['champions','Champions'],['members','Members'],['tables','Tables'],['sponsors','Sponsors'],['budget','Budget'],['venue','Venue'],['day','Event day'],['playbook','Playbook'],['setup','Setup']];
 const GROUPS = [['Today',['today']],['Plan',['show','roadmap','team']],['People',['champions','members','tables','sponsors']],['Money',['budget','venue']],['Event day',['day']],['More',['playbook','setup']]];
 const tabOf = h => h==='overview'?'today':h;
@@ -929,7 +1195,7 @@ function vToday(){
 /* ---- event day: now / door / tables ---- */
 function vDay(){
   const mode=UI.day||'now';
-  return `<h2>Event day</h2>
+  return `<div class="row" style="margin:0 0 8px"><h2 style="margin:0">Event day</h2><span class="sp"></span>${isVol()?`<span class="small muted">${esc(S.local.user||'Volunteer')}</span><button class="btn sm" data-act="logout">Log out</button>`:''}</div>
   <div class="seg3 no-print">${[['now','Now'],['door','Door'],['tbl','Tables']].map(([k,l])=>`<button class="btn ${mode===k?'pri':''}" data-act="dayMode" data-m="${k}"${mode===k?' aria-current="true"':''}>${l}</button>`).join('')}</div>
   ${mode==='door'?dayDoor():mode==='tbl'?dayTables():dayNow()}`;
 }
@@ -1069,6 +1335,10 @@ function vMembers(){
   if(UI.mreg!=='All') M=M.filter(m=>(m.reg||'Not yet')===UI.mreg);
   if(UI.mcl!=='All') M=M.filter(m=>(m.cluster||'')===UI.mcl);
   if(UI.mq){ const q=UI.mq.toLowerCase(); M=M.filter(m=>[m.name,m.company,m.category].join(' ').toLowerCase().includes(q)); }
+  const DET={'Form not in':m=>!m.formAt,'No photo':m=>!m.photo,'No logo':m=>!m.logo,'No question':m=>!m.q,'No clients':m=>!m.clients};
+  if(DET[UI.mdet]) M=M.filter(DET[UI.mdet]);
+  const att=attending();
+  const tk=(v,l)=>v?(/^https?:\/\//.test(v)?`<a class="chip c-green" href="${esc(v)}" target="_blank" rel="noopener">${l} ✓</a>`:chip(l+' ✓','c-green')):chip(l);
   const cnt=s=>Mall.filter(m=>(m.reg||'Not yet')===s).length;
   const reg=cnt('Registered'), paid=cnt('Paid');
   const champName=id=>{ const d=id&&get('digs',id); return d?(d.name==='Attendee to be named'?d.org:d.name):''; };
@@ -1078,22 +1348,24 @@ function vMembers(){
     <div class="card kpi"><div class="l">Paid</div><div class="v">${paid}</div><div class="n">target ${num(F.c.target)}</div></div>
     <div class="card kpi"><div class="l">Registered, not paid</div><div class="v">${reg}</div><div class="n">${inr(reg*F.price)} to collect</div></div>
     <div class="card kpi"><div class="l">Collected from members</div><div class="v">${inr(F.tick.recv)}</div><div class="n">at ₹${num(F.c.price).toLocaleString('en-IN')} per ticket</div></div>
-    <div class="card kpi"><div class="l">Questions received</div><div class="v">${attending().filter(m=>m.q).length}</div><div class="n">of ${attending().length} attending</div></div>
-    <div class="card kpi"><div class="l">Reel details received</div><div class="v">${attending().filter(m=>m.reel==='Yes').length}</div><div class="n">of ${attending().length} attending</div></div>
+    <div class="card kpi"><div class="l">Forms received</div><div class="v">${att.filter(m=>m.formAt).length}</div><div class="n">of ${att.length} attending</div></div>
+    <div class="card kpi"><div class="l">Photos · logos</div><div class="v">${att.filter(m=>m.photo).length} · ${att.filter(m=>m.logo).length}</div><div class="n">of ${att.length} attending</div></div>
   </div>
+  ${S.meta.formUrl?`<div class="callout"><p><b>Member details form</b> · members fill it in themselves. <button class="btn sm" data-act="copyForm">Copy the form link</button></p></div>`:''}
   <div class="filters no-print">
     <input type="search" placeholder="Search name, company, category" data-filter="mq" value="${esc(UI.mq)}" aria-label="Search members">
     <select data-filter="mreg" aria-label="Registration">${['All',...REG_ST].map(o=>`<option${o===UI.mreg?' selected':''}>${esc(o)}</option>`).join('')}</select>
+    <select data-filter="mdet" aria-label="Details">${['All details','Form not in','No photo','No logo','No question','No clients'].map(o=>`<option${o===UI.mdet?' selected':''}>${esc(o)}</option>`).join('')}</select>
     <select data-filter="mcl" aria-label="Cluster">${['All',...CLUSTERS,''].map(o=>`<option value="${esc(o)}"${o===UI.mcl?' selected':''}>${esc(o||'(no cluster)')}</option>`).join('')}</select>
     <span class="sp"></span><button class="btn pri sm" data-act="payments">Record payments</button><button class="btn sm" data-act="add" data-c="members">Add member</button><button class="btn sm" data-act="importMembers">Import</button><button class="btn sm" data-act="exportMembers">Download CSV</button>
   </div>
   <p class="small muted">${M.length} shown</p>
-  <div class="tw"><table><thead><tr><th>Member</th><th class="hide-sm">Cluster</th><th>Registration</th><th class="num">Paid ₹</th><th>Question</th>${Array.from({length:tb.R},(_,i)=>`<th class="hide-sm">Table R${i+1}</th>`).join('')}<th></th></tr></thead><tbody>
+  <div class="tw"><table><thead><tr><th>Member</th><th class="hide-sm">Cluster</th><th>Registration</th><th class="num">Paid ₹</th><th>Details</th>${Array.from({length:tb.R},(_,i)=>`<th class="hide-sm">Table R${i+1}</th>`).join('')}<th></th></tr></thead><tbody>
   ${M.map(m=>`<tr><td><b>${esc(m.name)}</b><div class="small muted">${esc([m.company,m.category].filter(Boolean).join(' · '))}</div>${m.notes?`<div class="small" style="color:var(--amber)">${esc(m.notes)}</div>`:''}</td>
     <td class="hide-sm">${m.cluster?chip(CL_SHORT[m.cluster]||m.cluster):'<span class="muted small">—</span>'}</td>
     <td>${sel('members',m.id,'reg',REG_ST,m.reg||'Not yet')}</td>
     <td class="num"><input class="inl" type="number" min="0" data-chg="members" data-id="${esc(m.id)}" data-k="paid" data-num="1" value="${num(m.paid)||''}" placeholder="0" aria-label="Amount paid"></td>
-    <td>${m.q?chip('received','c-green'):'<span class="muted small">—</span>'}</td>
+    <td><div class="row" style="gap:4px">${tk(m.photo,'Photo')}${tk(m.logo,'Logo')}${tk(m.clients,'Clients')}${tk(m.q,'Question')}</div></td>
     ${Array.from({length:tb.R},(_,i)=>`<td class="small hide-sm">${esc(champName(m['r'+(i+1)]))||'<span class="muted">—</span>'}</td>`).join('')}
     <td><button class="btn ghost sm" data-act="edit" data-c="members" data-id="${esc(m.id)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -1252,23 +1524,32 @@ function vSetup(){
   const on=Sync.on();
   return `<h2>Setup & sync</h2><p class="sub">Turn on team sync so everyone edits the same plan, load the member list, and back up or export the plan.</p>
   <div class="grid g2">
-  <div class="card"><h3>Team sync</h3>
-    ${on?`<div class="callout green"><p><b>Connected.</b> Changes are shared through your Google Sheet every few seconds. ${S.meta.lastOk?'Last sync '+timeStr(new Date(S.meta.lastOk))+'.':''}</p></div>`:`<div class="callout"><p><b>Local only.</b> Until sync is on, everything you enter stays in this browser and nobody else sees it.</p></div>`}
-    ${Sync.msg?`<div class="callout red"><p>${esc(Sync.msg)}</p></div>`:''}
-    <label class="f" for="s-user">Your name (shown on your edits)</label><input id="s-user" type="text" value="${esc(S.local.user)}" data-act-input="user">
-    <label class="f" for="s-url">Web app URL (ends in /exec)</label><input id="s-url" type="url" value="${esc(S.local.url)}" placeholder="https://script.google.com/macros/s/…/exec">
-    <label class="f" for="s-key">Team key</label><input id="s-key" type="password" value="${esc(S.local.key)}" autocomplete="off">
-    <div class="row mt">${on?`<button class="btn pri" data-act="syncNow">Sync now</button><button class="btn danger" data-act="disconnect">Stop syncing here</button>`:`<button class="btn pri" data-act="connect">Connect</button>`}</div>
-    <p class="small muted">The URL and key are stored only in this browser. Share them with the team privately, never in the GitHub repository.</p></div>
-  <div class="card"><h3>Set up the shared sheet (once, 10 minutes)</h3><ol class="steps">
-    <li>Create a new Google Sheet, for example “Night of the Champions – hub data”.</li>
-    <li>In the sheet: <b>Extensions → Apps Script</b>. Delete what is there and paste the script below.</li>
-    <li>Change <code>CHANGE-THIS-PASSWORD</code> to a team key, and save.</li>
-    <li><b>Deploy → New deployment → Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Deploy and approve the permissions (Advanced → Go to project → Allow).</li>
-    <li>Copy the Web app URL, paste it on the left with the team key, and press <b>Connect</b>. The first person uploads the starter plan; everyone after that gets the team’s plan.</li>
-    <li>Optional: reload the sheet and use <b>Event hub → Refresh readable tabs</b> to see Tasks, Members and Budget as normal tabs.</li></ol>
+  <div class="card"><h3>Team access</h3>
+    ${on?`<div class="callout green"><p><b>Signed in as ${isVol()?'a volunteer':'committee'}${S.local.user?' ('+esc(S.local.user)+')':''}.</b> Changes reach the team within about 30 seconds. ${S.meta.lastOk?'Last sync '+timeStr(new Date(S.meta.lastOk))+'.':''}</p></div>
+      <p class="small">Send people the team link and the right password, privately on WhatsApp. They open the link and type the password; nothing else to set up.</p>
+      <div class="row"><button class="btn pri" data-act="copyTeamLink">Copy the team link</button><button class="btn" data-act="syncNow">Sync now</button><button class="btn danger" data-act="logout">Log out of this device</button></div>`
+    :`<div class="callout"><p><b>Local only.</b> Until the hub is connected, everything you enter stays in this browser.</p></div>
+      ${Sync.msg?`<div class="callout red"><p>${esc(Sync.msg)}</p></div>`:''}
+      <label class="f" for="s-user">Your name (shown on your edits)</label><input id="s-user" type="text" value="${esc(S.local.user)}">
+      ${SYNC_URL?'':`<label class="f" for="s-url">Web app URL (ends in /exec)</label><input id="s-url" type="url" value="${esc(S.local.url)}" placeholder="https://script.google.com/macros/s/…/exec">`}
+      <label class="f" for="s-key">Committee password</label><input id="s-key" type="password" value="" autocomplete="off">
+      <div class="row mt"><button class="btn pri" data-act="connect">Connect</button></div>`}
+    ${on&&Sync.msg?`<div class="callout red"><p>${esc(Sync.msg)}</p></div>`:''}
+    <p class="small muted"><b>Committee</b> sees and edits everything. <b>Volunteer</b> sees only Event day (check-in and table ticks), with no money, contract or phone numbers.</p></div>
+  <div class="card"><h3>Set up or update the Google Sheet script</h3><ol class="steps">
+    <li>Open the hub’s Google Sheet: <b>Extensions → Apps Script</b>. Delete everything and paste the script (button below).</li>
+    <li>Change <code>CHANGE-ME-COMMITTEE</code> and <code>CHANGE-ME-VOLUNTEER</code> to two different passwords. Save.</li>
+    <li>Already deployed: <b>Deploy → Manage deployments → pencil → Version: New version → Deploy</b>. The link stays the same.<br>First time: <b>Deploy → New deployment → Web app</b>, Execute as <b>Me</b>, access <b>Anyone</b>, then approve (Advanced → Go to project → Allow).</li>
+    <li>First time only: paste the Web app URL and the committee password on the left and press <b>Connect</b>. After that, use <b>Copy the team link</b>.</li></ol>
     <div class="row"><button class="btn" data-act="copyGs">Copy the script</button><button class="btn" data-act="toggleGs">${UI.showGs?'Hide':'Show'} the script</button></div>
     ${UI.showGs?`<pre class="code">${esc($('#gsCode').textContent)}</pre>`:''}</div>
+  <div class="card"><h3>Member details form</h3>${S.meta.formUrl?`<div class="callout green"><p><b>The form is live.</b> Answers, photos and logos arrive in Members by themselves.</p></div><div class="row"><button class="btn pri" data-act="copyForm">Copy the form link</button></div>`:`<ol class="steps">
+    <li>Import the member list first (below), with team sync on.</li>
+    <li>In Apps Script, choose <b>buildMemberForm</b> in the list at the top and press <b>Run</b>. Approve the permissions.</li>
+    <li>In the Google Sheet, open the new <b>Member form</b> tab and click the <b>Edit the form</b> link.</li>
+    <li>Add a question, type <b>File upload</b>, title <b>Your photo</b>: allow only images, 1 file, 10 MB. Press Continue when Google asks. Do the same for <b>Company logo</b>.</li>
+    <li>Come back here and press Sync now. A <b>Copy the form link</b> button appears; send that link to members.</li></ol>`}
+    <p class="small muted">Photos and logos are saved in a Drive folder that only you can open. Share that folder with the creatives team, not with everyone.</p></div>
   <div class="card"><h3>Private data pack</h3><p class="small">Budget figures, sponsor amounts, the Sofitel contract terms, deadlines and contacts are kept out of this public page. Load <b>notc-private-pack.json</b> once, ideally after connecting team sync, and it reaches everyone through the Google Sheet. Never upload it to GitHub.</p>
     <div class="row">${needsUpgrade()?'<button class="btn pri" data-act="upgradePlan">Update the plan first</button>':`<button class="btn pri" data-act="importJson">Load the private data pack</button>`}${S.meta.packV?chip('loaded in this browser','c-green'):''}</div></div>
   <div class="card"><h3>Members</h3><p class="small">Import <b>members-PRIVATE.csv</b> (name, company, category, cluster, contacts) or the MCOM Buddy Report Excel (names only). Importing again updates empty fields and never removes anyone.</p>
@@ -1292,7 +1573,7 @@ const SCHEMA = {
   team:{n:'workstream',f:[fld('ws','Workstream'),fld('lead','Lead','person'),fld('team','Team'),fld('resp','Responsible for','area')]},
   roles:{n:'role',f:[fld('role','Role'),fld('person','Person','person'),fld('where','Where / when'),fld('notes','Notes','area')]},
   digs:{n:'Champion',f:[fld('name','Name'),fld('org','Company'),fld('title','Title / role'),fld('status','Status','select',DIG_ST),fld('host','Champion Host (member)','person'),fld('panel','Stage role','select',['Panel 1','Panel 2','Felicitation only','Not decided']),fld('t1','Hosts Round 1 (8:04)?','select',['Yes','No','Ask']),fld('t2','Hosts Round 2 (8:34)?','select',['Yes','No','Ask']),fld('topics','Two topics they enjoy'),fld('arrive','Arrival time','time'),fld('stay','Leaving at','time'),fld('clusters','Most relevant to members in','multi',CLUSTERS),fld('diet','Dietary or special needs'),fld('ach','Achievements for the intro slide','area'),fld('qs','Panel questions and notes','area')]},
-  members:{n:'member',f:[fld('name','Name'),fld('company','Company'),fld('category','Category'),fld('cluster','Cluster','select',['',...CLUSTERS]),fld('phone','Phone'),fld('email','Email'),fld('reg','Registration','select',REG_ST),fld('paid','Amount paid (₹)','number'),fld('mode','Payment mode','select',['','UPI','Bank transfer','Cash','Cheque','Gateway']),fld('utr','Payment reference (UTR)'),fld('pdate','Payment date','date'),fld('reel','Reel details received','select',['No','Yes']),fld('q','Question for the Champions’ Table','area'),fld('r1','Round 1 table','champ'),fld('r2','Round 2 table','champ'),fld('notes','Notes','area')]},
+  members:{n:'member',f:[fld('name','Name'),fld('company','Company'),fld('category','Category'),fld('cluster','Cluster','select',['',...CLUSTERS]),fld('phone','Phone'),fld('email','Email'),fld('reg','Registration','select',REG_ST),fld('paid','Amount paid (₹)','number'),fld('mode','Payment mode','select',['','UPI','Bank transfer','Cash','Cheque','Gateway']),fld('utr','Payment reference (UTR)'),fld('pdate','Payment date','date'),fld('reel','Reel details received','select',['No','Yes']),fld('q','Question for the Champions’ Table','area'),fld('clients','Top 3 clients','area'),fld('consent','OK to show in the Reel and roster','select',['','Yes','No']),fld('photo','Photo (Drive link)'),fld('logo','Logo (Drive link)'),fld('r1','Round 1 table','champ'),fld('r2','Round 2 table','champ'),fld('notes','Notes','area')]},
   sponsors:{n:'sponsor',f:[fld('name','Sponsor'),fld('tier','Type','select',['Title','Co-sponsor','Trophy','Gift','Hospitality','In-kind','Other']),fld('status','Status','select',SP_ST),fld('amount','Amount (₹)','number'),fld('recv','Received so far (₹)','number'),fld('contact','Contact person and phone'),fld('owner','Managed by','person'),fld('champ','First pick of Champion (one round)','champ'),fld('rep','Their representative, if a paying member','person'),fld('hot','Hot Seat date','date'),fld('notes','Notes','area')]},
   budget:{n:'budget line',f:[fld('type','Type','select',['Expense','Income']),fld('cat','Category'),fld('item','Item'),fld('est','Estimate (₹)','number'),fld('quote','Quote (₹)','number'),fld('act','Actual (₹)','number'),fld('paidAmt','Paid so far (₹)','number'),fld('zero','Confirmed at ₹0 (free or waived)','select',['','Yes']),fld('vendor','Vendor'),fld('due','Payment due','date'),fld('basis','Basis or source','area'),fld('notes','Notes','area')]},
   decisions:{n:'decision',f:[fld('q','Decision'),fld('opts','Options'),fld('rec','Recommendation','area'),fld('owner','Owner','person'),fld('due','Decide by','date'),fld('status','Status','select',['Open','Decided']),fld('outcome','What was decided','area')]},
@@ -1321,6 +1602,7 @@ function openForm(c,id,defaults){
   const first=dlg.querySelector('input,select,textarea'); if(first&&!id) first.focus();
 }
 document.addEventListener('submit',e=>{
+  if(e.target.id==='lockfrm'){ e.preventDefault(); login(); return; }
   if(e.target.id!=='frm') return; e.preventDefault();
   const {c,id}=FORM, sch=SCHEMA[c], fd=new FormData(e.target), rec={id:id||uid(PREFIX[c])};
   sch.f.forEach(f=>{ if(f.t==='multi') rec[f.k]=fd.getAll(f.k); else if(f.t==='number') rec[f.k]=num(fd.get(f.k)); else rec[f.k]=(fd.get(f.k)??'').toString(); });
@@ -1453,7 +1735,7 @@ async function importMembers(file){
 }
 function csvCell(v){ v=String(v??''); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
 function exportMembers(){
-  const cols=['name','company','category','cluster','phone','email','reg','paid','mode','utr','pdate','reel','q','r1','r2','r3','notes'];
+  const cols=['name','company','category','cluster','phone','email','reg','paid','mode','utr','pdate','reel','q','clients','consent','photo','logo','r1','r2','notes'];
   const champ=id=>{ const d=id&&get('digs',id); return d?(d.name==='Attendee to be named'?d.org:d.name):''; };
   const lines=[cols.join(',')].concat(all('members').map(m=>cols.map(k=>csvCell(/^r\d$/.test(k)?champ(m[k]):m[k])).join(',')));
   download('members-PRIVATE.csv','﻿'+lines.join('\n'),'text/csv');
@@ -1534,7 +1816,9 @@ const ACT = {
   importJson:()=>$('#fileJson').click(),
   upgradePlan:()=>{ if(confirm('Update to the new plan? The run of show is replaced; other starter items you never edited are replaced; everything you edited or added stays.')) upgradePlan(); },
   reset:()=>{ if(!confirm('Replace everything in this browser with the starter plan? Members will be removed too.')) return; S.data=blank().data; seed(false); save(); render(true); toast('Starter plan restored'); },
-  connect, disconnect, syncNow:()=>Sync.run(),
+  connect, disconnect, logout, syncNow:()=>Sync.run(),
+  copyTeamLink:async()=>toast(await copyText(teamLink())?'Team link copied. Send it with the password, privately.':'Copy failed'),
+  copyForm:async()=>toast(await copyText(S.meta.formUrl||'')?'Form link copied. Share it with members on WhatsApp.':'Copy failed'),
   copyGs:async()=>toast(await copyText($('#gsCode').textContent)?'Script copied':'Copy failed; use Show the script'),
   toggleGs:()=>{ UI.showGs=!UI.showGs; render(true); },
   jump:(el,e)=>{ e.preventDefault(); const t=document.getElementById(el.dataset.to); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); }
@@ -1590,8 +1874,11 @@ function render(force){
   if(!force && isTyping()){ PENDING=true; return; }
   PENDING=false;
   const fk=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.filter:null;
-  const G=GROUPS.find(g=>g[1].includes(TAB))||GROUPS[0];
-  $('#tabs').innerHTML=GROUPS.map(g=>`<button class="tab${g===G?' on':''}" data-tab="${g[1][0]}"${g===G?' aria-current="page"':''}>${esc(g[0])}</button>`).join('');
+  if(locked()){ $('#tabs').innerHTML=''; $('#subtabs').hidden=true; $('#main').innerHTML=vLock(); return; }
+  const GR=isVol()?[['Event day',['day']]]:GROUPS;
+  if(isVol()&&TAB!=='day') TAB='day';
+  const G=GR.find(g=>g[1].includes(TAB))||GR[0];
+  $('#tabs').innerHTML=GR.map(g=>`<button class="tab${g===G?' on':''}" data-tab="${g[1][0]}"${g===G?' aria-current="page"':''}>${esc(g[0])}</button>`).join('');
   const sub=$('#subtabs'); sub.hidden=G[1].length<2; sub.innerHTML=G[1].length<2?'':G[1].map(k=>`<button class="stab${k===TAB?' on':''}" data-tab="${k}"${k===TAB?' aria-current="page"':''}>${esc(TABS.find(t=>t[0]===k)[1])}</button>`).join('');
   const V={today:vToday,day:vDay,show:vShow,roadmap:vRoadmap,team:vTeam,champions:vChampions,members:vMembers,tables:vTables,sponsors:vSponsors,venue:vVenue,budget:vBudget,playbook:vPlaybook,setup:vSetup};
   $('#main').innerHTML=V[TAB]();
@@ -1625,10 +1912,11 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{ const el=e.target; if(el.dataset&&el.dataset.filter){ UI[el.dataset.filter]=el.value; render(true); } });
 document.addEventListener('focusout',()=>{ if(PENDING) setTimeout(()=>{ if(!isTyping()) render(true); },50); });
-window.addEventListener('hashchange',()=>{ const h=tabOf(location.hash.slice(1)); if(TABS.some(t=>t[0]===h)&&h!==TAB){ TAB=h; render(true); } });
+window.addEventListener('hashchange',()=>{ if(readJoin()){ Sync.start(); render(true); return; } const h=tabOf(location.hash.slice(1)); if(TABS.some(t=>t[0]===h)&&h!==TAB){ TAB=h; render(true); } });
 
 /* ================= start ================= */
 load();
+readJoin();
 countdown(); setInterval(()=>{ countdown(); if(TAB==='day'&&(UI.day||'now')==='now'&&!isTyping()) render(); },30000);
 render(true);
 Sync.start();

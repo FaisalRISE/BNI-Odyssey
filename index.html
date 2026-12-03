@@ -1035,7 +1035,8 @@ async function login(){
     const j=await Sync.call({action:'pull',since:0});
     const recs=j.records||[];
     if(recs.length || isVol()){
-      const keep=[]; COLLS.forEach(c=>S.data[c].forEach(r=>{ if(r._d) keep.push([c,r]); }));
+      // keep unsent changes only from an earlier signed-in session on this device, never from a local-only copy
+      const keep=[]; if(S.meta.lastPull) COLLS.forEach(c=>S.data[c].forEach(r=>{ if(r._d) keep.push([c,r]); }));
       const d={}; COLLS.forEach(c=>d[c]=[]); S.data=d; merge(recs);
       keep.forEach(([c,r])=>{ const i=S.data[c].findIndex(x=>x.id===r.id); if(i>=0) S.data[c][i]=Object.assign({},S.data[c][i],r); else S.data[c].push(r); });
       S.meta.seeded=true; S.meta.planV=planVOf(); S.meta.lastPull=j.serverTime;

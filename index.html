@@ -45,6 +45,10 @@ nav.tabs{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px soli
 .lock{width:100%;max-width:400px;padding:20px}
 .lock h2{font-family:"Playfair Display",Georgia,serif;font-size:24px;margin:4px 0}
 .lock input{height:46px;font-size:16px}
+.pwbox{position:relative}
+.pwbox input{padding-right:72px}
+.pwshow{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--navy);font-weight:600;font-size:13px;padding:8px 10px;cursor:pointer;border-radius:6px}
+.pwshow:hover{background:var(--grey-bg)}
 .seg3{display:flex;gap:6px;margin:0 0 12px}.seg3 .btn{flex:1;min-height:46px;font-weight:600}
 .nowc .l{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--muted)}
 .nowc .nv{font-size:18px;font-weight:700;line-height:1.25;margin:4px 0 8px}
@@ -1073,7 +1077,7 @@ function vLock(){
     <p class="small muted">Ask the event co-ordinator for the committee or volunteer password.</p>
     ${UI.lockMsg?`<div class="callout red"><p>${esc(UI.lockMsg)}</p></div>`:''}
     <label class="f" for="l-user">Your name</label><input id="l-user" type="text" autocomplete="name" value="${esc(S.local.user||'')}">
-    <label class="f" for="l-pw">Password</label><input id="l-pw" type="password" autocomplete="current-password" required>
+    <label class="f" for="l-pw">Password</label><div class="pwbox"><input id="l-pw" type="password" autocomplete="current-password" required><button type="button" class="pwshow" data-act="togglePw" data-for="l-pw" aria-pressed="false">Show</button></div>
     <button class="btn pri" id="l-go" type="submit" style="width:100%;min-height:46px;margin-top:12px">Open the hub</button>
   </form></div>`;
 }
@@ -1533,7 +1537,7 @@ function vSetup(){
       ${Sync.msg?`<div class="callout red"><p>${esc(Sync.msg)}</p></div>`:''}
       <label class="f" for="s-user">Your name (shown on your edits)</label><input id="s-user" type="text" value="${esc(S.local.user)}">
       ${SYNC_URL?'':`<label class="f" for="s-url">Web app URL (ends in /exec)</label><input id="s-url" type="url" value="${esc(S.local.url)}" placeholder="https://script.google.com/macros/s/…/exec">`}
-      <label class="f" for="s-key">Committee password</label><input id="s-key" type="password" value="" autocomplete="off">
+      <label class="f" for="s-key">Committee password</label><div class="pwbox"><input id="s-key" type="password" value="" autocomplete="off"><button type="button" class="pwshow" data-act="togglePw" data-for="s-key" aria-pressed="false">Show</button></div>
       <div class="row mt"><button class="btn pri" data-act="connect">Connect</button></div>`}
     ${on&&Sync.msg?`<div class="callout red"><p>${esc(Sync.msg)}</p></div>`:''}
     <p class="small muted"><b>Committee</b> sees and edits everything. <b>Volunteer</b> sees only Event day (check-in and table ticks), with no money, contract or phone numbers.</p></div>
@@ -1818,6 +1822,7 @@ const ACT = {
   upgradePlan:()=>{ if(confirm('Update to the new plan? The run of show is replaced; other starter items you never edited are replaced; everything you edited or added stays.')) upgradePlan(); },
   reset:()=>{ if(!confirm('Replace everything in this browser with the starter plan? Members will be removed too.')) return; S.data=blank().data; seed(false); save(); render(true); toast('Starter plan restored'); },
   connect, disconnect, logout, syncNow:()=>Sync.run(),
+  togglePw:el=>{ const i=document.getElementById(el.dataset.for); if(!i) return; const show=i.type==='password'; i.type=show?'text':'password'; el.textContent=show?'Hide':'Show'; el.setAttribute('aria-pressed',String(show)); i.focus(); },
   copyTeamLink:async()=>toast(await copyText(teamLink())?'Team link copied. Send it with the password, privately.':'Copy failed'),
   copyForm:async()=>toast(await copyText(S.meta.formUrl||'')?'Form link copied. Share it with members on WhatsApp.':'Copy failed'),
   copyGs:async()=>toast(await copyText($('#gsCode').textContent)?'Script copied':'Copy failed; use Show the script'),

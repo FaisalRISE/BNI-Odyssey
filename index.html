@@ -592,7 +592,7 @@ const CLUSTERS = Object.values(CL);
 const CL_SHORT = {[CL.BE]:'Built env',[CL.PF]:'Prof & finance',[CL.GB]:'Gifting & events',[CL.PS]:'Personal & social',[CL.IS]:'Industrial',[CL.HW]:'Health'};
 const WS = ['Core team','Champions','Members & payments','Sponsors','Venue & F&B','Programme','AV & creatives','On-ground','Finance','Follow-up'];
 const TASK_ST = ['To do','In progress','Blocked','Done'];
-const DIG_ST = ['Confirmed','Tentative','Invited','Declined'];
+const DIG_ST = ['Confirmed','Tentative','Invited','Check with host','Earlier lead','Declined'];
 const REG_ST = ['Not yet','Registered','Paid','Sponsor seat','Not attending','Cancelled'];
 const IN_ROOM = ['Paid','Sponsor seat'];
 const SP_ST = ['Open slot','Prospect','Pitched','Agreed','Invoiced','Paid','Declined'];
@@ -1136,9 +1136,9 @@ function finance(){
   const cont=exp.filter(b=>b.formula!=='contingency').reduce((a,b)=>a+best(b),0)*0.05;
   exp.forEach(b=>{ if(b.formula==='contingency') b.est=cont; });
   const E={est:exp.reduce((a,b)=>a+num(b.est),0), best:exp.reduce((a,b)=>a+best(b),0), act:exp.reduce((a,b)=>a+num(b.act),0), paid:exp.reduce((a,b)=>a+num(b.paidAmt),0)};
-  const incPlan=tick.est+sp.plan+oth.best;
-  const net=incPlan-E.best;
-  const spNeeded=Math.max(0,E.best-tick.est-oth.best);
+  const incPlan=tick.est+sp.plan+oth.est;
+  const net=incPlan-E.est;
+  const spNeeded=Math.max(0,E.est-tick.est-oth.est);
   const committed=tick.committed+sp.agreed+oth.best;
   const unpriced=exp.filter(b=>!best(b)&&b.zero!=='Yes');
   return {c,price,target,tick,sp,oth,exp,E,incPlan,incTarget:incPlan,net,spNeeded,committed,plate,plateGst,unpriced,loaded:plate>0||E.best>0,costPerHead:E.best/Math.max(1,num(c.covers)),received:tick.recv+sp.recv+oth.recv};
@@ -1150,7 +1150,7 @@ function venueMaths(){
   const food=covers*plate, drinksLeft=Math.max(0,minRev-food), cooked=Math.floor(mg*cook/100), over=Math.max(0,covers-cooked);
   return {plate,minRev,mg,covers,cook,sur,food,drinksLeft,cooked,over,overCost:over*plate*sur/100,foodAtMg:mg*plate,drinksAtMg:Math.max(0,minRev-mg*plate),plateGst:plate*(1+num(c.gst)/100)};
 }
-function best(b){ return b.zero==='Yes'?0:(num(b.act)||num(b.quote)||num(b.est)); }
+function best(b){ return b.zero==='Yes'?0:(num(b.act)||num(b.quote)||num(b.est)||num(b.allowance)); }
 function rosCompute(){
   const rows=all('show').sort((a,b)=>num(a.ord)-num(b.ord)); let t=null; const out=[];
   rows.forEach(r=>{ let start; if(r.fixed){ start=toMin(r.fixed); if(t!==null) out.push({slack:start-t,before:r}); } else start = t===null?toMin('17:00'):t; const end=start+num(r.dur); out.push({r,start,end}); t=end; });
@@ -1376,11 +1376,12 @@ function vChampions(){
   const line=(p)=>{ const a=panel(p); return `<div><b>${p}</b> <span class="muted small">(${a.length})</span><div class="small">${a.map(d=>esc(d.name==='Attendee to be named'?d.org:d.name)+(d.status!=='Confirmed'?' <span class="muted">('+esc(d.status.toLowerCase())+')</span>':'')).join(', ')||'<span class="muted">nobody yet</span>'}</div></div>`; };
   const tbc=tableMaths();
   return `<h2>Champions</h2><p class="sub">Every dignitary, their host, their stage role and the care checklist. A table seat counts only when they say yes to that round.</p>
-  <div class="row" style="margin-bottom:12px">${chip('Turns secured '+tbc.secured+' / '+tbc.m,tbc.secured>=tbc.m?'c-green':'c-red')}${tbc.pending?chip(tbc.pending+' round answers pending','c-amber'):''}${chip(cnt('Confirmed')+' confirmed','c-green')}${chip(cnt('Tentative')+' tentative','c-amber')}${chip(cnt('Invited')+' invited','c-blue')}${chip(cnt('Declined')+' declined','c-red')}<span class="sp"></span><button class="btn pri sm" data-act="add" data-c="digs">Add Champion</button></div>
+  <div class="row" style="margin-bottom:12px">${chip('Turns secured '+tbc.secured+' / '+tbc.m,tbc.secured>=tbc.m?'c-green':'c-red')}${tbc.pending?chip(tbc.pending+' round answers pending','c-amber'):''}${chip(cnt('Confirmed')+' confirmed','c-green')}${chip(D.filter(d=>d.status==='Confirmed'&&d.calendar==='Blocked').length+' calendars blocked','c-blue')}${chip(cnt('Tentative')+' tentative','c-amber')}${chip(cnt('Invited')+' invited','c-blue')}${chip(cnt('Declined')+' declined','c-red')}<span class="sp"></span><button class="btn pri sm" data-act="add" data-c="digs">Add Champion</button></div>
   <div class="card" style="margin-bottom:14px"><div class="grid g3">${line('Panel 1')}${line('Panel 2')}${line('Felicitation only')}</div></div>
   <div class="grid g3">${D.map(d=>{ const done=DIG_CHECKS.filter(([k])=>d[k]).length;
     return `<div class="card dcard"><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(d.name)}</h3><div class="co">${esc([d.title,d.org].filter(Boolean).join(', '))}</div></div>${sel('digs',d.id,'status',DIG_ST,d.status)}</div>
       <dl class="kv"><dt>Host</dt><dd>${esc(d.host)||'<span class="pri-High">not assigned</span>'}</dd>
+        <dt>Calendar</dt><dd>${sel('digs',d.id,'calendar',['Not recorded','Blocked'],d.calendar||'Not recorded')}</dd>
         <dt>Stage</dt><dd>${sel('digs',d.id,'panel',['Panel 1','Panel 2','Felicitation only','Not decided'],d.panel)}</dd>
         <dt>Round 1</dt><dd>${sel('digs',d.id,'t1',['Yes','No','Ask'],tAns(d,1))}</dd>
         <dt>Round 2</dt><dd>${sel('digs',d.id,'t2',['Yes','No','Ask'],tAns(d,2))}</dd>
@@ -1526,22 +1527,24 @@ function vBudget(){
   return `<h2>Budget</h2><p class="sub">The committee’s budget, with Sofitel’s proforma as the venue quote. The best number for each line is the actual if entered, otherwise the quote, otherwise the budget figure.</p>
   ${!F.loaded?packBanner():''}
   <div class="kpis">
-    <div class="card kpi"><div class="l">Income on plan</div><div class="v">${inr(F.incPlan)}</div><div class="n">tickets ${inr(F.tick.est)} · sponsors ${inr(F.sp.plan)} · other ${inr(F.oth.best)}</div></div>
-    <div class="card kpi"><div class="l">Spends (best)</div><div class="v">${inr(F.E.best)}</div><div class="n">paid so far ${inr(F.E.paid)}</div></div>
+    <div class="card kpi"><div class="l">Income on plan</div><div class="v">${inr(F.incPlan)}</div><div class="n">tickets ${inr(F.tick.est)} · sponsors ${inr(F.sp.plan)} · other ${inr(F.oth.est)}</div></div>
+    <div class="card kpi"><div class="l">Committee spending plan</div><div class="v">${inr(F.E.est)}</div></div>
+    <div class="card kpi"><div class="l">Spending forecast</div><div class="v">${inr(F.E.best)}</div><div class="n">paid so far ${inr(F.E.paid)}</div></div>
     <div class="card kpi"><div class="l">Result on plan</div>${F.loaded?`<div class="v ${F.net<0?'neg':'pos'}">${inr(F.net)}</div><div class="n">${F.net<0?'shortfall':'surplus'}</div>`:'<div class="v">—</div><div class="n">load the private data pack</div>'}</div>
     <div class="card kpi"><div class="l">Income committed now</div><div class="v">${inr(F.committed)}</div><div class="n">registered members, signed sponsors, other income</div></div>
     <div class="card kpi"><div class="l">Received</div><div class="v">${inr(F.received)}</div><div class="n">members ${inr(F.tick.recv)} · sponsors ${inr(F.sp.recv)}</div></div>
   </div>
+  ${F.loaded?`<div class="card" style="margin-bottom:14px"><b>Funding with agreed sponsorships</b><div>At the ticket target and planned other income, ${inr(Math.max(0,F.E.est-F.tick.est-F.oth.est-F.sp.agreed))} remains to fund. Open sponsorships account for ${inr(F.sp.plan-F.sp.agreed)} of planned collections.</div><div>Forecast result including allowances and quotes: ${inr(F.incPlan-F.E.best)}.</div></div>`:''}
   ${F.loaded?gapOptions(F):''}
   <h3>Income</h3>
   <div class="tw" style="margin-bottom:16px"><table><thead><tr><th>Line</th><th class="num">Plan</th><th class="num">Committed now</th><th class="num">Received</th><th></th></tr></thead><tbody>
     <tr><td><b>Member tickets</b><div class="small muted">${num(c.target)} × ${inr(F.price)} · from the Members tab</div></td><td class="num">${inr(F.tick.est)}</td><td class="num">${inr(F.tick.committed)}</td><td class="num">${inr(F.tick.recv)}</td><td></td></tr>
     ${SPs.map(s=>`<tr><td>${esc(s.name)}<div class="small muted">${esc(/sponsor/i.test(s.tier)?s.tier:s.tier+' sponsor')} · ${esc(s.status)}</div></td><td class="num">${inr(s.amount)}</td><td class="num">${SP_COMMITTED.includes(s.status)?inr(s.amount):'—'}</td><td class="num">${num(s.recv)||s.status==='Paid'?inr(num(s.recv)||s.amount):'—'}</td><td><button class="btn ghost sm" data-act="edit" data-c="sponsors" data-id="${esc(s.id)}">Edit</button></td></tr>`).join('')}
-    ${incRows.map(b=>`<tr><td>${esc(b.item)}<div class="small muted">${esc(b.cat)}</div></td><td class="num">${inr(best(b))}</td><td class="num">${inr(best(b))}</td><td class="num">${inr(b.act)}</td><td><button class="btn ghost sm" data-act="edit" data-c="budget" data-id="${esc(b.id)}">Edit</button></td></tr>`).join('')}
+    ${incRows.map(b=>`<tr><td>${esc(b.item)}<div class="small muted">${esc(b.cat)}</div></td><td class="num">${inr(b.est)}</td><td class="num">${inr(best(b))}</td><td class="num">${inr(b.act)}</td><td><button class="btn ghost sm" data-act="edit" data-c="budget" data-id="${esc(b.id)}">Edit</button></td></tr>`).join('')}
   </tbody><tfoot><tr><td>Total</td><td class="num">${inr(F.incPlan)}</td><td class="num">${inr(F.committed)}</td><td class="num">${inr(F.received)}</td><td></td></tr></tfoot></table></div>
   <div class="row" style="margin-bottom:8px"><h3 style="margin:0">Spends</h3><span class="sp"></span><button class="btn pri sm" data-act="addBudget">Add line</button></div>
   <div class="tw"><table><thead><tr><th>Item</th><th class="num">Budget</th><th class="num">Quote</th><th class="num">Actual</th><th class="num">Paid</th><th class="num">Best</th><th class="hide-sm">Basis</th><th></th></tr></thead><tbody>
-  ${F.exp.map(b=>`<tr><td><b>${esc(b.item)}</b><div class="small muted">${esc(b.cat)}${b.vendor?' · '+esc(b.vendor):''}${b.formula?' · '+chip('calculated','c-gold'):''}${b.zero==='Yes'?' · '+chip('₹0 confirmed','c-green'):!best(b)?' · '+chip('not priced','c-amber'):''}</div></td>
+  ${F.exp.map(b=>`<tr><td><b>${esc(b.item)}</b><div class="small muted">${esc(b.cat)}${b.vendor?' · '+esc(b.vendor):''}${num(b.allowance)?' · forecast allowance '+inr(b.allowance):''}${b.formula?' · '+chip('calculated','c-gold'):''}${b.zero==='Yes'?' · '+chip('₹0 confirmed','c-green'):!best(b)?' · '+chip('not priced','c-amber'):''}</div></td>
     <td class="num">${inr(b.est)}</td>
     <td class="num"><input class="inl" type="number" min="0" data-chg="budget" data-id="${esc(b.id)}" data-k="quote" data-num="1" value="${num(b.quote)||''}" placeholder="—" aria-label="Quote"></td>
     <td class="num"><input class="inl" type="number" min="0" data-chg="budget" data-id="${esc(b.id)}" data-k="act" data-num="1" value="${num(b.act)||''}" placeholder="—" aria-label="Actual"></td>
@@ -1651,10 +1654,10 @@ const SCHEMA = {
   show:{n:'segment',f:[fld('seg','Segment'),fld('dur','Minutes','number'),fld('fixed','Fixed start (leave blank to follow the previous segment)','time'),fld('ph','Phase','select',Object.keys(PHASES)),fld('who','Who / where'),fld('detail','What happens','area'),fld('screen','On screen'),fld('owner','Owner','person')]},
   team:{n:'workstream',f:[fld('ws','Workstream'),fld('lead','Lead','person'),fld('team','Suggested chapter roles'),fld('resp','Responsible for','area')]},
   roles:{n:'role',f:[fld('role','Role'),fld('person','Person','person'),fld('where','Where / when'),fld('notes','Notes','area')]},
-  digs:{n:'Champion',f:[fld('name','Name'),fld('org','Company'),fld('title','Title / role'),fld('status','Status','select',DIG_ST),fld('host','Champion Host (member)','person'),fld('panel','Stage role','select',['Panel 1','Panel 2','Felicitation only','Not decided']),fld('t1','Hosts Round 1 (8:04)?','select',['Yes','No','Ask']),fld('t2','Hosts Round 2 (8:34)?','select',['Yes','No','Ask']),fld('topics','Two topics they enjoy'),fld('arrive','Arrival time','time'),fld('stay','Leaving at','time'),fld('clusters','Most relevant to members in','multi',CLUSTERS),fld('diet','Dietary or special needs'),fld('ach','Achievements for the intro slide','area'),fld('qs','Panel questions and notes','area')]},
+  digs:{n:'Champion',f:[fld('name','Name'),fld('org','Company'),fld('title','Title / role'),fld('status','Status','select',DIG_ST),fld('calendar','Calendar block','select',['Not recorded','Blocked']),fld('committeeNotes','Committee briefing notes (unverified)','area'),fld('host','Champion Host (member)','person'),fld('panel','Stage role','select',['Panel 1','Panel 2','Felicitation only','Not decided']),fld('t1','Hosts Round 1 (8:04)?','select',['Yes','No','Ask']),fld('t2','Hosts Round 2 (8:34)?','select',['Yes','No','Ask']),fld('topics','Two topics they enjoy'),fld('arrive','Arrival time','time'),fld('stay','Leaving at','time'),fld('clusters','Most relevant to members in','multi',CLUSTERS),fld('diet','Dietary or special needs'),fld('ach','Achievements for the intro slide','area'),fld('qs','Panel questions and notes','area')]},
   members:{n:'member',f:[fld('name','Name'),fld('company','Company'),fld('category','Category'),fld('cluster','Cluster','select',['',...CLUSTERS]),fld('phone','Phone'),fld('email','Email'),fld('reg','Registration','select',REG_ST),fld('paid','Amount paid (₹)','number'),fld('mode','Payment mode','select',['','UPI','Bank transfer','Cash','Cheque','Gateway']),fld('utr','Payment reference (UTR)'),fld('pdate','Payment date','date'),fld('reel','Reel details received','select',['No','Yes']),fld('designation','Designation'),fld('website','Website'),fld('profile','Business profile (about 50 words)','area'),fld('offerings','Products and services','area'),fld('usp','What sets your business apart?','area'),fld('achievements','Achievements approved for publication','area'),fld('connections','Connections or opportunities sought','area'),fld('productImages','High-resolution product image links','area'),fld('q','Question for the Champions’ Table','area'),fld('clients','Top 3 clients','area'),fld('consent','OK to show in the Reel and roster','select',['','Yes','No']),fld('photo','Photo (Drive link)'),fld('logo','Logo (Drive link)'),fld('r1','Round 1 table','champ'),fld('r2','Round 2 table','champ'),fld('notes','Notes','area')]},
   sponsors:{n:'sponsor',f:[fld('memberId','Sponsoring chapter member','sponsorMember'),fld('name','Sponsor display name / brand'),fld('tier','Type','select',['Title','Co-sponsor','Trophy','Gift','Hospitality','In-kind','Other']),fld('status','Status','select',SP_ST),fld('amount','Amount (₹)','number'),fld('recv','Received so far (₹)','number'),fld('contact','Contact person and phone'),fld('owner','Managed by','person'),fld('champ','First pick of Champion (one round)','champ'),fld('rep','Who attends for them (no ₹6,000 fee; separate names with commas)','person'),fld('hot','Hot Seat date','date'),fld('notes','Notes','area')]},
-  budget:{n:'budget line',f:[fld('type','Type','select',['Expense','Income']),fld('cat','Category'),fld('item','Item'),fld('est','Estimate (₹)','number'),fld('quote','Quote (₹)','number'),fld('act','Actual (₹)','number'),fld('paidAmt','Paid so far (₹)','number'),fld('zero','Confirmed at ₹0 (free or waived)','select',['','Yes']),fld('vendor','Vendor'),fld('due','Payment due','date'),fld('basis','Basis or source','area'),fld('notes','Notes','area')]},
+  budget:{n:'budget line',f:[fld('type','Type','select',['Expense','Income']),fld('cat','Category'),fld('item','Item'),fld('est','Estimate (₹)','number'),fld('allowance','Unbudgeted forecast allowance (₹)','number'),fld('quote','Quote (₹)','number'),fld('act','Actual (₹)','number'),fld('paidAmt','Paid so far (₹)','number'),fld('zero','Confirmed at ₹0 (free or waived)','select',['','Yes']),fld('vendor','Vendor'),fld('due','Payment due','date'),fld('basis','Basis or source','area'),fld('notes','Notes','area')]},
   decisions:{n:'decision',f:[fld('q','Decision'),fld('opts','Options'),fld('rec','Recommendation','area'),fld('owner','Owner','person'),fld('due','Decide by','date'),fld('status','Status','select',['Open','Decided']),fld('outcome','What was decided','area')]},
   venue:{n:'venue fact',f:[fld('grp','Section','select',VGRP),fld('label','Item'),fld('value','Detail','area'),fld('ord','Order in section','number')]},
   risks:{n:'risk',f:[fld('risk','Risk'),fld('impact','Impact','select',['High','Medium','Low']),fld('likely','Likelihood','select',['High','Medium','Low']),fld('mit','What we do about it','area'),fld('owner','Owner','person'),fld('status','Status','select',['Open','Watching','Closed'])]}
@@ -1877,7 +1880,7 @@ function planMD(){
   p('## Where we stand'); p('');
   p(`- Champions: ${D.filter(d=>d.status==='Confirmed').length} confirmed, ${D.filter(d=>d.status==='Tentative'||d.status==='Invited').length} tentative or invited, ${D.filter(d=>d.status==='Declined').length} declined`);
   p(`- Members: ${M.filter(m=>m.reg==='Paid').length} paid, ${M.filter(m=>m.reg==='Registered').length} registered not paid, ${M.filter(m=>m.reg==='Sponsor seat').length} sponsor seats (no fee), target ${num(F.c.target)} paying at ${inr(F.price)}`);
-  p(F.loaded?`- Budget on plan: income ${inr(F.incPlan)} (tickets ${inr(F.tick.est)}, sponsors ${inr(F.sp.plan)}, other ${inr(F.oth.best)}), spends ${inr(F.E.best)}, result ${inr(F.net)}; sponsors signed ${inr(F.sp.agreed)}${F.unpriced.length?`; not priced yet: ${F.unpriced.map(b=>b.item).join('; ')}`:''}`:'- Budget: figures not loaded (private data pack)');
+  p(F.loaded?`- Budget on plan: income ${inr(F.incPlan)} (tickets ${inr(F.tick.est)}, sponsors ${inr(F.sp.plan)}, other ${inr(F.oth.est)}), planned spends ${inr(F.E.est)}, forecast spends ${inr(F.E.best)}, result ${inr(F.net)}; sponsors signed ${inr(F.sp.agreed)}${F.unpriced.length?`; not priced yet: ${F.unpriced.map(b=>b.item).join('; ')}`:''}`:'- Budget: figures not loaded (private data pack)');
   if(F.plate) p(`- Dinner per plate with GST: ${inr(F.plateGst)} against a ${inr(F.price)} ticket`);
   p(`- Tasks: ${T.filter(t=>t.status==='Done').length} of ${T.length} done, ${T.filter(t=>t.status!=='Done'&&t.due&&t.due<today).length} overdue`); p('');
   p('## Run of show'); p('');
@@ -1897,7 +1900,7 @@ function planMD(){
   tbl(['Sponsor','Type','Status','Amount'], all('sponsors').map(s=>[s.name,s.tier,s.status,inr(s.amount)]));
   p('## Budget'); p('');
   p('### Income'); p('');
-  tbl(['Line','Plan','Committed now'], [['Member tickets ('+num(F.c.target)+' × '+inr(F.price)+')',inr(F.tick.est),inr(F.tick.committed)]].concat(all('sponsors').filter(s=>s.status!=='Declined').map(s=>[s.name+' ('+s.tier+')',inr(s.amount),SP_COMMITTED.includes(s.status)?inr(s.amount):'—'])).concat(all('budget').filter(b=>b.type==='Income').map(b=>[b.item,inr(best(b)),inr(best(b))])).concat([['**Total**','**'+inr(F.incPlan)+'**','**'+inr(F.committed)+'**']]));
+  tbl(['Line','Plan','Committed now'], [['Member tickets ('+num(F.c.target)+' × '+inr(F.price)+')',inr(F.tick.est),inr(F.tick.committed)]].concat(all('sponsors').filter(s=>s.status!=='Declined').map(s=>[s.name+' ('+s.tier+')',inr(s.amount),SP_COMMITTED.includes(s.status)?inr(s.amount):'—'])).concat(all('budget').filter(b=>b.type==='Income').map(b=>[b.item,inr(b.est),inr(best(b))])).concat([['**Total**','**'+inr(F.incPlan)+'**','**'+inr(F.committed)+'**']]));
   p('### Spends'); p('');
   tbl(['Item','Budget','Quote','Actual','Best','Basis'], F.exp.map(b=>[b.item,inr(b.est),num(b.quote)?inr(b.quote):'',num(b.act)?inr(b.act):'',inr(best(b)),b.basis]).concat([['**Total**','','','','**'+inr(F.E.best)+'**','']]));
   p(`Result on plan: ${inr(F.net)}.`); p('');

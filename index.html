@@ -1391,6 +1391,21 @@ function vChampions(){
       <div class="checks">${DIG_CHECKS.map(([k,l])=>`<label class="ck${d[k]?' on':''}"><input type="checkbox" data-chg="digs" data-id="${esc(d.id)}" data-k="${k}" ${d[k]?'checked':''}>${esc(l)}</label>`).join('')}</div></div>`; }).join('')}</div>`;
 }
 
+function memberSponsorships(id){return all('sponsors').filter(s=>s.memberId===id);}
+function memberSponsorControls(m){
+  const records=memberSponsorships(m.id);
+  if(records.length) return records.map(s=>`<div><button class="btn sm" data-act="edit" data-c="sponsors" data-id="${esc(s.id)}">Edit sponsorship</button> <span class="small">${esc(s.tier)} · ${esc(s.status)} · ${inr(s.amount)} agreed/planned · ${inr(s.recv)} recorded</span></div>`).join('');
+  return `<button class="btn sm" data-act="memberSponsor" data-id="${esc(m.id)}">Link sponsorship</button>`;
+}
+function chooseSponsorship(id){
+  const m=get('members',id), dlg=$('#dlg');
+  const options=all('sponsors').filter(s=>!s.memberId);
+  const defaults={memberId:id,name:m.company||m.name,tier:'Co-sponsor',status:'Prospect'};
+  if(!options.length){openForm('sponsors',null,defaults);return;}
+  dlg.innerHTML=`<form id="choose-sp"><div class="dlg-h"><h3>Link sponsorship to ${esc(m.name)}</h3></div><div class="dlg-b"><label class="f" for="sp-existing">Choose a sponsor record</label><select id="sp-existing" required><option value="">Choose a record</option>${options.map(s=>`<option value="${esc(s.id)}">${esc(s.name)} · ${esc(s.tier)} · ${inr(s.amount)}</option>`).join('')}<option value="new">Create new sponsorship</option></select></div><div class="dlg-f"><button type="button" data-x class="btn">Cancel</button><button class="btn pri">Continue</button></div></form>`;
+  dlg.querySelector('form').onsubmit=e=>{e.preventDefault();const key=dlg.querySelector('select').value;dlg.close();if(key==='new')openForm('sponsors',null,defaults);else openForm('sponsors',key,{memberId:id});};
+  dlg.showModal();
+}
 function vMembers(){
   const F=finance(), Mall=all('members');
   if(!Mall.length) return `<h2>Members</h2><div class="card empty"><h3>No members loaded yet</h3><p>Import <b>members-PRIVATE.csv</b> (name, company, category, cluster, contacts) or the MCOM Buddy Report Excel (names only).<br>The file is read in this browser; with team sync on, it goes to your private Google Sheet. It never goes to GitHub.</p><div class="row"><button class="btn pri" data-act="importMembers">Import the chapter list</button><button class="btn" data-act="add" data-c="members">Add one member</button><button class="btn" data-act="payments">Record payments</button></div></div>`;
@@ -1430,7 +1445,7 @@ function vMembers(){
     <td class="num"><input class="inl" type="number" min="0" data-chg="members" data-id="${esc(m.id)}" data-k="paid" data-num="1" value="${num(m.paid)||''}" placeholder="0" aria-label="Amount paid"></td>
     <td><div class="row" style="gap:4px">${tk(m.photo,'Photo')}${tk(m.logo,'Logo')}${tk(m.clients,'Clients')}${tk(m.q,'Question')}</div></td>
     ${Array.from({length:tb.R},(_,i)=>`<td class="small hide-sm">${esc(champName(m['r'+(i+1)]))||'<span class="muted">—</span>'}</td>`).join('')}
-    <td><button class="btn ghost sm" data-act="edit" data-c="members" data-id="${esc(m.id)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`;
+    <td><button class="btn ghost sm" data-act="edit" data-c="members" data-id="${esc(m.id)}">Edit member</button>${memberSponsorControls(m)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function tbSummary(tb, withButtons=true){
@@ -1481,7 +1496,7 @@ function vSponsors(){
   <div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn pri sm" data-act="add" data-c="sponsors">Add sponsor</button></div>
   <div class="grid g3">${SPs.map(s=>{ const ch=s.champ&&get('digs',s.champ);
     return `<div class="card"><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(s.name)}</h3><div class="small muted">${esc(s.tier)}${s.contact?' · '+esc(s.contact):''}</div></div>${sel('sponsors',s.id,'status',SP_ST,s.status)}</div>
-      <dl class="kv"><dt>Amount</dt><dd><input class="inl" type="number" min="0" data-chg="sponsors" data-id="${esc(s.id)}" data-k="amount" data-num="1" value="${num(s.amount)||''}" placeholder="0" aria-label="Amount"></dd>
+      <dl class="kv"><dt>Chapter member</dt><dd>${s.memberId&&get('members',s.memberId)?.name?esc(get('members',s.memberId).name):'Unassigned'}</dd><dt>Amount</dt><dd><input class="inl" type="number" min="0" data-chg="sponsors" data-id="${esc(s.id)}" data-k="amount" data-num="1" value="${num(s.amount)||''}" placeholder="0" aria-label="Amount"></dd>
       <dt>Received</dt><dd><input class="inl" type="number" min="0" data-chg="sponsors" data-id="${esc(s.id)}" data-k="recv" data-num="1" value="${num(s.recv)||''}" placeholder="0" aria-label="Received so far"></dd>
       <dt>Attends free</dt><dd>${s.rep?esc(s.rep):'<span class="muted">not named</span>'}</dd>
       <dt>First pick</dt><dd>${ch?esc(ch.name==='Attendee to be named'?ch.org:ch.name):'<span class="muted">not chosen</span>'}</dd>
@@ -1637,8 +1652,8 @@ const SCHEMA = {
   team:{n:'workstream',f:[fld('ws','Workstream'),fld('lead','Lead','person'),fld('team','Suggested chapter roles'),fld('resp','Responsible for','area')]},
   roles:{n:'role',f:[fld('role','Role'),fld('person','Person','person'),fld('where','Where / when'),fld('notes','Notes','area')]},
   digs:{n:'Champion',f:[fld('name','Name'),fld('org','Company'),fld('title','Title / role'),fld('status','Status','select',DIG_ST),fld('host','Champion Host (member)','person'),fld('panel','Stage role','select',['Panel 1','Panel 2','Felicitation only','Not decided']),fld('t1','Hosts Round 1 (8:04)?','select',['Yes','No','Ask']),fld('t2','Hosts Round 2 (8:34)?','select',['Yes','No','Ask']),fld('topics','Two topics they enjoy'),fld('arrive','Arrival time','time'),fld('stay','Leaving at','time'),fld('clusters','Most relevant to members in','multi',CLUSTERS),fld('diet','Dietary or special needs'),fld('ach','Achievements for the intro slide','area'),fld('qs','Panel questions and notes','area')]},
-  members:{n:'member',f:[fld('name','Name'),fld('company','Company'),fld('category','Category'),fld('cluster','Cluster','select',['',...CLUSTERS]),fld('phone','Phone'),fld('email','Email'),fld('reg','Registration','select',REG_ST),fld('paid','Amount paid (₹)','number'),fld('mode','Payment mode','select',['','UPI','Bank transfer','Cash','Cheque','Gateway']),fld('utr','Payment reference (UTR)'),fld('pdate','Payment date','date'),fld('reel','Reel details received','select',['No','Yes']),fld('q','Question for the Champions’ Table','area'),fld('clients','Top 3 clients','area'),fld('consent','OK to show in the Reel and roster','select',['','Yes','No']),fld('photo','Photo (Drive link)'),fld('logo','Logo (Drive link)'),fld('r1','Round 1 table','champ'),fld('r2','Round 2 table','champ'),fld('notes','Notes','area')]},
-  sponsors:{n:'sponsor',f:[fld('name','Sponsor'),fld('tier','Type','select',['Title','Co-sponsor','Trophy','Gift','Hospitality','In-kind','Other']),fld('status','Status','select',SP_ST),fld('amount','Amount (₹)','number'),fld('recv','Received so far (₹)','number'),fld('contact','Contact person and phone'),fld('owner','Managed by','person'),fld('champ','First pick of Champion (one round)','champ'),fld('rep','Who attends for them (no ₹6,000 fee; separate names with commas)','person'),fld('hot','Hot Seat date','date'),fld('notes','Notes','area')]},
+  members:{n:'member',f:[fld('name','Name'),fld('company','Company'),fld('category','Category'),fld('cluster','Cluster','select',['',...CLUSTERS]),fld('phone','Phone'),fld('email','Email'),fld('reg','Registration','select',REG_ST),fld('paid','Amount paid (₹)','number'),fld('mode','Payment mode','select',['','UPI','Bank transfer','Cash','Cheque','Gateway']),fld('utr','Payment reference (UTR)'),fld('pdate','Payment date','date'),fld('reel','Reel details received','select',['No','Yes']),fld('designation','Designation'),fld('website','Website'),fld('profile','Business profile (about 50 words)','area'),fld('offerings','Products and services','area'),fld('usp','What sets your business apart?','area'),fld('achievements','Achievements approved for publication','area'),fld('connections','Connections or opportunities sought','area'),fld('productImages','High-resolution product image links','area'),fld('q','Question for the Champions’ Table','area'),fld('clients','Top 3 clients','area'),fld('consent','OK to show in the Reel and roster','select',['','Yes','No']),fld('photo','Photo (Drive link)'),fld('logo','Logo (Drive link)'),fld('r1','Round 1 table','champ'),fld('r2','Round 2 table','champ'),fld('notes','Notes','area')]},
+  sponsors:{n:'sponsor',f:[fld('memberId','Sponsoring chapter member','sponsorMember'),fld('name','Sponsor display name / brand'),fld('tier','Type','select',['Title','Co-sponsor','Trophy','Gift','Hospitality','In-kind','Other']),fld('status','Status','select',SP_ST),fld('amount','Amount (₹)','number'),fld('recv','Received so far (₹)','number'),fld('contact','Contact person and phone'),fld('owner','Managed by','person'),fld('champ','First pick of Champion (one round)','champ'),fld('rep','Who attends for them (no ₹6,000 fee; separate names with commas)','person'),fld('hot','Hot Seat date','date'),fld('notes','Notes','area')]},
   budget:{n:'budget line',f:[fld('type','Type','select',['Expense','Income']),fld('cat','Category'),fld('item','Item'),fld('est','Estimate (₹)','number'),fld('quote','Quote (₹)','number'),fld('act','Actual (₹)','number'),fld('paidAmt','Paid so far (₹)','number'),fld('zero','Confirmed at ₹0 (free or waived)','select',['','Yes']),fld('vendor','Vendor'),fld('due','Payment due','date'),fld('basis','Basis or source','area'),fld('notes','Notes','area')]},
   decisions:{n:'decision',f:[fld('q','Decision'),fld('opts','Options'),fld('rec','Recommendation','area'),fld('owner','Owner','person'),fld('due','Decide by','date'),fld('status','Status','select',['Open','Decided']),fld('outcome','What was decided','area')]},
   venue:{n:'venue fact',f:[fld('grp','Section','select',VGRP),fld('label','Item'),fld('value','Detail','area'),fld('ord','Order in section','number')]},
@@ -1647,6 +1662,10 @@ const SCHEMA = {
 const PREFIX = {tasks:'tk',show:'rs',team:'ws',roles:'ro',digs:'dg',members:'m',sponsors:'sp',budget:'bg',decisions:'dc',risks:'rk',venue:'vn'};
 function fieldHTML(f,v){
   const id='f-'+f.k, lab=`<label class="f" for="${id}">${esc(f.l)}</label>`;
+  if(f.t==='sponsorMember'){
+    const members=all('members').sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+    return lab+`<select id="${id}" name="${f.k}"><option value="">Unassigned / open slot</option>${members.map(m=>`<option value="${esc(m.id)}"${m.id===v?' selected':''}>${esc(m.name)}${m.company?' — '+esc(m.company):''}</option>`).join('')}</select>`;
+  }
   if(f.t==='area') return lab+`<textarea id="${id}" name="${f.k}">${esc(v)}</textarea>`;
   if(f.t==='select'){ const o=f.o.includes(v)||v===undefined||v===null?f.o:[v,...f.o]; return lab+`<select id="${id}" name="${f.k}">${o.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(x===''?'—':(PHASES[x]||x))}</option>`).join('')}</select>`; }
   if(f.t==='champ'){ const D=all('digs').filter(d=>d.status!=='Declined').sort((a,b)=>a.name.localeCompare(b.name)); return lab+`<select id="${id}" name="${f.k}"><option value="">—</option>${D.map(d=>`<option value="${esc(d.id)}"${d.id===v?' selected':''}>${esc((d.name==='Attendee to be named'?d.org:d.name)+(d.status!=='Confirmed'?' ('+d.status.toLowerCase()+')':''))}</option>`).join('')}</select>`; }
@@ -1679,7 +1698,7 @@ function openTeamPerson(id,original){
 }
 let FORM=null;
 function openForm(c,id,defaults){
-  const sch=SCHEMA[c]; let rec=id?get(c,id):Object.assign({},defaults||{}); FORM={c,id};
+  const sch=SCHEMA[c]; let rec=Object.assign({},id?get(c,id):{},defaults||{}); FORM={c,id};
   if(c==='digs') rec=Object.assign({},rec,{t1:tAns(rec,1),t2:tAns(rec,2)});
   const dlg=$('#dlg');
   dlg.innerHTML=`<form id="frm"><div class="dlg-h"><h3>${id?'Edit':'Add'} ${esc(sch.n)}</h3><button type="button" class="btn ghost sm" data-x>Close</button></div>
@@ -1693,6 +1712,12 @@ document.addEventListener('submit',e=>{
   if(e.target.id!=='frm') return; e.preventDefault();
   const {c,id}=FORM, sch=SCHEMA[c], fd=new FormData(e.target), rec={id:id||uid(PREFIX[c])};
   sch.f.forEach(f=>{ if(f.t==='multi') rec[f.k]=fd.getAll(f.k); else if(f.t==='number') rec[f.k]=num(fd.get(f.k)); else rec[f.k]=(fd.get(f.k)??'').toString(); });
+  if(c==='sponsors'){
+    if(rec.status!=='Open slot' && rec.status!=='Declined' && !all('members').some(m=>m.id===rec.memberId)){
+      toast('Select a chapter member, or save as an open slot. Add the person in Members first if needed.');return;
+    }
+    if(!rec.name.trim() && rec.memberId){const m=get('members',rec.memberId);rec.name=m.company||m.name;}
+  }
   if(c==='show' && !id) rec.ord=Math.max(0,...all('show').map(r=>num(r.ord)))+1;
   if(c==='members' && rec.reg==='Paid' && !rec.paid) rec.paid=num(cfg().price);
   if(c==='members' && !id) rec.id='m-'+slug(rec.name||rec.id);
@@ -1715,7 +1740,7 @@ function sponsorSeats(sp){
 }
 $('#dlg').addEventListener('click',e=>{
   if(e.target.closest('[data-x]')) $('#dlg').close();
-  if(e.target.closest('[data-del]')){ if(confirm('Delete this '+SCHEMA[FORM.c].n+'?')){ remove(FORM.c,FORM.id); $('#dlg').close(); render(true); toast('Deleted'); } }
+  if(e.target.closest('[data-del]')){ if(FORM.c==='members' && memberSponsorships(FORM.id).length){toast('Reassign or remove the linked sponsorship first');return;} if(confirm('Delete this '+SCHEMA[FORM.c].n+'?')){ remove(FORM.c,FORM.id); $('#dlg').close(); render(true); toast('Deleted'); } }
   const ck=e.target.closest('.ck'); if(ck){ const i=ck.querySelector('input'); setTimeout(()=>ck.classList.toggle('on',i.checked)); }
   const pa=e.target.closest('[data-pay]'); if(pa) payAct(pa.dataset.pay);
 });
@@ -1837,7 +1862,7 @@ async function importMembers(file){
 }
 function csvCell(v){ v=String(v??''); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
 function exportMembers(){
-  const cols=['name','company','category','cluster','phone','email','reg','paid','mode','utr','pdate','reel','q','clients','consent','photo','logo','r1','r2','notes'];
+  const cols=['name','company','category','cluster','phone','email','reg','paid','mode','utr','pdate','reel','q','clients','consent','photo','logo','designation','website','profile','offerings','usp','achievements','connections','productImages','r1','r2','notes'];
   const champ=id=>{ const d=id&&get('digs',id); return d?(d.name==='Attendee to be named'?d.org:d.name):''; };
   const lines=[cols.join(',')].concat(all('members').map(m=>cols.map(k=>csvCell(/^r\d$/.test(k)?champ(m[k]):m[k])).join(',')));
   download('members-PRIVATE.csv','﻿'+lines.join('\n'),'text/csv');
@@ -1905,6 +1930,7 @@ const ACT = {
   allWorkstreams:()=>{ selectWorkstream('',false); UI.multiWorkstream=false; render(true); },
   multiWorkstream:()=>{ UI.multiWorkstream=!UI.multiWorkstream; render(true); },
   resetTaskFilters:()=>{ Object.assign(UI,{workstreams:[],multiWorkstream:false,owner:'All',st:'All',q:''}); render(true); },
+  memberSponsor:el=>chooseSponsorship(el.dataset.id),
   teamPerson:el=>openTeamPerson(el.dataset.id,el.dataset.name||''),
   showRisks:()=>{ UI.showRisks=!UI.showRisks; render(true); },
   alloc:el=>allocate(el.dataset.mode),
@@ -2018,6 +2044,7 @@ document.addEventListener('change',e=>{
   if(el.dataset.chg){
     const c=el.dataset.chg, k=el.dataset.k, id=el.dataset.id;
     let v=el.type==='checkbox'?el.checked:(el.dataset.num?num(el.value):el.value);
+    if(c==='sponsors' && k==='status' && !['Open slot','Declined'].includes(v) && !get(c,id).memberId){render(true);openForm(c,id,{status:v});return;}
     const rec={id,[k]:v};
     if(c==='members'&&k==='reg'&&v==='Paid'){ const m=get('members',id); if(!num(m.paid)) rec.paid=num(cfg().price); if(!m.pdate) rec.pdate=todayStr(); }
     put(c,rec); render(true);

@@ -237,6 +237,74 @@ button:focus-visible{outline:3px solid #4375bc;outline-offset:2px}
   .card,.tw{box-shadow:none}
   .tcard{break-inside:avoid}
 }
+/* Gala workspace */
+:root{--navy:#0b132b;--navy2:#23314c;--gold:#ad884b;--gold2:#e8cf9c;--gold-bg:#f6efdf;--bg:#f7f6f2;--ink:#202638;--muted:#596171;--line:rgba(15,23,42,.10);--grey-bg:#f0efeb;--sh:0 3px 14px rgba(23,25,38,.045);--r:12px}
+body{font-variant-numeric:tabular-nums;font-size:15px}
+button,input,select,textarea{font-variant-numeric:inherit}
+button,summary,a.chip,.ck,.person-chip{min-height:32px;min-width:32px}
+button,summary{touch-action:manipulation}
+:where(button,summary,a,input,select,textarea):focus-visible{outline:2px solid #997536;outline-offset:2px}
+.top{position:relative;isolation:isolate;background:linear-gradient(112deg,#0b132b 35%,#182641);border:0}
+.top::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.42;background:repeating-radial-gradient(ellipse at 77% 170%,transparent 0 36px,rgba(223,195,142,.12) 37px,transparent 38px 67px);mask-image:linear-gradient(to right,transparent 30%,black)}
+.top-in,.tabs-in,.subtabs,main{max-width:1280px;margin-inline:auto;padding-inline:24px}
+.top-in{padding-block:24px;align-items:center}.top h1{font-size:clamp(28px,3.4vw,48px);letter-spacing:-.035em;margin:6px 0 8px}
+.count div{border:0;border-left:1px solid #596071;background:none;border-radius:0}
+nav.tabs{background:rgba(250,249,245,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:2px solid var(--gold)}
+.tab{flex:0 1 140px;font-size:14px}.tab.on{background:linear-gradient(to top,#f3ecde,transparent)}
+.subtabs{flex-wrap:nowrap;overflow:auto;scrollbar-width:thin}.subtabs[hidden]{display:none}.stab{white-space:nowrap}
+main{padding-block:24px 80px}
+main h2,.plan-heading h2{font:700 clamp(26px,3vw,36px)/1.17 "Playfair Display",Georgia,serif;color:var(--navy);letter-spacing:-.035em;margin-bottom:8px}
+main h3,.dlg-h h3{color:var(--navy);letter-spacing:-.02em} .command-title{margin-bottom:16px}
+.kpis{gap:12px}.kpi{position:relative;padding:17px 18px}.kpi .l{font-size:13px;font-weight:600}.kpi .v{font-size:clamp(22px,2.3vw,32px);letter-spacing:-.04em;line-height:1.18;margin:6px 0}.kpi .n{line-height:1.45}
+.kpi-link{display:flex;flex-direction:column;align-items:stretch;text-align:left;cursor:pointer;border-top:2px solid var(--gold)}
+.kpi-link:hover,.anchor:hover,.quick:hover,.choice:hover{background:#fcfaf5;border-color:var(--gold)}
+.micro{height:4px;background:#eeebe4;display:block;overflow:hidden;border-radius:3px}.micro i{display:block;height:100%;background:var(--gold)}
+.kpi-link .micro{margin-top:auto;position:relative;top:7px}
+.command-grid{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:16px;align-items:start}
+.stack{display:grid;gap:16px;min-width:0}.card h3 small{font:500 13px Inter,sans-serif;color:var(--muted)}
+.risk-item{border-top:1px solid var(--line);padding:9px 0}.risk-item strong{font-size:14px}
+.task,.task.late{background:white;border-left:3px solid #c69b55}.task.late{border-left-color:#a83543}.task.done{border-left-color:#438065}
+.task input[type=checkbox],.cut-line input[type=checkbox]{width:32px;height:32px;flex:none;margin:0;cursor:pointer;accent-color:var(--navy);transform:none}
+.task input[type=checkbox]{appearance:none;border:0;background:linear-gradient(#fff,#fff) center/16px 16px no-repeat;position:relative}
+.task input[type=checkbox]::before{content:"";position:absolute;inset:7px;border:1.5px solid #87909a;border-radius:4px}
+.task input[type=checkbox]:checked::before{content:"✓";background:var(--green);border-color:var(--green);color:white;text-align:center;line-height:15px}
+.criterion{font-size:13px;color:var(--muted);margin:5px 0 0}.criterion b{font-weight:600;color:#436653;margin-right:3px}.criterion .dependency{background:var(--amber-bg);color:var(--amber);padding:1px 5px;border-radius:4px}
+.quick,.choice,.care-meter,.anchor,.basis{cursor:pointer;font:inherit}
+.quick,.choice{background:white;border:1px solid transparent;border-radius:6px;padding:3px 6px;font-size:13px}
+.quick.money{color:var(--green);white-space:nowrap}.quick.missing{color:var(--muted)}.quick.duration{background:var(--grey-bg);white-space:nowrap}
+.quick.person{display:inline-flex;align-items:center;gap:6px;color:var(--navy);text-align:left}
+.avatar{background:var(--gold-bg);border-radius:50%;width:25px;height:25px;display:grid;place-items:center;color:#70572d;font-size:11px;font-weight:700;flex:none}
+.quick-field{min-height:32px;min-width:75px;max-width:180px}.quick-field[type=number]{width:90px;text-align:right}
+.choice{border:1px solid var(--line);border-radius:999px;font-size:13px;padding-inline:10px}
+.choice[aria-pressed=true],.selector[aria-pressed=true]{background:var(--navy);color:white;border-color:var(--navy)}
+.itin{grid-template-columns:repeat(5,minmax(0,1fr))}
+.anchor{display:grid;align-content:start;gap:5px;text-align:left;border:1px solid var(--line);border-top:3px solid var(--phase);border-radius:9px;background:white;padding:12px;line-height:1.32}
+.anchor b{font-size:13px}.anchor strong{font-size:14px;font-weight:600}.anchor small{color:var(--muted)}.anchor:disabled{opacity:.65}
+.ros tr[id]{scroll-margin-top:128px}.ros summary{padding-block:4px}.ros .cue-detail .chip{white-space:normal}.cue-detail p{margin:4px 0 7px}
+details.dq>summary::after,.ros details>summary::after{content:" ›";font-size:18px}.ros details[open]>summary::after,details.dq[open]>summary::after{content:" ⌄"}
+.stream-grid{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:10px}.stream{background:#faf9f6}.stream-line b{font-weight:600}
+.team-roster{background:#f8f7f4}.team-lead{display:flex;align-items:center;justify-content:space-between;gap:8px;border-block:1px solid var(--line);padding:6px 0;margin-top:8px}.team-lead>span{font-size:13px;color:var(--muted)}.team-card .bar{height:6px}
+.filter-label{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:13px;font-weight:600}.filters .filter-label select{min-width:0;color:var(--ink)}
+.champ-filters{margin-block:12px}.stage-strip{margin-bottom:16px;border-top:2px solid var(--gold)}.stage-strip .grid{grid-template-columns:repeat(3,minmax(0,1fr))}.stage-strip .grid>div+div{border-left:1px solid var(--line);padding-left:14px}
+.champions-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.dcard{display:flex;flex-direction:column}.dcard>.row:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto}.dcard .co,.basis[aria-expanded=false]{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.dcard .co{line-height:1.4}.dcard .kv{grid-template-columns:75px minmax(0,1fr);gap:6px 10px;margin-bottom:14px}.dcard .kv dd{overflow-wrap:anywhere}.care-foot{display:flex;align-items:center;border-top:1px solid var(--line);padding-top:8px;gap:10px;margin-top:auto}
+.care-meter{flex:1;background:none;border:0;text-align:left;padding:4px}.care-meter>span:first-child{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.segments{display:flex;gap:3px;margin-top:5px}.segments i{flex:1;height:5px;background:var(--grey-bg);border-radius:2px}.segments .filled{background:var(--gold)}
+#care-fields{margin:10px 0;border:1px solid var(--line);border-radius:9px;display:grid;grid-template-columns:1fr 1fr;gap:3px}#care-fields legend{font-weight:600}#care-fields label,.ck{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
+dialog:has(#frm){inset:0 0 0 auto;margin:0;width:min(560px,100%);max-width:100vw;height:100dvh;max-height:100dvh;border-radius:14px 0 0 14px;border-left:2px solid var(--gold)}
+#frm{height:100%;display:flex;flex-direction:column}#frm .dlg-h{background:var(--navy);color:white;padding:18px 22px}#frm .dlg-h h3{color:white;font:700 23px "Playfair Display",Georgia,serif}#frm .dlg-h .btn{color:white}#frm .dlg-b{flex:1;max-height:none;padding:10px 22px 20px}#frm .dlg-f{background:#faf9f5;padding-bottom:max(12px,env(safe-area-inset-bottom))}dialog::backdrop{background:rgba(11,19,43,.43)}
+.member-tools{display:grid;grid-template-columns:minmax(110px,1.6fr) auto auto minmax(120px,1fr) auto;align-items:end;gap:8px}
+.member-tools .filter-label{display:grid;gap:2px}.member-tools input[type=search],.member-tools .filter-label select{width:100%;min-width:0}.tool-actions{display:flex;gap:4px;align-items:center}.file-menu{position:relative}.file-menu summary{list-style:none}.file-menu summary::after{content:" ⌄"}.file-menu>div{position:absolute;right:0;z-index:5;display:grid;background:white;box-shadow:var(--sh);padding:5px;border:1px solid var(--line);border-radius:8px}
+.member-list td{padding:4px 8px;vertical-align:middle}.member-list .reg-status{background:#f5f4f0;border-color:transparent}.member-list .quick.money{font-weight:600}.member-list td:last-child{white-space:nowrap}.member-sponsor{display:inline-block;vertical-align:middle}.member-sponsor[open]{display:block;white-space:normal}.member-sponsor summary{font-size:12px;color:var(--muted);cursor:pointer}
+.indicators{display:flex;align-items:center}.indicator{display:inline-grid;place-items:center;width:20px;height:22px;font-size:11px;font-weight:600;color:#69707b;background:#f0f0ed;border-radius:4px;margin-right:2px;text-decoration:none}.indicator.received{color:#166746;background:#e4f2e9}a.indicator{width:32px;height:32px}
+.funding,.funding-gap{margin-bottom:14px}.bridge-track{margin:18px 8px 12px;position:relative;height:6px;border-radius:6px;background:linear-gradient(to right,#c6b181,#ede9df)}
+.bridge-mark{position:absolute;top:50%;width:11px;height:15px;border-radius:3px;border:1px solid white;transform:translate(-50%,-50%)}.mark-0{background:#45775e}.mark-1{background:#778398}.mark-2{background:#ad884b}.mark-3{background:#0b132b}
+.bridge-labels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.bridge-labels span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.bridge-labels span i{width:8px;height:8px;border-radius:2px}.bridge-labels b{font-size:17px}
+.funding-gap summary{cursor:pointer}.funding-gap summary span{margin-left:12px;color:var(--muted);font-size:13px}.funding-gap p,.levers{font-size:14px}.basis{text-align:left;border:0;color:inherit;background:none;padding:0;min-width:125px;max-width:28ch;line-height:1.4}.basis:hover{text-decoration:underline}
+.preview-control,.preview-banner,.cut-line,.cut-line label{display:flex;align-items:center;gap:10px}.preview-control{margin-bottom:12px;flex-wrap:wrap}.preview-control input{width:auto}.preview-banner{background:#ffebba;border:1px solid #bc8a36;justify-content:space-between;padding:9px 14px;margin-bottom:12px;border-radius:8px;color:#65420b}.cue-clock{margin:14px 0}.cue-clock>b{font-size:26px;color:var(--gold2)}.cue-clock .micro{margin-top:5px;background:#354159}.cut-board{margin-top:14px}.cut-line{justify-content:space-between;border-top:1px solid var(--line);padding:5px 0}.cut-line label{cursor:pointer}.cut-line.is-cut label:first-child span{text-decoration:line-through;color:var(--muted)}.cut-line .cut-min input{width:65px}.cut-line input[type=checkbox]{width:32px;height:32px}.cut-line label{min-height:32px}
+@media(min-width:1300px){.team-card{padding:18px}.team-card .bar{margin-top:auto}}
+@media(max-width:1100px){.member-tools{grid-template-columns:repeat(4,minmax(0,1fr))}.tool-actions{grid-column:1/-1;justify-content:flex-end}.stream-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.champions-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.command-grid{grid-template-columns:1fr}.itin{grid-template-columns:repeat(2,minmax(0,1fr))}.top-in,.tabs-in,.subtabs,main{padding-inline:14px}.tab{flex:1}.tabs-in{padding-inline:3px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.stream-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stage-strip .grid{grid-template-columns:1fr}.stage-strip .grid>div+div{border:0;border-top:1px solid var(--line);padding:8px 0 0}.bridge-labels{grid-template-columns:1fr 1fr}.member-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.member-tools>.tool-actions{justify-content:flex-start;flex-wrap:wrap}.tool-actions details>div{right:0}.champions-grid{grid-template-columns:1fr}.top-in{padding-block:16px}.anchor:last-child{grid-column:1/-1}.kpi{padding:12px}.kpi .v{overflow-wrap:anywhere}}
+@media(max-width:450px){.tab{font-size:12px}.task,.task-board .task{gap:4px;padding:8px 5px}.task .btn{padding-inline:4px}.tlist{border-radius:8px}.stream-line{flex-wrap:wrap}.top-right{gap:8px}.top .count div{min-width:40px}.chip{white-space:normal}.stage-strip .grid{gap:6px}.card{padding:12px}.dcard .row{gap:6px}.member-tools .btn{padding-inline:7px}}
+@media print{body{background:white}main{max-width:none;padding:0}.quick,.anchor,.basis{border:0}.basis[aria-expanded=false],.dcard .co{display:block;overflow:visible}.ros details .cue-detail{display:block}.command-grid,.stack{display:block}.kpi-link{color:var(--ink)}}
 </style>
 </head>
 <body>
@@ -255,7 +323,7 @@ button:focus-visible{outline:3px solid #4375bc;outline-offset:2px}
 </header>
 <nav class="tabs" aria-label="Sections"><div class="tabs-in" id="tabs"></div><div class="subtabs" id="subtabs" hidden></div></nav>
 <main id="main"></main>
-<dialog id="dlg"></dialog>
+<dialog id="dlg" aria-label="Event hub editor"></dialog>
 <datalist id="people"></datalist>
 <input type="file" id="fileMembers" class="vh" accept=".csv,.xlsx,.xls">
 <input type="file" id="fileJson" class="vh" accept=".json">
@@ -1189,13 +1257,54 @@ const tabOf = h => h==='overview'?'today':h;
 let TAB = tabOf((location.hash||'#today').slice(1)); if(!TABS.some(t=>t[0]===TAB)) TAB='today';
 let PENDING=false;
 
+function quick(c,r,k,label,kind='money') {
+  const val=r[k], person=kind==='person', empty=val==null||val===''||(kind==='money'&&!num(val));
+  const display=person?(val||'+ '+label):kind==='duration'?num(val)+' min':empty?'—':inr(val);
+  const initials=person&&val?String(val).trim().split(/\s+/).map(s=>s[0]).filter(Boolean):[];
+  return `<button type="button" class="quick ${kind} ${empty?'missing':''}" data-act="quick" data-c="${c}" data-id="${esc(r.id)}" data-k="${k}" data-kind="${kind}" aria-label="${esc(label+' · '+display)}">${initials.length?`<span class="avatar">${esc((initials[0]+(initials.length>1?initials.at(-1):'')).toUpperCase())}</span>`:''}${esc(display)}</button>`;
+}
+function startQuick(button){
+  const {c,id,k,kind}=button.dataset, r=get(c,id);
+  if(!r||r.del) return;
+  const field=document.createElement(kind==='reg'?'select':'input');
+  if(kind==='reg'){
+    [...new Set([...REG_ST,r.reg||'Not yet'])].forEach(s=>field.add(new Option(s,s)));
+    field.value=r.reg||'Not yet';
+  }else{
+    field.type=kind==='person'?'text':'number';
+    if(kind==='person') field.setAttribute('list','people');
+    else {field.min='0';field.step='any';field.dataset.num='1';}
+    field.value=r[k]??'';
+  }
+  Object.assign(field.dataset,{chg:c,id,k});
+  field.className='quick-field'; field.setAttribute('aria-label',button.getAttribute('aria-label'));
+  button.replaceWith(field); field.focus(); if(field.select) field.select();
+  field.onkeydown=e=>{
+    if(e.key==='Escape'){e.preventDefault();field.dataset.cancelled='1';field.replaceWith(button);button.focus();}
+    if(e.key==='Enter'&&field.tagName==='INPUT'){e.preventDefault();field.blur();}
+  };
+  field.addEventListener('change',e=>{if(field.dataset.cancelled){e.stopPropagation();return;}if(!field.checkValidity()){e.stopPropagation();field.reportValidity();}});
+  field.onblur=()=>setTimeout(()=>{if(field.isConnected&&document.activeElement!==field) field.replaceWith(button);},0);
+}
+function taskNotes(notes){
+  return String(notes||'').split(/(?=Done when:|Needs:)/i).filter(Boolean).map(part=>{
+    const match=part.match(/^(Done when|Needs):\s*(.*)$/is);
+    if(!match)return `<p class="criterion">${esc(part)}</p>`;
+    const need=match[1].toLowerCase()==='needs';
+    return `<div class="criterion"><b class="${need?'dependency':''}">${need?'Needs':'✓ Done when'}</b> ${esc(match[2])}</div>`;
+  }).join('');
+}
+function progressBar(value,total){
+  return `<span class="micro" aria-hidden="true"><i style="width:${total?Math.min(100,Math.max(0,value*100/total)):0}%"></i></span>`;
+}
+
 function taskRow(t,compact){
   const late = t.status!=='Done' && t.due && t.due < todayStr();
-  return `<div class="task${t.status==='Done'?' done':''}${late?' late':''}">
+  return `<div class="task${t.status==='Done'?' done':''}${late||t.status==='Blocked'||t.mb?' late':''}">
     <input type="checkbox" data-act="toggleTask" data-id="${esc(t.id)}" ${t.status==='Done'?'checked':''} aria-label="Mark done">
     <div class="t"><div class="ttl">${t.mb?'<span class="star" title="Make or break">★</span> ':''}${esc(t.title)}</div>
-      <div class="meta">${chip(t.ws)}${t.owner?`<span>· ${esc(t.owner)}</span>`:'<span class="muted">· no owner yet</span>'}${t.due?`<span class="${late?'pri-High':''}">· ${late?'Overdue, ':''}${dLabel(t.due)}</span>`:''}${t.pri==='High'&&!compact?'<span class="pri-High">· High</span>':''}${t.status!=='To do'&&t.status!=='Done'?' '+stChip(t.status):''}</div>
-      ${t.notes&&!compact?`<div class="small muted">${esc(t.notes)}</div>`:''}</div>
+      <div class="meta">${chip(t.ws)}${t.owner?`<span>· ${esc(t.owner)}</span>`:quick('tasks',t,'owner','Assign owner','person')}${t.due?`<span class="${late?'pri-High':''}">· ${late?'Overdue, ':''}${dLabel(t.due)}</span>`:''}${t.pri==='High'&&!compact?'<span class="pri-High">· High</span>':''}${t.status!=='To do'&&t.status!=='Done'?' '+stChip(t.status):''}</div>
+      ${!compact?taskNotes(t.notes):''}</div>
     <button class="btn ghost sm" data-act="edit" data-c="tasks" data-id="${esc(t.id)}">Edit</button></div>`;
 }
 
@@ -1210,27 +1319,31 @@ function vToday(){
   const noOwner=openAll.filter(t=>!t.owner&&t.due&&daysBetween(today,t.due)<=3).length;
   const M=all('members'), paid=M.filter(m=>m.reg==='Paid'), inN=M.filter(m=>IN_ROOM.includes(m.reg)&&m.cin).length, inAll=M.filter(m=>IN_ROOM.includes(m.reg)).length;
   const decs=all('decisions').filter(d=>d.status!=='Decided').sort((a,b)=>(a.due||'').localeCompare(b.due||''));
-  const risks=all('risks').filter(r=>r.status!=='Closed'&&r.impact==='High');
+  const severity={High:3,Medium:2,Low:1};
+  const risks=all('risks').filter(r=>r.status!=='Closed'&&r.impact==='High').sort((a,b)=>(severity[b.likely]||0)-(severity[a.likely]||0));
   const ask=tb.conf.filter(d=>[1,2].some(i=>tAns(d,i)==='Ask'));
-  const kpi=(l,v,n,cls='')=>`<div class="card kpi"><div class="l">${l}</div><div class="v ${cls}">${v}</div><div class="n">${n}</div></div>`;
+  const links={'Paid':'members','Turns secured':'tables','Budget':'budget','Tasks':'roadmap','Checked in':'day'};
+  const bars={'Paid':[paid.length,F.target],'Turns secured':[tb.secured,tb.m],'Tasks':[T.length-openAll.length,T.length]};
+  const kpi=(l,v,n,cls='')=>`<button class="card kpi kpi-link" data-act="openMetric" data-view="${links[l]}"><span class="l">${l}</span><strong class="v ${cls}">${v}</strong><span class="n">${n}</span>${bars[l]?progressBar(...bars[l]):''}</button>`;
   const of=(a,b)=>`${a}<span class="small muted"> / ${b}</span>`;
-  return `${needsUpgrade()?upgradeBanner():''}${!F.loaded&&!needsUpgrade()?packBanner():''}
+  return `<h2 class="command-title">Today</h2>${needsUpgrade()?upgradeBanner():''}${!F.loaded&&!needsUpgrade()?packBanner():''}
   <div class="kpis">
     ${kpi('Paid',of(paid.length,num(F.c.target)),inr(F.tick.recv)+' in')}
     ${kpi('Turns secured',of(tb.secured,tb.m),tb.pending?tb.pending+' answers pending':'all answered',tb.secured>=tb.m?'pos':'neg')}
     ${F.loaded?kpi('Budget',inr(F.net),F.unpriced.length?F.unpriced.length+' lines not priced':'on plan',F.net<0?'neg':'pos'):kpi('Budget','—','pack not loaded')}
-    ${today===EVENT_DAY?kpi('Checked in',of(inN,inAll),'paid and sponsor seats'):kpi('Tasks',of(T.length-openAll.length,T.length),overdue?overdue+' overdue':'none overdue',overdue?'neg':'')}
+    ${kpi('Tasks',of(T.length-openAll.length,T.length),overdue?overdue+' overdue':'none overdue',overdue?'neg':'')}
   </div>
-  <div class="grid g2">
+  <div class="command-grid"><div class="stack">
     <div class="card"><div class="row"><h3 style="margin:0">Do next</h3><span class="sp"></span><select data-me aria-label="Whose work" style="width:auto;max-width:60%"><option value="">Everyone</option>${owners.map(o=>`<option${o===me?' selected':''}>${esc(o)}</option>`).join('')}</select></div>
       ${open.length?`<div class="tlist">${open.slice(0,5).map(t=>taskRow(t,true)).join('')}</div>`:'<p class="muted">Nothing open.</p>'}
-      <div class="row mt"><button class="btn sm" data-tab="roadmap">All tasks</button>${noOwner?chip(noOwner+' due soon, no owner','c-red'):''}</div></div>
-    <div class="card"><h3>Decide</h3>${decs.length?decs.slice(0,6).map(d=>`<details class="dq"><summary><b>${esc(d.q)}</b>${d.due?' '+chip(dLabel(d.due),d.due<today?'c-red':''):''}</summary><p class="small muted">${esc(d.rec)}</p><button class="btn sm" data-act="edit" data-c="decisions" data-id="${esc(d.id)}">Record decision</button></details>`).join(''):'<p class="muted">All decided.</p>'}</div>
-    <div class="card"><h3>Champions to answer</h3>${ask.length?`<div class="row">${ask.map(d=>chip(d.name,'c-amber')).join('')}</div><p class="small muted">Round 1? Round 2? Leaving when?</p>`:tb.conf.length?'<p class="small" style="color:var(--green)">Every confirmed Champion has answered.</p>':'<p class="muted">No confirmed Champions yet.</p>'}
+      <div class="row mt"><button class="btn sm" data-tab="roadmap">All tasks</button>${today===EVENT_DAY?`<button class="btn sm" data-act="openMetric" data-view="day">Checked in ${inN} / ${inAll}</button>`:''}${noOwner?chip(noOwner+' due soon, no owner','c-red'):''}</div></div>
+    <div class="card"><h3>Champions to answer</h3>${ask.length?`<div class="row">${ask.map(d=>`<button class="choice" data-act="champRound" data-id="${esc(d.id)}">${esc(d.name)}</button>`).join('')}</div><p class="small muted">Round 1? Round 2? Leaving when?</p>`:tb.conf.length?'<p class="small" style="color:var(--green)">Every confirmed Champion has answered.</p>':'<p class="muted">No confirmed Champions yet.</p>'}
       <div class="row mt"><button class="btn sm" data-tab="champions">Champions</button><button class="btn sm" data-tab="tables">Tables</button></div></div>
-    <div class="card"><details class="dq"><summary><b>High risks (${risks.length})</b></summary>${risks.map(r=>`<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(r.risk)}</b><br><span class="muted">${esc(r.mit)}</span></div>`).join('')}</details>
+    </div><div class="stack">
+    <div class="card"><h3>Decide</h3>${decs.length?decs.slice(0,6).map(d=>`<details class="dq"><summary><b>${esc(d.q)}</b>${d.due?' '+chip(dLabel(d.due),d.due<today?'c-red':''):''}</summary><p class="small muted">${esc(d.rec)}</p><button class="btn sm" data-act="edit" data-c="decisions" data-id="${esc(d.id)}">Record decision</button></details>`).join(''):'<p class="muted">All decided.</p>'}</div>
+    <div class="card"><h3>High risks <small>${risks.length}</small></h3>${risks.slice(0,3).map(r=>`<div class="risk-item"><strong>${esc(r.risk)}</strong><div class="small muted">${esc(r.mit)}</div></div>`).join('')||'<p class="muted">No open high-impact risks.</p>'}
       <div class="row mt"><button class="btn sm" data-act="add" data-c="risks">Add a risk</button><button class="btn sm ghost" data-act="showRisks">All risks</button></div></div>
-  </div>
+  </div></div>
   ${UI.showRisks?vRisks():''}`;
 }
 
@@ -1241,18 +1354,49 @@ function vDay(){
   <div class="seg3 no-print">${[['now','Now'],['door','Door'],['tbl','Tables']].map(([k,l])=>`<button class="btn ${mode===k?'pri':''}" data-act="dayMode" data-m="${k}"${mode===k?' aria-current="true"':''}>${l}</button>`).join('')}</div>
   ${mode==='door'?dayDoor():mode==='tbl'?dayTables():dayNow()}`;
 }
+const CUT_ITEMS=['Stand by industry','“Tonight’s tables” slide','Co-sponsors: video only','Reel moves to the reception loop','One member question per panel'];
+function eventClock(){
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+  const f=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+  return {date:f.year+'-'+f.month+'-'+f.day,seconds:+f.hour*3600 + +f.minute*60 + +f.second};
+}
+function cutKey(){return 'notc-cuts-'+EVENT_DAY+(UI.dayT?'-preview':'-live');}
+function cutValues(){
+  try{return JSON.parse(localStorage.getItem(cutKey())||'{}')||{};}catch{return {};}
+}
+function cutBoard(){
+  const values=cutValues();
+  const total=CUT_ITEMS.reduce((n,_,i)=>n+(values[i]?.checked?num(values[i].minutes):0),0);
+  return `<div class="card cut-board"><div class="row"><h3>If late, cut in this order</h3><span class="sp"></span><b>${total} min recovered</b></div>
+  <p class="small muted">Record the minutes actually saved on this device.</p>
+  ${CUT_ITEMS.map((l,i)=>`<div class="cut-line ${values[i]?.checked?'is-cut':''}"><label><input type="checkbox" data-cut="${i}" ${values[i]?.checked?'checked':''}><span>${esc(l)}</span></label>${values[i]?.checked?`<label class="cut-min"><input type="number" min="0" step="1" data-cut-min="${i}" value="${num(values[i].minutes)}" aria-label="Minutes recovered for ${esc(l)}">min</label>`:''}</div>`).join('')}
+  <p class="small"><b>Never cut:</b> each Champion’s recognition · Round 1 at 8:04 · Round 2 at 8:34 · dinner at 9:00</p></div>`;
+}
+function tickCue(){
+  if(TAB!=='day'||(UI.day||'now')!=='now'||locked())return;
+  const clock=eventClock(), sec=UI.dayT?toMin(UI.dayT)*60:clock.seconds;
+  const marker=document.querySelector('[data-clock-minute]');
+  if(!marker)return;
+  if(!UI.dayT&&(String(Math.floor(sec/60))!==marker.dataset.clockMinute||clock.date!==marker.dataset.clockDate)){render();return;}
+  const timer=document.getElementById('cue-timer');if(!timer)return;
+  const start=Number(timer.dataset.start)*60,end=Number(timer.dataset.end)*60;
+  const left=Math.max(0,end-sec);
+  timer.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')+' left';
+  document.getElementById('cue-fill').style.width=Math.min(100,Math.max(0,(sec-start)*100/(end-start)))+'%';
+}
+
 function dayNow(){
-  const rows=rosCompute().filter(x=>x.r), live=todayStr()===EVENT_DAY;
-  const d=new Date(), nowM=live?d.getHours()*60+d.getMinutes():toMin(UI.dayT||'18:00');
+  const rows=rosCompute().filter(x=>x.r), clock=eventClock(), preview=!!UI.dayT;
+  const nowM=preview?toMin(UI.dayT):clock.date<EVENT_DAY?-1:clock.date>EVENT_DAY?1440:Math.floor(clock.seconds/60);
   const i=rows.findIndex(x=>nowM>=x.start&&nowM<x.end), cur=i>=0?rows[i]:null;
   const next=i>=0?rows.slice(i+1):rows.filter(x=>x.start>nowM);
-  const card=(lab,x,big)=>x?`<div class="card nowc${big?' big':''}"><div class="l">${lab} · ${fmtT(x.start)}–${fmtT(x.end)}</div><div class="nv">${esc(x.r.seg)}</div><div class="row">${x.r.owner?chip(x.r.owner,'c-gold'):''}${big?chip(Math.max(0,x.end-nowM)+' min left','c-blue'):''}${x.r.screen?chip('Screen: '+x.r.screen):''}</div>${big&&x.r.detail?`<p class="small" style="margin:8px 0 0">${esc(x.r.detail)}</p>`:''}</div>`:'';
-  return `${live?'':`<div class="row" style="margin:0 0 10px"><label class="small muted" for="dayT">Preview a time</label><input id="dayT" type="time" data-filter="dayT" value="${esc(UI.dayT||'18:00')}" style="width:auto"></div>`}
+  const card=(lab,x,big)=>x?`<div class="card nowc${big?' big':''}"><div class="l">${lab} · ${fmtT(x.start)}–${fmtT(x.end)}</div><div class="nv">${esc(x.r.seg)}</div><div class="row">${x.r.owner?chip(x.r.owner,'c-gold'):''}${x.r.screen?chip('Screen: '+x.r.screen):''}</div>${big?`<div class="cue-clock"><b id="cue-timer" data-start="${x.start}" data-end="${x.end}"></b><span class="micro"><i id="cue-fill"></i></span></div>`:''}${big&&x.r.detail?`<p class="small" style="margin:8px 0 0">${esc(x.r.detail)}</p>`:''}</div>`:'';
+  return `<div class="preview-control" data-clock-minute="${Math.floor(clock.seconds/60)}" data-clock-date="${clock.date}"><label for="dayT">Preview a time</label><input id="dayT" type="time" data-filter="dayT" value="${esc(UI.dayT||'')}" aria-label="Preview a time in Mumbai"><span class="small muted">Mumbai time</span></div>
+  ${preview?`<div class="preview-banner"><strong>Preview mode · Simulating ${esc(UI.dayT)}</strong><button class="btn sm" data-act="returnLive">Return to Live</button></div>`:''}
   ${cur?card('Now',cur,true):`<div class="card nowc big"><div class="l">Now</div><div class="nv">${next.length?'Before the next cue':'The evening is over'}</div></div>`}
   ${card('Next',next[0])}
   ${next.length>1?`<div class="card"><h3>Then</h3>${next.slice(1,4).map(x=>`<div class="row" style="padding:5px 0;border-top:1px solid var(--line)"><b style="font-variant-numeric:tabular-nums">${fmtT(x.start)}</b><span style="flex:1;min-width:0">${esc(x.r.seg)}</span><span class="small muted">${esc(x.r.owner||'')}</span></div>`).join('')}</div>`:''}
-  <div class="card"><h3>If late, cut in this order</h3><ol class="small" style="margin:0;padding-left:18px"><li>Stand by industry</li><li>“Tonight’s tables” slide</li><li>Co-sponsors: video only</li><li>Reel moves to the reception loop</li><li>One member question per panel</li></ol>
-    <p class="small" style="margin:8px 0 0"><b>Never cut:</b> each Champion’s recognition · Round 1 at 8:04 · Round 2 at 8:34 · dinner at 9:00</p></div>`;
+  ${cutBoard()}`;
 }
 function champLabel(id){ const d=id&&get('digs',id); return d?(d.name==='Attendee to be named'?d.org:d.name):''; }
 function dayDoor(){
@@ -1294,17 +1438,24 @@ function vShow(){
   const buf=rows.filter(x=>x.slack!==undefined&&x.before&&x.slack!==0);
   let ph=null;
   return `<h2>Run of show</h2><p class="sub">Times cascade from the fixed anchors at 5, 6, 7, 8 and 9 PM. Change a segment’s minutes and everything after it moves.</p>
-  <div class="itin">${ITIN.map(([t,b])=>`<div><b>${esc(t)}</b>${esc(b)}</div>`).join('')}</div>
+  <div class="itin">${ITIN.map(([time,name],i)=>{
+    const cues=rows.filter(x=>x.r), start=17*60+i*60, end=i===4?23*60:start+60;
+    const at=cues.findIndex(x=>x.r.fixed&&toMin(x.r.fixed)===start);
+    const stop=cues.findIndex((x,j)=>j>at&&x.r.fixed&&toMin(x.r.fixed)>=end);
+    const used=at<0?0:cues.slice(at,stop<0?undefined:stop).reduce((n,x)=>n+num(x.r.dur),0), slack=end-start-used;
+    const phase=['arrive','stage','panel','tables','dinner'][i];
+    return `<button class="anchor" style="--phase:${PH_COL[phase]}" data-act="cueJump" data-target="cue-${at<0?'':esc(cues[at].r.id)}" ${at<0?'disabled':''}><b>${esc(time)}</b><strong>${esc(name)}</strong><small>${at<0?'Anchor not set':used+'m / '+(end-start)+'m · '+Math.abs(slack)+'m '+(slack<0?'over':'buffer')}</small></button>`;
+  }).join('')}</div>
   <div class="row no-print" style="margin-bottom:8px"><button class="btn pri" data-act="add" data-c="show">Add segment</button><button class="btn" data-act="showDetail">${UI.showDetail?'Hide details':'Show all details'}</button><button class="btn" data-act="print">Print</button><span class="sp"></span>
   <span class="small muted">On stage and at tables: <b>${prog} min</b>${buf.length?' · buffers: '+buf.map(x=>`<b class="${x.slack<0?'pri-High':''}">${x.slack} min</b> before ${fmtT(toMin(x.before.fixed))}`).join(', '):''}</span></div>
   <div class="tw"><table class="ros"><thead><tr><th>Time</th><th>Cue</th><th class="num">Min</th><th class="no-print"></th></tr></thead><tbody>
   ${rows.map(x=>{
     if(x.slack!==undefined){ const s=x.slack; if(s===0) return ''; return `<tr class="slack"><td></td><td colspan="3">${s<0?`<b class="pri-High">Over by ${-s} min</b> before ${fmtT(toMin(x.before.fixed))}`:`<b>${s} min</b> buffer before ${fmtT(toMin(x.before.fixed))}`}</td></tr>`; }
     const r=x.r; const head=r.ph!==ph?`<tr class="blk"><td colspan="4">${esc(PHASES[r.ph]||r.ph)}</td></tr>`:''; ph=r.ph;
-    const more=[r.detail,r.who?'Who: '+r.who:'',r.screen?'Screen: '+r.screen:''].filter(Boolean);
-    return head+`<tr class="ph-${esc(r.ph)}"><td class="time">${fmtT(x.start)}</td>
-      <td><details${UI.showDetail?' open':''}><summary><b>${esc(r.seg)}</b> ${r.owner?chip(r.owner):''}${r.fixed?chip('fixed','c-gold'):''}</summary>${more.map(t=>`<div class="small muted">${esc(t)}</div>`).join('')}</details></td>
-      <td class="num"><input class="inl" type="number" min="0" data-chg="show" data-id="${esc(r.id)}" data-k="dur" data-num="1" value="${num(r.dur)}" style="width:60px" aria-label="Minutes"></td>
+
+    return head+`<tr class="ph-${esc(r.ph)}" id="cue-${esc(r.id)}"><td class="time">${fmtT(x.start)}</td>
+      <td><details${UI.showDetail?' open':''}><summary><b>${esc(r.seg)}</b> ${r.owner?chip(r.owner):''}${r.fixed?chip('fixed','c-gold'):''}</summary><div class="cue-detail">${r.detail?`<p>${esc(r.detail)}</p>`:''}${r.who?chip('Who: '+r.who):''} ${r.screen?chip('Screen: '+r.screen,'c-gold'):''}</div></details></td>
+      <td class="num">${quick('show',r,'dur','Edit minutes','duration')}</td>
       <td class="no-print nowrap"><button class="btn ghost sm" data-act="mv" data-d="-1" data-id="${esc(r.id)}" aria-label="Move up">↑</button><button class="btn ghost sm" data-act="mv" data-d="1" data-id="${esc(r.id)}" aria-label="Move down">↓</button><button class="btn ghost sm" data-act="edit" data-c="show" data-id="${esc(r.id)}">Edit</button></td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
@@ -1336,17 +1487,14 @@ function vRoadmap(){
       <div class="row"><h3>Overall progress</h3><span class="sp"></span><strong>${done} of ${total} done</strong></div>
       <div class="bar overall"><i style="width:${total?100*done/total:0}%"></i></div>
       <div class="row"><h3>Workstreams</h3><span class="sp"></span>
-        <button class="btn selector no-print" aria-pressed="${!selected.length}" data-act="allWorkstreams">All categories</button>
-        <button class="btn selector no-print" aria-pressed="${UI.multiWorkstream}" data-act="multiWorkstream">Select multiple</button></div>
-      <p class="filter-hint no-print">Choose a category to see its tasks. Ctrl-click, ⌘-click or use Select multiple to combine categories.</p>
+        <button class="btn selector no-print" aria-pressed="${!selected.length}" data-act="allWorkstreams">All</button></div>
       <div class="stream-grid">${wsStats.map(({w,n,d})=>`<button class="stream" data-act="selectWorkstream" data-ws="${esc(w)}" aria-pressed="${selected.includes(w)}">
         <span class="stream-line"><b>${esc(w)}</b><span class="fraction" aria-label="${d} of ${n} done">${d}/${n}</span></span>
         <span class="bar"><i style="width:${n?100*d/n:0}%"></i></span></button>`).join('')}</div></div>
   <div class="filters no-print">
     <input type="search" placeholder="Search tasks" data-filter="q" value="${esc(UI.q)}" aria-label="Search tasks">
-    <select data-filter="ws" aria-label="Workstream"><option value=""${!selected.length?' selected':''}>All categories</option>${selected.length>1?`<option disabled selected>${selected.length} categories selected</option>`:''}${categories.map(o=>`<option value="${esc(o)}"${selected.length===1&&selected[0]===o?' selected':''}>${esc(o)}</option>`).join('')}</select>
-    <select data-filter="owner" aria-label="Owner">${['All','(no owner)',...owners].map(o=>`<option${o===UI.owner?' selected':''}>${esc(o)}</option>`).join('')}</select>
-    <select data-filter="st" aria-label="Status">${['Open','All',...TASK_ST].map(o=>`<option${o===UI.st?' selected':''}>${esc(o)}</option>`).join('')}</select>
+    <label class="filter-label">Owner<select data-filter="owner" aria-label="Owner">${['All','(no owner)',...owners].map(o=>`<option${o===UI.owner?' selected':''}>${esc(o)}</option>`).join('')}</select></label>
+    <label class="filter-label">Status<select data-filter="st" aria-label="Status">${['Open','All',...TASK_ST].map(o=>`<option${o===UI.st?' selected':''}>${esc(o)}</option>`).join('')}</select></label>
   </div>
   <div class="row results-head"><h3 aria-live="polite">${T.length} matching task${T.length===1?'':'s'}</h3><span class="sp"></span><button class="btn ghost no-print" data-act="resetTaskFilters">Reset filters</button></div>
   ${keys.length?keys.map(k=>`<div class="day${k===today?' today':''}"><h3>${k?dLabel(k):'No date'}</h3>${k?`<span class="small muted">${dMinus(k)}${k===today?' · today':''}${k<today?' · past':''}</span>`:''}</div><div class="tlist">${groups[k].sort((a,b)=>(a.pri==='High'?0:1)-(b.pri==='High'?0:1)).map(t=>taskRow(t,false)).join('')}</div>`).join(''):'<div class="empty">No tasks match these filters.</div>'}</section>`;
@@ -1357,15 +1505,15 @@ function vTeam(){
   return `<header class="plan-heading"><h2>Team and delegation</h2></header><p class="sub">Assign people to each workstream. Use the roles below for duties on event day.</p>
   <div class="grid g3">${all('team').map(w=>{ const a=T.filter(t=>t.ws===w.ws), d=a.filter(t=>t.status==='Done').length, late=a.filter(t=>t.status!=='Done'&&t.due&&t.due<today).length;
     return `<div class="card team-card"><div class="row"><h3 style="margin:0;flex:1">${esc(w.ws)}</h3><button class="btn ghost sm" data-act="edit" data-c="team" data-id="${esc(w.id)}">Edit workstream</button></div>
-      <label class="f" for="lead-${esc(w.id)}">Workstream lead</label><input id="lead-${esc(w.id)}" type="text" list="people" data-chg="team" data-id="${esc(w.id)}" data-k="lead" value="${esc(w.lead)}" placeholder="Name">
+      <div class="team-lead"><span>Workstream lead</span>${quick('team',w,'lead','Assign lead','person')}</div>
       <div class="team-roster"><div class="row"><b>Team members</b><span class="sp"></span><button class="btn sm" data-act="teamPerson" data-id="${esc(w.id)}">Add member</button></div>
       <div class="team-names">${(w.assignees||[]).map(name=>`<button class="person-chip" data-act="teamPerson" data-id="${esc(w.id)}" data-name="${esc(name)}" aria-label="Edit ${esc(name)}">${esc(name)} <span aria-hidden="true">✎</span></button>`).join('')||'<span class="muted">No members assigned</span>'}</div></div>
-      <p class="small"><span class="muted">Suggested team:</span> ${esc(w.team)}</p><p class="small" style="margin:4px 0 8px">${esc(w.resp)}</p>
+      <p class="small muted"><span>Suggested team:</span> ${esc(w.team)}</p><p class="small" style="margin:4px 0 8px">${esc(w.resp)}</p>
       <div class="row small"><span>${d}/${a.length} tasks done</span>${late?chip(late+' overdue','c-red'):''}<span class="sp"></span><button class="btn sm" data-act="filterWs" data-ws="${esc(w.ws)}">Tasks</button></div>
       <div class="bar" style="margin-top:6px"><i style="width:${a.length?Math.round(d/a.length*100):0}%"></i></div></div>`; }).join('')}</div>
   <div class="row mt" style="margin-bottom:8px"><h3 style="margin:0">On-the-day roles</h3><span class="sp"></span><button class="btn sm" data-act="add" data-c="roles">Add role</button></div>
   <div class="tw"><table><thead><tr><th>Role</th><th>Person</th><th>Where / when</th><th>Notes</th><th></th></tr></thead><tbody>
-  ${all('roles').map(r=>`<tr><td><b>${esc(r.role)}</b></td><td><input class="inl" type="text" list="people" data-chg="roles" data-id="${esc(r.id)}" data-k="person" value="${esc(r.person)}" placeholder="Name" aria-label="Person"></td><td class="small">${esc(r.where)}</td><td class="small">${esc(r.notes)}</td><td><button class="btn ghost sm" data-act="edit" data-c="roles" data-id="${esc(r.id)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`;
+  ${all('roles').map(r=>`<tr><td><b>${esc(r.role)}</b></td><td>${quick('roles',r,'person','Assign lead','person')}</td><td class="small">${esc(r.where)}</td><td class="small">${esc(r.notes)}</td><td><button class="btn ghost sm" data-act="edit" data-c="roles" data-id="${esc(r.id)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function vChampions(){
@@ -1374,29 +1522,30 @@ function vChampions(){
   const cnt=s=>D.filter(d=>d.status===s).length;
   const panel=p=>D.filter(d=>d.panel===p&&d.status!=='Declined');
   const line=(p)=>{ const a=panel(p); return `<div><b>${p}</b> <span class="muted small">(${a.length})</span><div class="small">${a.map(d=>esc(d.name==='Attendee to be named'?d.org:d.name)+(d.status!=='Confirmed'?' <span class="muted">('+esc(d.status.toLowerCase())+')</span>':'')).join(', ')||'<span class="muted">nobody yet</span>'}</div></div>`; };
-  const tbc=tableMaths();
+  const tbc=tableMaths(), secured=new Set(tbc.champs.map(d=>d.id));
+  const tests={All:()=>true,secured:d=>secured.has(d.id),pending:d=>d.status==='Confirmed'&&[1,2].some(i=>tAns(d,i)==='Ask'),calendar:d=>d.status==='Confirmed'&&d.calendar==='Blocked'};
+  const filter=UI.champFilter||'All', match=d=>tests[filter]?tests[filter](d):d.status===filter;
+  const pill=(key,label)=>`<button class="choice" data-act="champFilter" data-key="${esc(key)}" aria-pressed="${key===filter}">${esc(label)}</button>`;
   return `<h2>Champions</h2><p class="sub">Every dignitary, their host, their stage role and the care checklist. A table seat counts only when they say yes to that round.</p>
-  <div class="row" style="margin-bottom:12px">${chip('Turns secured '+tbc.secured+' / '+tbc.m,tbc.secured>=tbc.m?'c-green':'c-red')}${tbc.pending?chip(tbc.pending+' round answers pending','c-amber'):''}${chip(cnt('Confirmed')+' confirmed','c-green')}${chip(D.filter(d=>d.status==='Confirmed'&&d.calendar==='Blocked').length+' calendars blocked','c-blue')}${chip(cnt('Tentative')+' tentative','c-amber')}${chip(cnt('Invited')+' invited','c-blue')}${chip(cnt('Declined')+' declined','c-red')}<span class="sp"></span><button class="btn pri sm" data-act="add" data-c="digs">Add Champion</button></div>
-  <div class="card" style="margin-bottom:14px"><div class="grid g3">${line('Panel 1')}${line('Panel 2')}${line('Felicitation only')}</div></div>
-  <div class="grid g3">${D.map(d=>{ const done=DIG_CHECKS.filter(([k])=>d[k]).length;
-    return `<div class="card dcard"><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(d.name)}</h3><div class="co">${esc([d.title,d.org].filter(Boolean).join(', '))}</div></div>${sel('digs',d.id,'status',DIG_ST,d.status)}</div>
+  <div class="row champ-filters">${pill('All','All')}${pill('secured','Turns secured '+tbc.secured+' / '+tbc.m)}${pill('pending',tbc.pending+' round answers pending')}${pill('calendar',D.filter(tests.calendar).length+' calendars blocked')}${[...new Set([...DIG_ST,...D.map(d=>d.status).filter(Boolean)])].filter(k=>cnt(k)||['Confirmed','Tentative','Invited','Declined'].includes(k)).map(k=>pill(k,cnt(k)+' '+k.toLowerCase())).join('')}<span class="sp"></span><button class="btn pri sm" data-act="add" data-c="digs">Add Champion</button></div>
+  <div class="card stage-strip"><div class="grid g3">${line('Panel 1')}${line('Panel 2')}${line('Felicitation only')}</div></div>
+  ${D.some(match)?'':'<p class="empty">No Champions match this filter.</p>'}<div class="grid g3 champions-grid">${D.filter(match).map(d=>{ const done=DIG_CHECKS.filter(([k])=>d[k]).length;
+    return `<div class="card dcard"><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(d.name)}</h3><div class="co">${esc([d.title,d.org].filter(Boolean).join(', '))}</div></div>${stChip(d.status)}</div>
       <dl class="kv"><dt>Host</dt><dd>${esc(d.host)||'<span class="pri-High">not assigned</span>'}</dd>
-        <dt>Calendar</dt><dd>${sel('digs',d.id,'calendar',['Not recorded','Blocked'],d.calendar||'Not recorded')}</dd>
-        <dt>Stage</dt><dd>${sel('digs',d.id,'panel',['Panel 1','Panel 2','Felicitation only','Not decided'],d.panel)}</dd>
-        <dt>Round 1</dt><dd>${sel('digs',d.id,'t1',['Yes','No','Ask'],tAns(d,1))}</dd>
-        <dt>Round 2</dt><dd>${sel('digs',d.id,'t2',['Yes','No','Ask'],tAns(d,2))}</dd>
+        <dt>Calendar</dt><dd>${esc(d.calendar||'Not recorded')}</dd>
+        <dt>Stage</dt><dd>${esc(d.panel||'Not decided')}</dd>
+        <dt>Round 1</dt><dd>${esc(tAns(d,1))}</dd>
+        <dt>Round 2</dt><dd>${esc(tAns(d,2))}</dd>
         ${d.stay?`<dt>Leaves at</dt><dd>${fmtT(toMin(d.stay))}</dd>`:''}${d.topics?`<dt>Topics</dt><dd>${esc(d.topics)}</dd>`:''}
         <dt>Best for</dt><dd>${(d.clusters||[]).map(c=>chip(CL_SHORT[c]||c)).join(' ')||'<span class="muted">—</span>'}</dd></dl>
-      <div class="row" style="margin-top:10px"><span class="small muted">Care checklist ${done}/${DIG_CHECKS.length}</span><span class="sp"></span><button class="btn ghost sm" data-act="edit" data-c="digs" data-id="${esc(d.id)}">Edit</button></div>
-      <div class="bar" style="margin-top:4px"><i style="width:${Math.round(done/DIG_CHECKS.length*100)}%"></i></div>
-      <div class="checks">${DIG_CHECKS.map(([k,l])=>`<label class="ck${d[k]?' on':''}"><input type="checkbox" data-chg="digs" data-id="${esc(d.id)}" data-k="${k}" ${d[k]?'checked':''}>${esc(l)}</label>`).join('')}</div></div>`; }).join('')}</div>`;
+      <div class="care-foot"><button class="care-meter" data-act="care" data-id="${esc(d.id)}"><span>Care checklist <b>${done}/${DIG_CHECKS.length} complete</b></span><span class="segments">${DIG_CHECKS.map(([k])=>`<i class="${d[k]?'filled':''}"></i>`).join('')}</span></button><button class="btn ghost sm" data-act="edit" data-c="digs" data-id="${esc(d.id)}">Edit</button></div></div>`; }).join('')}</div>`;
 }
 
 function memberSponsorships(id){return all('sponsors').filter(s=>s.memberId===id);}
 function memberSponsorControls(m){
   const records=memberSponsorships(m.id);
-  if(records.length) return records.map(s=>`<div><button class="btn sm" data-act="edit" data-c="sponsors" data-id="${esc(s.id)}">Edit sponsorship</button> <span class="small">${esc(s.tier)} · ${esc(s.status)} · ${inr(s.amount)} agreed/planned · ${inr(s.recv)} recorded</span></div>`).join('');
-  return `<button class="btn sm" data-act="memberSponsor" data-id="${esc(m.id)}">Link sponsorship</button>`;
+  if(records.length) return records.map(s=>`<details class="member-sponsor"><summary>Sponsor</summary><button class="btn ghost sm" data-act="edit" data-c="sponsors" data-id="${esc(s.id)}">Edit sponsorship</button> <span class="small">${esc(s.tier)} · ${esc(s.status)} · ${inr(s.amount)} agreed/planned · ${inr(s.recv)} recorded</span></details>`).join('');
+  return `<button class="btn ghost sm" data-act="memberSponsor" data-id="${esc(m.id)}">Sponsor</button>`;
 }
 function chooseSponsorship(id){
   const m=get('members',id), dlg=$('#dlg');
@@ -1417,7 +1566,10 @@ function vMembers(){
   const DET={'Form not in':m=>!m.formAt,'No photo':m=>!m.photo,'No logo':m=>!m.logo,'No question':m=>!m.q,'No clients':m=>!m.clients};
   if(DET[UI.mdet]) M=M.filter(DET[UI.mdet]);
   const att=attending();
-  const tk=(v,l)=>v?(/^https?:\/\//.test(v)?`<a class="chip c-green" href="${esc(v)}" target="_blank" rel="noopener">${l} ✓</a>`:chip(l+' ✓','c-green')):chip(l);
+  const tk=(v,l)=>{
+    const label=l+(v?' received':' missing'), inner=esc(l[0]), attrs=`class="indicator ${v?'received':''}" title="${label}" aria-label="${label}"`;
+    return v&&/^https?:\/\//i.test(v)?`<a ${attrs} href="${esc(v)}" target="_blank" rel="noopener">${inner}</a>`:`<span ${attrs}>${inner}</span>`;
+  };
   const cnt=s=>Mall.filter(m=>(m.reg||'Not yet')===s).length;
   const reg=cnt('Registered'), paid=cnt('Paid');
   const champName=id=>{ const d=id&&get('digs',id); return d?(d.name==='Attendee to be named'?d.org:d.name):''; };
@@ -1431,22 +1583,22 @@ function vMembers(){
     <div class="card kpi"><div class="l">Photos · logos</div><div class="v">${att.filter(m=>m.photo).length} · ${att.filter(m=>m.logo).length}</div><div class="n">of ${att.length} attending</div></div>
   </div>
   ${S.meta.formUrl?`<div class="callout"><p><b>Member details form</b> · members fill it in themselves. <button class="btn sm" data-act="copyForm">Copy the form link</button></p></div>`:''}
-  <div class="filters no-print">
+  <div class="filters member-tools no-print">
     <input type="search" placeholder="Search name, company, category" data-filter="mq" value="${esc(UI.mq)}" aria-label="Search members">
-    <select data-filter="mreg" aria-label="Registration">${['All',...REG_ST].map(o=>`<option${o===UI.mreg?' selected':''}>${esc(o)}</option>`).join('')}</select>
-    <select data-filter="mdet" aria-label="Details">${['All details','Form not in','No photo','No logo','No question','No clients'].map(o=>`<option${o===UI.mdet?' selected':''}>${esc(o)}</option>`).join('')}</select>
-    <select data-filter="mcl" aria-label="Cluster">${['All',...CLUSTERS,''].map(o=>`<option value="${esc(o)}"${o===UI.mcl?' selected':''}>${esc(o||'(no cluster)')}</option>`).join('')}</select>
-    <span class="sp"></span><button class="btn pri sm" data-act="payments">Record payments</button><button class="btn sm" data-act="add" data-c="members">Add member</button><button class="btn sm" data-act="importMembers">Import</button><button class="btn sm" data-act="exportMembers">Download CSV</button>
+    <label class="filter-label">Status<select data-filter="mreg" aria-label="Registration">${['All',...REG_ST].map(o=>`<option${o===UI.mreg?' selected':''}>${esc(o)}</option>`).join('')}</select></label>
+    <label class="filter-label">Details<select data-filter="mdet" aria-label="Details">${['All details','Form not in','No photo','No logo','No question','No clients'].map(o=>`<option${o===UI.mdet?' selected':''}>${esc(o)}</option>`).join('')}</select></label>
+    <label class="filter-label">Cluster<select data-filter="mcl" aria-label="Cluster">${['All',...CLUSTERS,''].map(o=>`<option value="${esc(o)}"${o===UI.mcl?' selected':''}>${esc(o||'(no cluster)')}</option>`).join('')}</select></label>
+    <div class="tool-actions"><button class="btn pri sm" data-act="payments">Record payments</button><button class="btn sm" data-act="add" data-c="members">Add member</button><details class="file-menu"><summary class="btn sm">Import / Export</summary><div><button class="btn ghost sm" data-act="importMembers">Import</button><button class="btn sm" data-act="exportMembers">Download CSV</button></div></details></div>
   </div>
   <p class="small muted">${M.length} shown</p>
-  <div class="tw"><table><thead><tr><th>Member</th><th class="hide-sm">Cluster</th><th>Registration</th><th class="num">Paid ₹</th><th>Details</th>${Array.from({length:tb.R},(_,i)=>`<th class="hide-sm">Table R${i+1}</th>`).join('')}<th></th></tr></thead><tbody>
+  <div class="tw"><table class="member-list"><thead><tr><th>Member</th><th class="hide-sm">Cluster</th><th>Registration</th><th class="num">Paid ₹</th><th>Details</th>${Array.from({length:tb.R},(_,i)=>`<th class="hide-sm">Table R${i+1}</th>`).join('')}<th></th></tr></thead><tbody>
   ${M.map(m=>`<tr><td><b>${esc(m.name)}</b><div class="small muted">${esc([m.company,m.category].filter(Boolean).join(' · '))}</div>${m.notes?`<div class="small" style="color:var(--amber)">${esc(m.notes)}</div>`:''}</td>
     <td class="hide-sm">${m.cluster?chip(CL_SHORT[m.cluster]||m.cluster):'<span class="muted small">—</span>'}</td>
-    <td>${sel('members',m.id,'reg',REG_ST,m.reg||'Not yet')}</td>
-    <td class="num"><input class="inl" type="number" min="0" data-chg="members" data-id="${esc(m.id)}" data-k="paid" data-num="1" value="${num(m.paid)||''}" placeholder="0" aria-label="Amount paid"></td>
-    <td><div class="row" style="gap:4px">${tk(m.photo,'Photo')}${tk(m.logo,'Logo')}${tk(m.clients,'Clients')}${tk(m.q,'Question')}</div></td>
+    <td><button class="choice reg-status" data-act="quick" data-c="members" data-id="${esc(m.id)}" data-k="reg" data-kind="reg" aria-label="Registration for ${esc(m.name)}">${esc(m.reg||'Not yet')}</button></td>
+    <td class="num">${quick('members',m,'paid','Amount paid')}</td>
+    <td><div class="indicators">${tk(m.photo,'Photo')}${tk(m.logo,'Logo')}${tk(m.clients,'Clients')}${tk(m.q,'Question')}</div></td>
     ${Array.from({length:tb.R},(_,i)=>`<td class="small hide-sm">${esc(champName(m['r'+(i+1)]))||'<span class="muted">—</span>'}</td>`).join('')}
-    <td><button class="btn ghost sm" data-act="edit" data-c="members" data-id="${esc(m.id)}">Edit member</button>${memberSponsorControls(m)}</td></tr>`).join('')}</tbody></table></div>`;
+    <td><button class="btn ghost sm" data-act="edit" data-c="members" data-id="${esc(m.id)}">Edit</button>${memberSponsorControls(m)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function tbSummary(tb, withButtons=true){
@@ -1497,8 +1649,8 @@ function vSponsors(){
   <div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn pri sm" data-act="add" data-c="sponsors">Add sponsor</button></div>
   <div class="grid g3">${SPs.map(s=>{ const ch=s.champ&&get('digs',s.champ);
     return `<div class="card"><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(s.name)}</h3><div class="small muted">${esc(s.tier)}${s.contact?' · '+esc(s.contact):''}</div></div>${sel('sponsors',s.id,'status',SP_ST,s.status)}</div>
-      <dl class="kv"><dt>Chapter member</dt><dd>${s.memberId&&get('members',s.memberId)?.name?esc(get('members',s.memberId).name):'Unassigned'}</dd><dt>Amount</dt><dd><input class="inl" type="number" min="0" data-chg="sponsors" data-id="${esc(s.id)}" data-k="amount" data-num="1" value="${num(s.amount)||''}" placeholder="0" aria-label="Amount"></dd>
-      <dt>Received</dt><dd><input class="inl" type="number" min="0" data-chg="sponsors" data-id="${esc(s.id)}" data-k="recv" data-num="1" value="${num(s.recv)||''}" placeholder="0" aria-label="Received so far"></dd>
+      <dl class="kv"><dt>Chapter member</dt><dd>${s.memberId&&get('members',s.memberId)?.name?esc(get('members',s.memberId).name):'Unassigned'}</dd><dt>Amount</dt><dd>${quick('sponsors',s,'amount','Amount')}</dd>
+      <dt>Received</dt><dd>${quick('sponsors',s,'recv','Received so far')}</dd>
       <dt>Attends free</dt><dd>${s.rep?esc(s.rep):'<span class="muted">not named</span>'}</dd>
       <dt>First pick</dt><dd>${ch?esc(ch.name==='Attendee to be named'?ch.org:ch.name):'<span class="muted">not chosen</span>'}</dd>
       ${s.owner?`<dt>Managed by</dt><dd>${esc(s.owner)}</dd>`:''}${s.slot?`<dt>Stage slot</dt><dd>${esc(s.slot)}</dd>`:''}${s.hot?`<dt>Hot Seat</dt><dd>${dLabel(s.hot)}</dd>`:''}</dl>
@@ -1508,7 +1660,7 @@ function vSponsors(){
 }
 
 function gapOptions(F){
-  const gap=-F.net; if(gap<=0) return '';
+  const gap=Math.max(-F.net,F.E.best-F.incPlan); if(gap<=0 && !F.unpriced.length) return '';
   const c=F.c, tb=tableMaths(), o=[];
   const decor=F.exp.find(b=>/d[ée]cor/i.test(b.item)); if(decor&&best(decor)) o.push(`<b>Cap décor.</b> ${inr(best(decor))} now; half saves ${inr(Math.round(best(decor)/2))}.`);
   o.push(`<b>Add a hospitality sponsor</b> for the 5 PM reception and the Champions’ Lounge.`);
@@ -1516,9 +1668,14 @@ function gapOptions(F){
   if(num(c.svc)) o.push(`<b>Ask Sofitel to waive the service charge:</b> about ${inr(c.svc)} with GST.`);
   const extra=Math.max(0,tb.secured-num(c.target));
   o.push(extra?`<b>${extra} more seats</b> can be sold before Champion turns run out: ${inr(extra*F.price)}.`:`<b>More seats cannot close it:</b> Champion turns are the limit (${tb.secured} secured).`);
-  return `<div class="callout red"><p><b>${inr(gap)} short on plan.</b></p><ul style="margin:6px 0 0;padding-left:20px">${o.map(x=>`<li>${x}</li>`).join('')}</ul>${F.unpriced.length?`<p style="margin-top:6px">Not priced yet: ${esc(F.unpriced.map(b=>b.item.split(':')[0]).join(' · '))}.</p>`:''}</div>`;
+  return `<div class="levers"><ul style="margin:6px 0 0;padding-left:20px">${gap>0?o.map(x=>`<li>${x}</li>`).join(''):''}</ul>${F.unpriced.length?`<p style="margin-top:6px">Not priced yet: ${esc(F.unpriced.map(b=>b.item.split(':')[0]).join(' · '))}.</p>`:''}</div>`;
 }
 
+function fundingBridge(F){
+  const stages=[['Cash received',F.received],['Committed',F.committed],['Planned income',F.incPlan],['Spending forecast',F.E.best]];
+  const max=Math.max(1,...stages.map(s=>s[1]));
+  return `<section class="card funding"><h3>Funding vs. spend</h3><div class="bridge-track" aria-hidden="true">${stages.map(([,v],i)=>`<i class="bridge-mark mark-${i}" style="left:${Math.max(0,v)*100/max}%"></i>`).join('')}</div><div class="bridge-labels">${stages.map(([l,v],i)=>`<div><span><i class="mark-${i}"></i>${l}</span><b>${inr(v)}</b></div>`).join('')}</div></section>`;
+}
 function vBudget(){
   const F=finance(), c=F.c;
   const inp=(k,l)=>`<div><label class="f">${l}</label><input type="number" min="0" data-chg="cfg" data-id="cfg-main" data-k="${k}" data-num="1" value="${esc(c[k])}"></div>`;
@@ -1526,16 +1683,16 @@ function vBudget(){
   const SPs=all('sponsors').filter(s=>s.status!=='Declined');
   return `<h2>Budget</h2><p class="sub">The committee’s budget, with Sofitel’s proforma as the venue quote. The best number for each line is the actual if entered, otherwise the quote, otherwise the budget figure.</p>
   ${!F.loaded?packBanner():''}
-  <div class="kpis">
-    <div class="card kpi"><div class="l">Income on plan</div><div class="v">${inr(F.incPlan)}</div><div class="n">tickets ${inr(F.tick.est)} · sponsors ${inr(F.sp.plan)} · other ${inr(F.oth.est)}</div></div>
-    <div class="card kpi"><div class="l">Committee spending plan</div><div class="v">${inr(F.E.est)}</div></div>
-    <div class="card kpi"><div class="l">Spending forecast</div><div class="v">${inr(F.E.best)}</div><div class="n">paid so far ${inr(F.E.paid)}</div></div>
-    <div class="card kpi"><div class="l">Result on plan</div>${F.loaded?`<div class="v ${F.net<0?'neg':'pos'}">${inr(F.net)}</div><div class="n">${F.net<0?'shortfall':'surplus'}</div>`:'<div class="v">—</div><div class="n">load the private data pack</div>'}</div>
-    <div class="card kpi"><div class="l">Income committed now</div><div class="v">${inr(F.committed)}</div><div class="n">registered members, signed sponsors, other income</div></div>
-    <div class="card kpi"><div class="l">Received</div><div class="v">${inr(F.received)}</div><div class="n">members ${inr(F.tick.recv)} · sponsors ${inr(F.sp.recv)}</div></div>
-  </div>
-  ${F.loaded?`<div class="card" style="margin-bottom:14px"><b>Funding with agreed sponsorships</b><div>At the ticket target and planned other income, ${inr(Math.max(0,F.E.est-F.tick.est-F.oth.est-F.sp.agreed))} remains to fund. Open sponsorships account for ${inr(F.sp.plan-F.sp.agreed)} of planned collections.</div><div>Forecast result including allowances and quotes: ${inr(F.incPlan-F.E.best)}.</div></div>`:''}
-  ${F.loaded?gapOptions(F):''}
+  <div class="kpis money-kpis">${[
+    ['Planned income',F.incPlan,'Tickets '+inr(F.tick.est)+' · sponsors '+inr(F.sp.plan)+' · other '+inr(F.oth.est)],
+    ['Spending forecast',F.E.best,'Spending plan '+inr(F.E.est)+' · paid '+inr(F.E.paid)],
+    ['Net variance',F.incPlan-F.E.best,'Planned income less spending forecast'],
+    ['Cash received',F.received,'Members '+inr(F.tick.recv)+' · sponsors '+inr(F.sp.recv)+' · other '+inr(F.oth.recv)]
+  ].map(([l,v,n])=>`<div class="card kpi"><div class="l">${l}</div><div class="v ${l==='Net variance'?(v<0?'neg':'pos'):''}">${l==='Net variance'&&!F.loaded?'—':inr(v)}</div><div class="n">${n}</div></div>`).join('')}</div>
+  ${fundingBridge(F)}
+  ${F.loaded?`<details class="card funding-gap"><summary><b>Funding gap &amp; levers</b><span>Forecast variance <strong>${inr(F.incPlan-F.E.best)}</strong></span></summary>
+    <p>Plan variance <b>${inr(F.net)}</b> against budgeted spending of ${inr(F.E.est)}. Forecast variance <b>${inr(F.incPlan-F.E.best)}</b> includes the latest quotes, actuals and allowances.</p>
+    <p>At the ticket target and planned other income, agreed sponsorships leave <b>${inr(Math.max(0,F.E.est-F.tick.est-F.oth.est-F.sp.agreed))}</b> of planned spending to fund. Open sponsorships account for ${inr(F.sp.plan-F.sp.agreed)} of planned income.</p>${gapOptions(F)}</details>`:''}
   <h3>Income</h3>
   <div class="tw" style="margin-bottom:16px"><table><thead><tr><th>Line</th><th class="num">Plan</th><th class="num">Committed now</th><th class="num">Received</th><th></th></tr></thead><tbody>
     <tr><td><b>Member tickets</b><div class="small muted">${num(c.target)} × ${inr(F.price)} · from the Members tab</div></td><td class="num">${inr(F.tick.est)}</td><td class="num">${inr(F.tick.committed)}</td><td class="num">${inr(F.tick.recv)}</td><td></td></tr>
@@ -1546,10 +1703,10 @@ function vBudget(){
   <div class="tw"><table><thead><tr><th>Item</th><th class="num">Budget</th><th class="num">Quote</th><th class="num">Actual</th><th class="num">Paid</th><th class="num">Best</th><th class="hide-sm">Basis</th><th></th></tr></thead><tbody>
   ${F.exp.map(b=>`<tr><td><b>${esc(b.item)}</b><div class="small muted">${esc(b.cat)}${b.vendor?' · '+esc(b.vendor):''}${num(b.allowance)?' · forecast allowance '+inr(b.allowance):''}${b.formula?' · '+chip('calculated','c-gold'):''}${b.zero==='Yes'?' · '+chip('₹0 confirmed','c-green'):!best(b)?' · '+chip('not priced','c-amber'):''}</div></td>
     <td class="num">${inr(b.est)}</td>
-    <td class="num"><input class="inl" type="number" min="0" data-chg="budget" data-id="${esc(b.id)}" data-k="quote" data-num="1" value="${num(b.quote)||''}" placeholder="—" aria-label="Quote"></td>
-    <td class="num"><input class="inl" type="number" min="0" data-chg="budget" data-id="${esc(b.id)}" data-k="act" data-num="1" value="${num(b.act)||''}" placeholder="—" aria-label="Actual"></td>
-    <td class="num"><input class="inl" type="number" min="0" data-chg="budget" data-id="${esc(b.id)}" data-k="paidAmt" data-num="1" value="${num(b.paidAmt)||''}" placeholder="—" aria-label="Paid"></td>
-    <td class="num"><b>${inr(best(b))}</b></td><td class="small muted hide-sm" style="min-width:220px">${esc(b.basis)}</td>
+    <td class="num">${quick('budget',b,'quote','Quote')}</td>
+    <td class="num">${quick('budget',b,'act','Actual')}</td>
+    <td class="num">${quick('budget',b,'paidAmt','Paid')}</td>
+    <td class="num"><b>${inr(best(b))}</b></td><td class="small muted hide-sm"><button class="basis" aria-expanded="false" data-act="expandBasis" aria-label="Expand or collapse basis">${esc(b.basis)||'—'}</button></td>
     <td><button class="btn ghost sm" data-act="edit" data-c="budget" data-id="${esc(b.id)}">Edit</button></td></tr>`).join('')}
   </tbody><tfoot><tr><td>Total</td><td class="num">${inr(F.E.est)}</td><td></td><td class="num">${inr(F.E.act)}</td><td class="num">${inr(F.E.paid)}</td><td class="num">${inr(F.E.best)}</td><td class="hide-sm"></td><td></td></tr></tfoot></table></div>
   <div class="card mt"><h3>Assumptions</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">
@@ -1705,7 +1862,7 @@ function openForm(c,id,defaults){
   if(c==='digs') rec=Object.assign({},rec,{t1:tAns(rec,1),t2:tAns(rec,2)});
   const dlg=$('#dlg');
   dlg.innerHTML=`<form id="frm"><div class="dlg-h"><h3>${id?'Edit':'Add'} ${esc(sch.n)}</h3><button type="button" class="btn ghost sm" data-x>Close</button></div>
-    <div class="dlg-b">${sch.f.map(f=>fieldHTML(f,rec[f.k])).join('')}</div>
+    <div class="dlg-b">${c==='digs'?`<fieldset id="care-fields"><legend>Care checklist</legend>${DIG_CHECKS.map(([k,label])=>`<label><input type="checkbox" name="${k}" ${rec[k]?'checked':''}> ${esc(label)}</label>`).join('')}</fieldset>`:''}${sch.f.map(f=>fieldHTML(f,rec[f.k])).join('')}</div>
     <div class="dlg-f">${id?'<button type="button" class="btn danger sm" data-del>Delete</button>':''}<span class="sp small muted">${rec.by?'Last edited by '+esc(rec.by):''}</span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn pri">Save</button></div></form>`;
   dlg.showModal();
   const first=dlg.querySelector('input,select,textarea'); if(first&&!id) first.focus();
@@ -1715,6 +1872,7 @@ document.addEventListener('submit',e=>{
   if(e.target.id!=='frm') return; e.preventDefault();
   const {c,id}=FORM, sch=SCHEMA[c], fd=new FormData(e.target), rec={id:id||uid(PREFIX[c])};
   sch.f.forEach(f=>{ if(f.t==='multi') rec[f.k]=fd.getAll(f.k); else if(f.t==='number') rec[f.k]=num(fd.get(f.k)); else rec[f.k]=(fd.get(f.k)??'').toString(); });
+  if(c==='digs') DIG_CHECKS.forEach(([k])=>{const box=e.target.elements[k];if(box.checked!==box.defaultChecked) rec[k]=box.checked;});
   if(c==='sponsors'){
     if(rec.status!=='Open slot' && rec.status!=='Declined' && !all('members').some(m=>m.id===rec.memberId)){
       toast('Select a chapter member, or save as an open slot. Add the person in Members first if needed.');return;
@@ -1923,15 +2081,28 @@ function planMD(){
 
 /* ================= actions ================= */
 const ACT = {
+  quick:startQuick,
+  returnLive:()=>{UI.dayT='';render(true);},
+  expandBasis:el=>el.setAttribute('aria-expanded',String(el.getAttribute('aria-expanded')!=='true')),
+  champFilter:el=>{UI.champFilter=UI.champFilter===el.dataset.key?'All':el.dataset.key;render(true);},
+  care:el=>{openForm('digs',el.dataset.id);document.querySelector('#care-fields input')?.focus();},
+  openMetric:el=>{const tab=el.dataset.view;
+    if(tab==='members')Object.assign(UI,{mreg:'Paid',mq:'',mcl:'All',mdet:'All details'});
+    if(tab==='roadmap')Object.assign(UI,{st:'All',owner:'All',q:'',workstreams:[]});
+    if(tab==='day')UI.day='door';
+    go(tab);
+  },
+  champRound:el=>{openForm('digs',el.dataset.id);document.getElementById('f-t1').focus();},
+  cueJump:el=>document.getElementById(el.dataset.target)?.scrollIntoView({block:'start'}),
+
   add:el=>openForm(el.dataset.c,null,el.dataset.c==='tasks'?{status:'To do',pri:'Medium',ws:UI.workstreams.length===1?UI.workstreams[0]:'Core team',due:todayStr()}:el.dataset.c==='members'?{reg:'Not yet'}:el.dataset.c==='digs'?{status:'Tentative',panel:'Not decided',t1:'Ask',t2:'Ask'}:el.dataset.c==='show'?{ph:'stage',dur:10}:el.dataset.c==='risks'?{impact:'Medium',likely:'Medium',status:'Open'}:el.dataset.c==='sponsors'?{tier:'Co-sponsor',status:'Prospect'}:el.dataset.c==='venue'?{grp:'House rules'}:{}),
   addBudget:()=>openForm('budget',null,{type:'Expense'}),
   edit:el=>openForm(el.dataset.c,el.dataset.id),
   toggleTask:el=>{ const t=get('tasks',el.dataset.id); put('tasks',{id:t.id,status:t.status==='Done'?'To do':'Done'}); render(true); },
   mv:el=>{ const rows=all('show').sort((a,b)=>num(a.ord)-num(b.ord)); const i=rows.findIndex(r=>r.id===el.dataset.id), j=i+num(el.dataset.d); if(j<0||j>=rows.length) return; const a=rows[i], b=rows[j], o=a.ord; batch(()=>{ put('show',{id:a.id,ord:b.ord}); put('show',{id:b.id,ord:o}); }); render(true); },
   filterWs:el=>{ selectWorkstream(el.dataset.ws,false); UI.multiWorkstream=false; UI.st='Open'; go('roadmap'); },
-  selectWorkstream:(el,e)=>{ selectWorkstream(el.dataset.ws,UI.multiWorkstream||e.ctrlKey||e.metaKey); render(true); },
+  selectWorkstream:el=>{ selectWorkstream(el.dataset.ws,true); render(true); },
   allWorkstreams:()=>{ selectWorkstream('',false); UI.multiWorkstream=false; render(true); },
-  multiWorkstream:()=>{ UI.multiWorkstream=!UI.multiWorkstream; render(true); },
   resetTaskFilters:()=>{ Object.assign(UI,{workstreams:[],multiWorkstream:false,owner:'All',st:'All',q:''}); render(true); },
   memberSponsor:el=>chooseSponsorship(el.dataset.id),
   teamPerson:el=>openTeamPerson(el.dataset.id,el.dataset.name||''),
@@ -2021,6 +2192,7 @@ function render(force){
   const V={today:vToday,day:vDay,show:vShow,roadmap:vRoadmap,team:vTeam,champions:vChampions,members:vMembers,tables:vTables,sponsors:vSponsors,venue:vVenue,budget:vBudget,playbook:vPlaybook,setup:vSetup};
   $('#main').innerHTML=V[TAB]();
   people();
+  tickCue();
   if(focusButton){
     const replacement=Array.from(document.querySelectorAll('.task-board button[data-act]')).find(b=>b.dataset.act===focusButton.dataset.act && b.dataset.ws===focusButton.dataset.ws && b.dataset.id===focusButton.dataset.id);
     replacement?.focus({preventScroll:true});
@@ -2042,6 +2214,12 @@ document.addEventListener('change',e=>{
     if(j.type==='notc-private-pack'){ if(needsUpgrade()){ toast('Update the plan first (Today), then load the pack'); return; } if(confirm('Load the private data pack? It fills in the budget, sponsor amounts and venue contract details'+(Sync.on()?' for the whole team':' in this browser')+'. Nothing is removed.')) loadPack(j); return; }
     if(!confirm('Replace the hub’s data with this backup?')) return; COLLS.forEach(c=>S.data[c]=(j.data[c]||[]).map(r=>Object.assign(r,Sync.on()?{_d:1,_v:(r._v||0)+1}:{}))); save(); Sync.soon(); render(true); toast('Backup restored'); }catch(_){ toast('That file is not a hub backup'); } }); return; }
   if(el.id==='s-user'){ S.local.user=el.value.trim(); save(); return; }
+  if(el.hasAttribute('data-cut')||el.hasAttribute('data-cut-min')){
+    const i=el.dataset.cut??el.dataset.cutMin, values=cutValues(), entry=values[i]||{};
+    if(el.type==='checkbox')entry.checked=el.checked;else entry.minutes=Math.max(0,Math.round(num(el.value)));
+    values[i]=entry;try{localStorage.setItem(cutKey(),JSON.stringify(values));}catch{toast('This device could not save the cut list');}
+    render(true);return;
+  }
   if(el.dataset.me!==undefined){ S.local.me=el.value; save(); render(true); return; }
   if(el.dataset.ui){ UI[el.dataset.ui]=el.value; render(true); return; }
   if(el.dataset.chg){
@@ -2060,6 +2238,7 @@ window.addEventListener('hashchange',()=>{ if(readJoin()){ Sync.start(); render(
 /* ================= start ================= */
 load();
 readJoin();
+setInterval(tickCue,1000);
 countdown(); setInterval(()=>{ countdown(); if(TAB==='day'&&(UI.day||'now')==='now'&&!isTyping()) render(); },30000);
 render(true);
 Sync.start();

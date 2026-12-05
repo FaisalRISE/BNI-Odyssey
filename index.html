@@ -305,6 +305,7 @@ dialog:has(#frm){inset:0 0 0 auto;margin:0;width:min(560px,100%);max-width:100vw
 @media(max-width:760px){.command-grid{grid-template-columns:1fr}.itin{grid-template-columns:repeat(2,minmax(0,1fr))}.top-in,.tabs-in,.subtabs,main{padding-inline:14px}.tab{flex:1}.tabs-in{padding-inline:3px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.stream-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stage-strip .grid{grid-template-columns:1fr}.stage-strip .grid>div+div{border:0;border-top:1px solid var(--line);padding:8px 0 0}.bridge-labels{grid-template-columns:1fr 1fr}.member-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.member-tools>.tool-actions{justify-content:flex-start;flex-wrap:wrap}.tool-actions details>div{right:0}.champions-grid{grid-template-columns:1fr}.top-in{padding-block:16px}.anchor:last-child{grid-column:1/-1}.kpi{padding:12px}.kpi .v{overflow-wrap:anywhere}}
 @media(max-width:450px){.tab{font-size:12px}.task,.task-board .task{gap:4px;padding:8px 5px}.task .btn{padding-inline:4px}.tlist{border-radius:8px}.stream-line{flex-wrap:wrap}.top-right{gap:8px}.top .count div{min-width:40px}.chip{white-space:normal}.stage-strip .grid{gap:6px}.card{padding:12px}.dcard .row{gap:6px}.member-tools .btn{padding-inline:7px}}
 @media print{body{background:white}main{max-width:none;padding:0}.quick,.anchor,.basis{border:0}.basis[aria-expanded=false],.dcard .co{display:block;overflow:visible}.ros details .cue-detail{display:block}.command-grid,.stack{display:block}.kpi-link{color:var(--ink)}}
+.crew-external[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -1251,8 +1252,8 @@ function guessCluster(cat){ const c=String(cat||'').toLowerCase(); if(!c) return
 
 /* ================= views ================= */
 const UI = {workstreams:[],multiWorkstream:false,owner:'All',st:'Open',q:'',mq:'',mreg:'All',mcl:'All',mdet:'All details',lastFocus:null};
-const TABS = [['today','Today'],['show','Run of show'],['roadmap','Tasks'],['team','Team'],['champions','Champions'],['members','Members'],['tables','Tables'],['sponsors','Sponsors'],['budget','Budget'],['venue','Venue'],['day','Event day'],['playbook','Playbook'],['setup','Setup']];
-const GROUPS = [['Today',['today']],['Plan',['show','roadmap','team']],['People',['champions','members','tables','sponsors']],['Money',['budget','venue']],['Event day',['day']],['More',['playbook','setup']]];
+const TABS = [['today','Today'],['show','Run of show'],['roadmap','Tasks'],['team','Team'],['crew','Team & volunteers'],['champions','Champions'],['members','Members'],['tables','Tables'],['sponsors','Sponsors'],['budget','Budget'],['venue','Venue'],['day','Event day'],['playbook','Playbook'],['setup','Setup']];
+const GROUPS = [['Today',['today']],['Plan',['show','roadmap','team']],['People',['champions','members','tables','sponsors','crew']],['Money',['budget','venue']],['Event day',['day']],['More',['playbook','setup']]];
 const tabOf = h => h==='overview'?'today':h;
 let TAB = tabOf((location.hash||'#today').slice(1)); if(!TABS.some(t=>t[0]===TAB)) TAB='today';
 let PENDING=false;
@@ -1476,7 +1477,7 @@ function vRoadmap(){
   if(UI.q){ const q=UI.q.toLowerCase(); T=T.filter(t=>(t.title+' '+t.notes+' '+t.owner).toLowerCase().includes(q)); }
   const groups={}; T.forEach(t=>{ (groups[t.due||'']=groups[t.due||'']||[]).push(t); });
   const keys=Object.keys(groups).sort((a,b)=>(a||'9999').localeCompare(b||'9999'));
-  const categories=[...new Set([...WS,...all('tasks').map(t=>t.ws).filter(Boolean)])];
+  const categories=teamCategories();
   const wsStats=categories.map(w=>{
     const tasks=all('tasks').filter(t=>t.ws===w);
     return {w,n:tasks.length,d:tasks.filter(t=>t.status==='Done').length};
@@ -1500,20 +1501,99 @@ function vRoadmap(){
   ${keys.length?keys.map(k=>`<div class="day${k===today?' today':''}"><h3>${k?dLabel(k):'No date'}</h3>${k?`<span class="small muted">${dMinus(k)}${k===today?' · today':''}${k<today?' · past':''}</span>`:''}</div><div class="tlist">${groups[k].sort((a,b)=>(a.pri==='High'?0:1)-(b.pri==='High'?0:1)).map(t=>taskRow(t,false)).join('')}</div>`).join(''):'<div class="empty">No tasks match these filters.</div>'}</section>`;
 }
 
+const personKey=name=>String(name||'').trim().replace(/\s+/g,' ').toLowerCase();
+function rosterMatch(name,id){
+  if(id!==undefined)return id?all('members').find(m=>m.id===id):null;
+  const matches=all('members').filter(m=>personKey(m.name)===personKey(name));
+  return matches.length===1?matches[0]:null;
+}
+function crewAssignmentButton(c,r,k,label){
+  const name=r[k], initials=String(name||'').trim().split(/\s+/).map(s=>s[0]);
+  return `<button class="quick person" data-act="edit" data-c="${c}" data-id="${esc(r.id)}">${name?`<span class="avatar">${esc((initials[0]+(initials.length>1?initials.at(-1):'')).toUpperCase())}</span> ${esc(name)}`:'+ '+label}</button>`;
+}
+function crewPicker(label,name,id){
+  const members=all('members').sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const matched=name&&rosterMatch(name,id), outside=!!name&&!matched;
+  return `<label class="f" for="crew-roster">${esc(label)}</label><select id="crew-roster" name="crewRoster">
+    <option value="">Choose a chapter member</option>${members.map(m=>`<option value="m:${esc(m.id)}"${matched?.id===m.id?' selected':''}>${esc(m.name)}${m.company?' · '+esc(m.company):''}</option>`).join('')}
+    <option value="external"${outside?' selected':''}>Someone outside the roster…</option></select>
+    <label class="f crew-external" for="crew-external"${outside?'':' hidden'}>Person’s name</label><input class="crew-external" id="crew-external" name="crewExternal" type="text" value="${outside?esc(name):''}"${outside?'':' hidden'}>`;
+}
+function readCrew(form){
+  const select=form.elements.crewRoster;
+  if(select.value==='external'){
+    const input=form.elements.crewExternal,name=input.value.trim();
+    if(!name){input.required=true;input.reportValidity();return null;}
+    return {name,id:''};
+  }
+  if(!select.value)return {name:'',id:''};
+  const m=get('members',select.value.slice(2));
+  if(!m||m.del){toast('This member is no longer on the roster. Choose another person.');return null;}
+  return {name:m.name,id:m.id};
+}
+function teamCategories(){
+  const teams=all('team');
+  return [...new Set([...(teams.length?teams.map(w=>w.ws):WS),...all('tasks').map(t=>t.ws)].filter(Boolean))];
+}
+function isCore(w){return w.id==='ws2-01'||personKey(w.ws)==='core team';}
+function refreshCrewMemberName(id,rec){
+  const previous=get('members',id).name;
+  const matches=(name,link)=>link===id||(link===undefined&&name&&personKey(name)===personKey(previous)&&rosterMatch(name)?.id===id);
+  batch(()=>{
+    all('roles').filter(r=>matches(r.person,r.personMemberId)).forEach(r=>put('roles',{id:r.id,person:rec.name,personMemberId:id}));
+    all('team').forEach(w=>{
+      const patch={};
+      if(matches(w.lead,w.leadMemberId))Object.assign(patch,{lead:rec.name,leadMemberId:id});
+      const links=w.rosterLinks||[],names=w.assignees||[];
+      const old=names.find(n=>matches(n,links.find(l=>l.name===n)?.memberId));
+      if(old){patch.assignees=names.map(n=>n===old?rec.name:n);patch.rosterLinks=[...links.filter(l=>l.name!==old),{name:rec.name,memberId:id}];}
+      if(Object.keys(patch).length)put('team',{id:w.id,...patch});
+    });
+    put('members',rec);
+  });
+}
+function crewDirectory(){
+  const directory=new Map();
+  function add(name,memberId,assignment){
+    if(!name?.trim())return;
+    const m=rosterMatch(name,memberId);
+    const key=m?'member:'+m.id:'name:'+personKey(name);
+    if(!directory.has(key))directory.set(key,{name:m?.name||name,member:m,assignments:[]});
+    directory.get(key).assignments.push(assignment);
+  }
+  all('team').forEach(w=>{
+    const base={id:w.id,core:isCore(w),label:w.ws};
+    add(w.lead,w.leadMemberId,{...base,kind:'team',label:w.ws+' · lead'});
+    (w.assignees||[]).forEach(n=>add(n,w.rosterLinks?.find(link=>link.name===n)?.memberId,{...base,kind:'assignee',original:n}));
+  });
+  all('roles').forEach(r=>add(r.person,r.personMemberId,{id:r.id,kind:'roles',label:r.role||'Event-day role',volunteer:r.volunteer==='Yes'||(r.volunteer==null&&/volunteer/i.test(r.role)),where:r.where}));
+  return [...directory.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
+function vCrew(){
+  const people=crewDirectory(), filter=UI.crewType||'Everyone', search=personKey(UI.crewSearch);
+  const groups={'Everyone':()=>true,'Core team':a=>a.core,'Event-day roles':a=>a.kind==='roles','Volunteers':a=>a.volunteer};
+  const rows=people.filter(p=>p.assignments.some(groups[filter])&&personKey([p.name,p.member?.company,...p.assignments.map(a=>a.label)].join(' ')).includes(search));
+  return `<header class="plan-heading"><h2>Team &amp; volunteers</h2><button class="btn pri" data-act="newVolunteer">Add volunteer</button></header>
+  <div class="filters"><input type="search" data-filter="crewSearch" aria-label="Search team and volunteers" placeholder="Search name, company or duty" value="${esc(UI.crewSearch)}">
+  ${Object.entries(groups).map(([label,matches])=>`<button class="choice" data-act="crewFilter" data-key="${label}" aria-pressed="${filter===label}">${label} · ${people.filter(p=>p.assignments.some(matches)).length}</button>`).join('')}</div>
+  <div class="row results-head"><h3>${rows.length} ${rows.length===1?'person':'people'}</h3><span class="sp"></span><button class="btn sm" data-tab="team">Manage workstreams</button></div>
+  ${rows.length?`<div class="tw"><table><thead><tr><th>Person</th><th>Assignments · select to edit</th></tr></thead><tbody>${rows.map(p=>`<tr><td><b>${esc(p.name)}</b><div class="small muted">${p.member?esc(p.member.company||'Chapter roster'):'Outside roster / unmatched'}</div>${p.member?`<button class="btn ghost sm" data-act="edit" data-c="members" data-id="${esc(p.member.id)}">Edit roster profile</button>`:''}</td><td>${p.assignments.map(a=>`<div><button class="btn ghost sm" data-act="${a.kind==='assignee'?'teamPerson':'edit'}" data-c="${a.kind==='roles'?'roles':'team'}" data-id="${esc(a.id)}" data-name="${esc(a.original)}">${esc(a.label)} ✎</button>${a.volunteer?chip('Volunteer','c-gold'):''}${a.where?`<span class="small muted"> ${esc(a.where)}</span>`:''}</div>`).join('')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="card empty">No assigned people match this view.</p>'}`;
+}
+
 function vTeam(){
   const T=all('tasks'), today=todayStr();
-  return `<header class="plan-heading"><h2>Team and delegation</h2></header><p class="sub">Assign people to each workstream. Use the roles below for duties on event day.</p>
+  return `<header class="plan-heading"><h2>Team and delegation</h2><button class="btn" data-tab="crew">View team &amp; volunteers</button></header><p class="sub">Assign people to each workstream. Use the roles below for duties on event day.</p>
   <div class="grid g3">${all('team').map(w=>{ const a=T.filter(t=>t.ws===w.ws), d=a.filter(t=>t.status==='Done').length, late=a.filter(t=>t.status!=='Done'&&t.due&&t.due<today).length;
-    return `<div class="card team-card"><div class="row"><h3 style="margin:0;flex:1">${esc(w.ws)}</h3><button class="btn ghost sm" data-act="edit" data-c="team" data-id="${esc(w.id)}">Edit workstream</button></div>
-      <div class="team-lead"><span>Workstream lead</span>${quick('team',w,'lead','Assign lead','person')}</div>
-      <div class="team-roster"><div class="row"><b>Team members</b><span class="sp"></span><button class="btn sm" data-act="teamPerson" data-id="${esc(w.id)}">Add member</button></div>
+    return `<div class="card team-card"><div class="row"><h3 style="margin:0;flex:1">${esc(w.ws)}</h3><button class="btn ghost sm" data-act="edit" data-c="team" data-id="${esc(w.id)}">Edit team name / lead</button></div>
+      <div class="team-lead"><span>Workstream lead</span>${crewAssignmentButton('team',w,'lead','Assign lead')}</div>
+      <div class="team-roster"><div class="row"><b>Team members</b><span class="sp"></span><button class="btn sm" data-act="teamPerson" data-id="${esc(w.id)}">Add person</button></div>
       <div class="team-names">${(w.assignees||[]).map(name=>`<button class="person-chip" data-act="teamPerson" data-id="${esc(w.id)}" data-name="${esc(name)}" aria-label="Edit ${esc(name)}">${esc(name)} <span aria-hidden="true">✎</span></button>`).join('')||'<span class="muted">No members assigned</span>'}</div></div>
       <p class="small muted"><span>Suggested team:</span> ${esc(w.team)}</p><p class="small" style="margin:4px 0 8px">${esc(w.resp)}</p>
       <div class="row small"><span>${d}/${a.length} tasks done</span>${late?chip(late+' overdue','c-red'):''}<span class="sp"></span><button class="btn sm" data-act="filterWs" data-ws="${esc(w.ws)}">Tasks</button></div>
       <div class="bar" style="margin-top:6px"><i style="width:${a.length?Math.round(d/a.length*100):0}%"></i></div></div>`; }).join('')}</div>
   <div class="row mt" style="margin-bottom:8px"><h3 style="margin:0">On-the-day roles</h3><span class="sp"></span><button class="btn sm" data-act="add" data-c="roles">Add role</button></div>
   <div class="tw"><table><thead><tr><th>Role</th><th>Person</th><th>Where / when</th><th>Notes</th><th></th></tr></thead><tbody>
-  ${all('roles').map(r=>`<tr><td><b>${esc(r.role)}</b></td><td>${quick('roles',r,'person','Assign lead','person')}</td><td class="small">${esc(r.where)}</td><td class="small">${esc(r.notes)}</td><td><button class="btn ghost sm" data-act="edit" data-c="roles" data-id="${esc(r.id)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`;
+  ${all('roles').map(r=>`<tr><td><b>${esc(r.role)}</b></td><td>${crewAssignmentButton('roles',r,'person','Assign person')}</td><td class="small">${esc(r.where)}</td><td class="small">${esc(r.notes)}</td><td><button class="btn ghost sm" data-act="edit" data-c="roles" data-id="${esc(r.id)}">Edit</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function vChampions(){
@@ -1807,10 +1887,10 @@ function vSetup(){
 /* ================= form dialog ================= */
 const fld=(k,l,t='text',o)=>({k,l,t,o});
 const SCHEMA = {
-  tasks:{n:'task',f:[fld('title','Task'),fld('ws','Workstream','select',WS),fld('owner','Owner','person'),fld('due','Due date','date'),fld('status','Status','select',TASK_ST),fld('pri','Priority','select',['High','Medium','Low']),fld('notes','Notes','area')]},
+  tasks:{n:'task',f:[fld('title','Task'),fld('ws','Workstream','select',teamCategories),fld('owner','Owner','person'),fld('due','Due date','date'),fld('status','Status','select',TASK_ST),fld('pri','Priority','select',['High','Medium','Low']),fld('notes','Notes','area')]},
   show:{n:'segment',f:[fld('seg','Segment'),fld('dur','Minutes','number'),fld('fixed','Fixed start (leave blank to follow the previous segment)','time'),fld('ph','Phase','select',Object.keys(PHASES)),fld('who','Who / where'),fld('detail','What happens','area'),fld('screen','On screen'),fld('owner','Owner','person')]},
-  team:{n:'workstream',f:[fld('ws','Workstream'),fld('lead','Lead','person'),fld('team','Suggested chapter roles'),fld('resp','Responsible for','area')]},
-  roles:{n:'role',f:[fld('role','Role'),fld('person','Person','person'),fld('where','Where / when'),fld('notes','Notes','area')]},
+  team:{n:'workstream',f:[fld('ws','Workstream'),fld('lead','Lead','crew'),fld('team','Suggested chapter roles'),fld('resp','Responsible for','area')]},
+  roles:{n:'role',f:[fld('role','Role'),fld('person','Person','crew'),fld('volunteer','Volunteer assignment','select',['No','Yes']),fld('where','Where / when'),fld('notes','Notes','area')]},
   digs:{n:'Champion',f:[fld('name','Name'),fld('org','Company'),fld('title','Title / role'),fld('status','Status','select',DIG_ST),fld('calendar','Calendar block','select',['Not recorded','Blocked']),fld('committeeNotes','Committee briefing notes (unverified)','area'),fld('host','Champion Host (member)','person'),fld('panel','Stage role','select',['Panel 1','Panel 2','Felicitation only','Not decided']),fld('t1','Hosts Round 1 (8:04)?','select',['Yes','No','Ask']),fld('t2','Hosts Round 2 (8:34)?','select',['Yes','No','Ask']),fld('topics','Two topics they enjoy'),fld('arrive','Arrival time','time'),fld('stay','Leaving at','time'),fld('clusters','Most relevant to members in','multi',CLUSTERS),fld('diet','Dietary or special needs'),fld('ach','Achievements for the intro slide','area'),fld('qs','Panel questions and notes','area')]},
   members:{n:'member',f:[fld('name','Name'),fld('company','Company'),fld('category','Category'),fld('cluster','Cluster','select',['',...CLUSTERS]),fld('phone','Phone'),fld('email','Email'),fld('reg','Registration','select',REG_ST),fld('paid','Amount paid (₹)','number'),fld('mode','Payment mode','select',['','UPI','Bank transfer','Cash','Cheque','Gateway']),fld('utr','Payment reference (UTR)'),fld('pdate','Payment date','date'),fld('reel','Reel details received','select',['No','Yes']),fld('designation','Designation'),fld('website','Website'),fld('profile','Business profile (about 50 words)','area'),fld('offerings','Products and services','area'),fld('usp','What sets your business apart?','area'),fld('achievements','Achievements approved for publication','area'),fld('connections','Connections or opportunities sought','area'),fld('productImages','High-resolution product image links','area'),fld('q','Question for the Champions’ Table','area'),fld('clients','Top 3 clients','area'),fld('consent','OK to show in the Reel and roster','select',['','Yes','No']),fld('photo','Photo (Drive link)'),fld('logo','Logo (Drive link)'),fld('r1','Round 1 table','champ'),fld('r2','Round 2 table','champ'),fld('notes','Notes','area')]},
   sponsors:{n:'sponsor',f:[fld('memberId','Sponsoring chapter member','sponsorMember'),fld('name','Sponsor display name / brand'),fld('tier','Type','select',['Title','Co-sponsor','Trophy','Gift','Hospitality','In-kind','Other']),fld('status','Status','select',SP_ST),fld('amount','Amount (₹)','number'),fld('recv','Received so far (₹)','number'),fld('contact','Contact person and phone'),fld('owner','Managed by','person'),fld('champ','First pick of Champion (one round)','champ'),fld('rep','Who attends for them (no ₹6,000 fee; separate names with commas)','person'),fld('hot','Hot Seat date','date'),fld('notes','Notes','area')]},
@@ -1820,14 +1900,15 @@ const SCHEMA = {
   risks:{n:'risk',f:[fld('risk','Risk'),fld('impact','Impact','select',['High','Medium','Low']),fld('likely','Likelihood','select',['High','Medium','Low']),fld('mit','What we do about it','area'),fld('owner','Owner','person'),fld('status','Status','select',['Open','Watching','Closed'])]}
 };
 const PREFIX = {tasks:'tk',show:'rs',team:'ws',roles:'ro',digs:'dg',members:'m',sponsors:'sp',budget:'bg',decisions:'dc',risks:'rk',venue:'vn'};
-function fieldHTML(f,v){
+function fieldHTML(f,v,record){
+  if(f.t==='crew')return crewPicker(f.l,v,record?.[f.k+'MemberId']);
   const id='f-'+f.k, lab=`<label class="f" for="${id}">${esc(f.l)}</label>`;
   if(f.t==='sponsorMember'){
     const members=all('members').sort((a,b)=>String(a.name).localeCompare(String(b.name)));
     return lab+`<select id="${id}" name="${f.k}"><option value="">Unassigned / open slot</option>${members.map(m=>`<option value="${esc(m.id)}"${m.id===v?' selected':''}>${esc(m.name)}${m.company?' — '+esc(m.company):''}</option>`).join('')}</select>`;
   }
   if(f.t==='area') return lab+`<textarea id="${id}" name="${f.k}">${esc(v)}</textarea>`;
-  if(f.t==='select'){ const o=f.o.includes(v)||v===undefined||v===null?f.o:[v,...f.o]; return lab+`<select id="${id}" name="${f.k}">${o.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(x===''?'—':(PHASES[x]||x))}</option>`).join('')}</select>`; }
+  if(f.t==='select'){ const choices=typeof f.o==='function'?f.o():f.o; const o=choices.includes(v)||v===undefined||v===null?choices:[v,...choices]; return lab+`<select id="${id}" name="${f.k}">${o.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(x===''?'—':(PHASES[x]||x))}</option>`).join('')}</select>`; }
   if(f.t==='champ'){ const D=all('digs').filter(d=>d.status!=='Declined').sort((a,b)=>a.name.localeCompare(b.name)); return lab+`<select id="${id}" name="${f.k}"><option value="">—</option>${D.map(d=>`<option value="${esc(d.id)}"${d.id===v?' selected':''}>${esc((d.name==='Attendee to be named'?d.org:d.name)+(d.status!=='Confirmed'?' ('+d.status.toLowerCase()+')':''))}</option>`).join('')}</select>`; }
   if(f.t==='multi'){ const a=Array.isArray(v)?v:[]; return `<label class="f">${esc(f.l)}</label><div class="cbgroup">${f.o.map(x=>`<label class="ck${a.includes(x)?' on':''}"><input type="checkbox" name="${f.k}" value="${esc(x)}" ${a.includes(x)?'checked':''}>${esc(x)}</label>`).join('')}</div>`; }
   const type={number:'number',date:'date',time:'time'}[f.t]||'text';
@@ -1836,20 +1917,23 @@ function fieldHTML(f,v){
 function openTeamPerson(id,original){
   const w=get('team',id), dlg=$('#dlg');
   dlg.innerHTML=`<form id="team-person"><div class="dlg-h"><h3>${original?'Edit':'Add'} team member</h3><button class="btn ghost" type="button" data-x>Close</button></div>
-    <div class="dlg-b"><p>${esc(w.ws)}</p><label class="f" for="team-name">Member name</label><input id="team-name" type="text" list="people" required value="${esc(original)}"></div>
+    <div class="dlg-b"><p>${esc(w.ws)}</p>${crewPicker('Person',original,w.rosterLinks?.find(link=>link.name===original)?.memberId)}</div>
     <div class="dlg-f">${original?'<button type="button" class="btn danger" data-unassign>Remove from team</button>':''}<span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri" type="submit">Save</button></div></form>`;
-  const form=dlg.querySelector('form'), input=form.querySelector('input');
-  input.oninput=()=>input.setCustomValidity('');
+  const form=dlg.querySelector('form'), input=form.elements.crewRoster;
   function saveAssignment(remove){
     const latest=get('team',id);
     if(!latest||latest.del){ dlg.close(); render(true); toast('This workstream was removed'); return; }
-    const names=latest.assignees||[], name=input.value.trim();
+    const person=remove?{name:'',id:''}:readCrew(form);
+    if(!person)return;
+    const names=latest.assignees||[],name=person.name;
     if(original && !names.includes(original)){ dlg.close(); render(true); toast('The assignment changed. Open it again to edit.'); return; }
     if(!remove && (!name || names.some(n=>n!==original && n.toLowerCase()===name.toLowerCase()))){
-      input.setCustomValidity(name?'Already assigned to this workstream.':'Enter a name.'); input.reportValidity(); return;
+      toast(name?'Someone with that name is already assigned to this workstream.':'Choose a person.'); input.focus(); return;
     }
     const assignees=remove?names.filter(n=>n!==original):original?names.map(n=>n===original?name:n):[...names,name];
-    put('team',{id,assignees}); dlg.close(); render(true); toast(remove?'Removed from workstream':'Team member saved');
+    const rosterLinks=(latest.rosterLinks||[]).filter(link=>link.name!==original);
+    if(!remove)rosterLinks.push({name,memberId:person.id});
+    put('team',{id,assignees,rosterLinks}); dlg.close(); render(true); toast(remove?'Removed from workstream':'Team member saved');
   }
   form.onsubmit=e=>{ e.preventDefault(); saveAssignment(false); };
   const unassign=form.querySelector('[data-unassign]');
@@ -1862,7 +1946,7 @@ function openForm(c,id,defaults){
   if(c==='digs') rec=Object.assign({},rec,{t1:tAns(rec,1),t2:tAns(rec,2)});
   const dlg=$('#dlg');
   dlg.innerHTML=`<form id="frm"><div class="dlg-h"><h3>${id?'Edit':'Add'} ${esc(sch.n)}</h3><button type="button" class="btn ghost sm" data-x>Close</button></div>
-    <div class="dlg-b">${c==='digs'?`<fieldset id="care-fields"><legend>Care checklist</legend>${DIG_CHECKS.map(([k,label])=>`<label><input type="checkbox" name="${k}" ${rec[k]?'checked':''}> ${esc(label)}</label>`).join('')}</fieldset>`:''}${sch.f.map(f=>fieldHTML(f,rec[f.k])).join('')}</div>
+    <div class="dlg-b">${c==='digs'?`<fieldset id="care-fields"><legend>Care checklist</legend>${DIG_CHECKS.map(([k,label])=>`<label><input type="checkbox" name="${k}" ${rec[k]?'checked':''}> ${esc(label)}</label>`).join('')}</fieldset>`:''}${sch.f.map(f=>fieldHTML(f,rec[f.k],rec)).join('')}</div>
     <div class="dlg-f">${id?'<button type="button" class="btn danger sm" data-del>Delete</button>':''}<span class="sp small muted">${rec.by?'Last edited by '+esc(rec.by):''}</span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn pri">Save</button></div></form>`;
   dlg.showModal();
   const first=dlg.querySelector('input,select,textarea'); if(first&&!id) first.focus();
@@ -1872,6 +1956,11 @@ document.addEventListener('submit',e=>{
   if(e.target.id!=='frm') return; e.preventDefault();
   const {c,id}=FORM, sch=SCHEMA[c], fd=new FormData(e.target), rec={id:id||uid(PREFIX[c])};
   sch.f.forEach(f=>{ if(f.t==='multi') rec[f.k]=fd.getAll(f.k); else if(f.t==='number') rec[f.k]=num(fd.get(f.k)); else rec[f.k]=(fd.get(f.k)??'').toString(); });
+  if(c==='roles'||c==='team'){
+    const person=readCrew(e.target);if(!person)return;
+    const k=c==='roles'?'person':'lead';rec[k]=person.name;rec[k+'MemberId']=person.id;
+    if(c==='roles'&&rec.volunteer==='Yes'&&!person.name){toast('Choose the volunteer from the roster or enter their name.');return;}
+  }
   if(c==='digs') DIG_CHECKS.forEach(([k])=>{const box=e.target.elements[k];if(box.checked!==box.defaultChecked) rec[k]=box.checked;});
   if(c==='sponsors'){
     if(rec.status!=='Open slot' && rec.status!=='Declined' && !all('members').some(m=>m.id===rec.memberId)){
@@ -1879,10 +1968,25 @@ document.addEventListener('submit',e=>{
     }
     if(!rec.name.trim() && rec.memberId){const m=get('members',rec.memberId);rec.name=m.company||m.name;}
   }
+  if(c==='members'&&!rec.name.trim()){toast('Enter a member name.');return;}
   if(c==='show' && !id) rec.ord=Math.max(0,...all('show').map(r=>num(r.ord)))+1;
   if(c==='members' && rec.reg==='Paid' && !rec.paid) rec.paid=num(cfg().price);
   if(c==='members' && !id) rec.id='m-'+slug(rec.name||rec.id);
-  put(c,rec); $('#dlg').close();
+  if(c==='team'){
+    rec.ws=rec.ws.trim();
+    if(!rec.ws||all('team').some(w=>w.id!==id&&personKey(w.ws)===personKey(rec.ws))){toast('Enter a unique team name.');return;}
+    const previous=id&&get('team',id)?.ws;
+    batch(()=>{
+      if(previous&&previous!==rec.ws){
+        all('tasks').filter(t=>t.ws===previous).forEach(t=>put('tasks',{id:t.id,ws:rec.ws}));
+        UI.workstreams=UI.workstreams.map(w=>w===previous?rec.ws:w);
+      }
+      put(c,rec);
+    });
+  }else if(c==='members'&&id&&get(c,id)?.name!==rec.name){
+    refreshCrewMemberName(id,rec);
+  }else put(c,rec);
+  $('#dlg').close();
   const note=c==='sponsors'?sponsorSeats(get('sponsors',rec.id)):'';
   render(true); toast(note||'Saved');
 });
@@ -2082,6 +2186,8 @@ function planMD(){
 /* ================= actions ================= */
 const ACT = {
   quick:startQuick,
+  crewFilter:el=>{UI.crewType=el.dataset.key;render(true);},
+  newVolunteer:()=>openForm('roles',null,{role:'Volunteer',volunteer:'Yes'}),
   returnLive:()=>{UI.dayT='';render(true);},
   expandBasis:el=>el.setAttribute('aria-expanded',String(el.getAttribute('aria-expanded')!=='true')),
   champFilter:el=>{UI.champFilter=UI.champFilter===el.dataset.key?'All':el.dataset.key;render(true);},
@@ -2095,7 +2201,7 @@ const ACT = {
   champRound:el=>{openForm('digs',el.dataset.id);document.getElementById('f-t1').focus();},
   cueJump:el=>document.getElementById(el.dataset.target)?.scrollIntoView({block:'start'}),
 
-  add:el=>openForm(el.dataset.c,null,el.dataset.c==='tasks'?{status:'To do',pri:'Medium',ws:UI.workstreams.length===1?UI.workstreams[0]:'Core team',due:todayStr()}:el.dataset.c==='members'?{reg:'Not yet'}:el.dataset.c==='digs'?{status:'Tentative',panel:'Not decided',t1:'Ask',t2:'Ask'}:el.dataset.c==='show'?{ph:'stage',dur:10}:el.dataset.c==='risks'?{impact:'Medium',likely:'Medium',status:'Open'}:el.dataset.c==='sponsors'?{tier:'Co-sponsor',status:'Prospect'}:el.dataset.c==='venue'?{grp:'House rules'}:{}),
+  add:el=>openForm(el.dataset.c,null,el.dataset.c==='tasks'?{status:'To do',pri:'Medium',ws:UI.workstreams.length===1?UI.workstreams[0]:(all('team').find(isCore)?.ws||teamCategories()[0]||'Core team'),due:todayStr()}:el.dataset.c==='members'?{reg:'Not yet'}:el.dataset.c==='digs'?{status:'Tentative',panel:'Not decided',t1:'Ask',t2:'Ask'}:el.dataset.c==='show'?{ph:'stage',dur:10}:el.dataset.c==='risks'?{impact:'Medium',likely:'Medium',status:'Open'}:el.dataset.c==='sponsors'?{tier:'Co-sponsor',status:'Prospect'}:el.dataset.c==='venue'?{grp:'House rules'}:{}),
   addBudget:()=>openForm('budget',null,{type:'Expense'}),
   edit:el=>openForm(el.dataset.c,el.dataset.id),
   toggleTask:el=>{ const t=get('tasks',el.dataset.id); put('tasks',{id:t.id,status:t.status==='Done'?'To do':'Done'}); render(true); },
@@ -2189,7 +2295,7 @@ function render(force){
   const G=GR.find(g=>g[1].includes(TAB))||GR[0];
   $('#tabs').innerHTML=GR.map(g=>`<button class="tab${g===G?' on':''}" data-tab="${g[1][0]}"${g===G?' aria-current="page"':''}>${esc(g[0])}</button>`).join('');
   const sub=$('#subtabs'); sub.hidden=G[1].length<2; sub.innerHTML=G[1].length<2?'':G[1].map(k=>`<button class="stab${k===TAB?' on':''}" data-tab="${k}"${k===TAB?' aria-current="page"':''}>${esc(TABS.find(t=>t[0]===k)[1])}</button>`).join('');
-  const V={today:vToday,day:vDay,show:vShow,roadmap:vRoadmap,team:vTeam,champions:vChampions,members:vMembers,tables:vTables,sponsors:vSponsors,venue:vVenue,budget:vBudget,playbook:vPlaybook,setup:vSetup};
+  const V={today:vToday,day:vDay,show:vShow,roadmap:vRoadmap,team:vTeam,crew:vCrew,champions:vChampions,members:vMembers,tables:vTables,sponsors:vSponsors,venue:vVenue,budget:vBudget,playbook:vPlaybook,setup:vSetup};
   $('#main').innerHTML=V[TAB]();
   people();
   tickCue();
@@ -2208,6 +2314,13 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target;
+  if(el.name==='crewRoster'){
+    const external=el.value==='external',form=el.form;
+    form.querySelectorAll('.crew-external').forEach(n=>n.hidden=!external);
+    form.elements.crewExternal.required=external;
+    if(external)form.elements.crewExternal.focus();
+    return;
+  }
   if(el.closest('dialog')) return;
   if(el.id==='fileMembers'){ if(el.files[0]) importMembers(el.files[0]); el.value=''; return; }
   if(el.id==='fileJson'){ const f=el.files[0]; el.value=''; if(!f) return; f.text().then(t=>{ try{ const j=JSON.parse(t); if(!j.data) throw 0;

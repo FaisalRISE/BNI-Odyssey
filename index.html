@@ -236,6 +236,11 @@ button:focus-visible{outline:3px solid #4375bc;outline-offset:2px}
 }
 /* print-only pages: run of show by segment, table lists by round */
 .print-only{display:none}
+.follow th.fc,.follow td.fc{text-align:center;min-width:96px}.follow th.fc{vertical-align:bottom;font-weight:600}
+.follow td:first-child{min-width:220px}
+.fck{width:30px;height:30px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);font-weight:700;color:#fff;cursor:pointer}
+.fck.on{background:#2e7d4f;border-color:#2e7d4f}
+.follow tr.blk td{background:var(--grey-bg,#f0efeb);font-weight:700;font-size:13px}
 .seat-m{all:unset;cursor:pointer;border-radius:6px;padding:1px 3px;margin:-1px -3px}
 .seat-m:hover{background:var(--gold-bg,#f6efdf)}.seat-m:focus-visible{outline:2px solid #997536}
 .seat-add{margin:4px 0 0;font-size:13px}
@@ -1002,7 +1007,32 @@ const SP_COMMITTED = ['Agreed','Invoiced','Paid'];
 const PHASES = {crew:'Crew & set-up',arrive:'5–6 PM · Meet & Greet',stage:'6–7 PM · Introductions & Recognition',panel:'7–8 PM · The Champions’ Panel',tables:'8–9 PM · Roundtables',close:'9 PM · Photo & thanks',dinner:'9 PM onwards · Drinks, dinner & networking'};
 const PH_COL = {crew:'#b8bfcc',arrive:'#6c8ccf',stage:'#c69a3e',panel:'#d1782f',tables:'#2e9a6a',close:'#8f5bd6',dinner:'#c25b3c'};
 const CFG_DEFAULT = {price:6000,target:60,covers:80,plate:0,gst:18,mg:0,minRev:0,cook:0,sur:0,svc:0,rounds:2,seats:5,roundMins:25,overhead:5,tmMembers:0};
-const DIG_CHECKS = [['cConf','Attendance confirmed'],['cSlide','Intro slide approved'],['cBrief','Brief sent'],['cCall','Host called (11 Dec)'],['cMem','Trophy & gift ready'],['cThanks','Thank-you sent'],['cPhotos','Photos sent'],['cClip','Panel clip sent']];
+// Champion checklist: [key, label, stage, what to ask / do]
+const DIG_CHECKS = [
+ ['cVisit','Personal visit to invite','Invite','Host visits in person with the invitation'],
+ ['cConf','Attendance confirmed','Invite','Sunday 13 December, 5 PM, Sofitel BKC Grand Salon'],
+ ['cTime','Arrival and leaving time','Details','When they arrive; when they must leave'],
+ ['cRounds','Round tables: both rounds?','Details','Round 1 at 8:04 PM, Round 2 at 8:34 PM'],
+ ['cPanel','Panel: yes or no','Details','Panel 1 Building India / Panel 2 Building brands, or recognition only'],
+ ['cName','Name and title as shown on screen','Details','Exact spelling, title, company; how to say the name'],
+ ['cPhoto','Photo','Details','Recent high-resolution photo'],
+ ['cLogo','Company logo','Details','High-resolution logo'],
+ ['cAch','2–3 achievements','Details','For the intro slide and the emcee’s two lines'],
+ ['cSlide','Intro slide approved','Details','Send the slide back for a yes'],
+ ['cTopics','Two topics they enjoy','Details','For their round table'],
+ ['cDiet','Food, drink and any needs','Details','Diet, preferred drink, seating or access needs'],
+ ['cPA','PA or driver contact, car number','Details','For parking and the porch welcome'],
+ ['cGuest','Coming alone or with someone','Details','Name of anyone coming with them'],
+ ['cConsent','OK with photos and video','Details','For the event and social media'],
+ ['cBrief','Brief sent','From us','Run of show, panel and table format'],
+ ['cQs','Members’ questions sent','From us','Panel questions 8 Dec; table questions 10 Dec'],
+ ['cCall','Host called (11 Dec)','From us','Final details and any changes'],
+ ['cDay','Confirmed the day before (12 Dec)','From us','Time, parking, who meets them at the porch'],
+ ['cMem','Trophy & gift ready','From us','Name spelt right on the trophy'],
+ ['cThanks','Thank-you sent','After','Within a day'],
+ ['cPhotos','Photos sent','After','Their best photos'],
+ ['cClip','Panel clip sent','After','If they were on a panel']];
+const DIG_ASK = DIG_CHECKS.filter(c=>c[2]==='Details');
 const SP_CHECKS = [['dLogo','Logo'],['dVideo','1-min video'],['dAd','Roster ad'],['dChamp','Champion chosen'],['dBrief','Stage brief'],['dInv','Invoice raised']];
 
 /* ================= starter plan ================= */
@@ -2029,7 +2059,8 @@ function vChampions(){
   const pill=(key,label)=>`<button class="choice" data-act="champFilter" data-key="${esc(key)}" aria-pressed="${key===filter}">${esc(label)}</button>`;
   return `<header class="plan-heading page-heading"><h2>Champions</h2><button class="btn pri" data-act="add" data-c="digs">Add Champion</button></header><div class="champ-intro"><p class="sub">Every dignitary, their host, their stage role and the care checklist. A table seat counts only when they say yes to that round.</p><span class="turns-stat">${tbc.secured} table seats for ${tbc.m} members</span></div>
   <div class="row champ-filters">${pill('All','All')}${pill('secured','Hosting a round')}${pill('pending',tbc.pending+' round answers pending')}${pill('calendar',D.filter(tests.calendar).length+' calendars blocked')}${[...new Set([...DIG_ST,...D.map(d=>d.status).filter(Boolean)])].filter(k=>cnt(k)||['Confirmed','Tentative','Invited','Declined'].includes(k)).map(k=>pill(k,cnt(k)+' '+k.toLowerCase())).join('')}</div>
-  <div class="card stage-strip"><div class="grid g3">${line('Panel 1')}${line('Panel 2')}${line('Felicitation only')}</div></div>
+  <div class="row" style="margin:4px 0 10px"><div class="seg" role="group" aria-label="View">${[['cards','Cards'],['follow','Checklist follow-up']].map(([k,l])=>`<button class="choice" data-act="champView" data-v="${k}" aria-pressed="${(UI.champView||'cards')===k}">${l}</button>`).join('')}</div><span class="sp"></span><button class="btn sm" data-act="champAskCopy">Copy checklist for hosts</button></div>
+  ${UI.champView==='follow'?champFollow(D.filter(filter==='All'?d=>d.status==='Confirmed':match),filter==='All'):`<div class="card stage-strip"><div class="grid g3">${line('Panel 1')}${line('Panel 2')}${line('Felicitation only')}</div></div>
   ${D.some(match)?'':'<p class="empty">No Champions match this filter.</p>'}<div class="grid g3 champions-grid">${D.filter(match).map(d=>{ const done=DIG_CHECKS.filter(([k])=>d[k]).length;
     return `<div class="card dcard"><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(d.name)}</h3><div class="co">${esc([d.title,d.org].filter(Boolean).join(', '))}</div></div>${stChip(d.status)}</div>
       <dl class="kv"><dt>Host</dt><dd>${esc(d.host)||'<span class="pri-High">not assigned</span>'}</dd>
@@ -2039,7 +2070,32 @@ function vChampions(){
         <dt>Round 2</dt><dd>${esc(tAns(d,2))}</dd>
         ${d.stay?`<dt>Leaves at</dt><dd>${fmtT(toMin(d.stay))}</dd>`:''}${d.topics?`<dt>Topics</dt><dd>${esc(d.topics)}</dd>`:''}
         <dt>Best for</dt><dd>${(d.clusters||[]).map(c=>chip(CL_SHORT[c]||c)).join(' ')||'<span class="muted">—</span>'}</dd></dl>
-      <div class="care-foot"><button class="care-meter" data-act="care" data-id="${esc(d.id)}"><span>Care checklist <b>${done}/${DIG_CHECKS.length} complete</b></span><span class="segments">${DIG_CHECKS.map(([k])=>`<i class="${d[k]?'filled':''}"></i>`).join('')}</span></button><button class="btn ghost sm" data-act="edit" data-c="digs" data-id="${esc(d.id)}">Edit</button></div></div>`; }).join('')}</div>`;
+      <div class="care-foot"><button class="care-meter" data-act="care" data-id="${esc(d.id)}"><span>Care checklist <b>${done}/${DIG_CHECKS.length} complete</b></span><span class="segments">${DIG_CHECKS.map(([k])=>`<i class="${d[k]?'filled':''}"></i>`).join('')}</span></button><button class="btn ghost sm" data-act="edit" data-c="digs" data-id="${esc(d.id)}">Edit</button></div></div>`; }).join('')}</div>`}`;
+}
+function hostMember(d){ const h=personKey(d.host||''); if(!h) return null; return all('members').find(m=>personKey(m.name)===h||personKey(m.name).startsWith(h+' '))||null; }
+function champShort(d){ return d.name==='Attendee to be named'?d.org:d.name; }
+// The general list hosts collect from their Champion
+function champAskText(){
+  return ['*Night of the Champions: what we need from your Champion*','Sunday 13 December, 5 PM, Sofitel BKC Grand Salon','',
+    '*First*','1. Visit them in person with the invitation','2. Confirm they are coming','',
+    '*Please collect and send to the committee*',...DIG_ASK.map((c,i)=>`${i+1}. ${c[1]} (${c[3]})`),'',
+    '*We will then*','• Send the brief (run of show, panel and table format)','• Send members’ questions: panel by 8 Dec, tables by 10 Dec','• You call them on 11 Dec and confirm again on 12 Dec','• On the day, meet them at the porch and walk them to the Champions’ lounge'].join('\n');
+}
+// What is still open for one Champion, as a WhatsApp message to their host
+function champHostText(d){
+  const open=DIG_CHECKS.filter(([k,,st])=>!d[k]&&st!=='After');
+  const hm=hostMember(d), first=(hm?.name||d.host||'').split(' ')[0];
+  return [`Hi ${first}, for *${champShort(d)}* at Night of the Champions (Sunday 13 Dec), these are still open:`,'',...open.map((c,i)=>`${i+1}. ${c[1]}${c[3]?' ('+c[3]+')':''}`),'','Please send what you have today. Thank you!'].join('\n');
+}
+function champFollow(D,conf){
+  D=D.filter(d=>d.status!=='Declined');
+  if(!D.length) return '<p class="empty">No Champions match this filter.</p>';
+  const stages=[...new Set(DIG_CHECKS.map(c=>c[2]))];
+  return `<p class="small muted">${conf?'Showing confirmed Champions; the buttons above show the others. ':''}Tap a cell to tick it. Each column shows how far that Champion is; “WhatsApp host” sends the host only what is still open.</p>
+  <div class="tw follow"><table><thead><tr><th>Checklist</th>${D.map(d=>{ const done=DIG_CHECKS.filter(([k])=>d[k]).length; return `<th class="fc"><button class="seat-m" data-act="edit" data-c="digs" data-id="${esc(d.id)}">${esc(champShort(d))}</button><div class="small muted">${esc(d.host||'no host')} · ${done}/${DIG_CHECKS.length}</div></th>`; }).join('')}<th class="num">Done</th></tr></thead><tbody>
+  ${stages.map(st=>`<tr class="blk"><td colspan="${D.length+2}">${esc(st==='Details'?'Details from the Champion':st==='From us'?'From us':st)}</td></tr>`+DIG_CHECKS.filter(c=>c[2]===st).map(([k,l,,hint])=>{ const n=D.filter(d=>d[k]).length; return `<tr><td><b>${esc(l)}</b>${hint?`<div class="small muted">${esc(hint)}</div>`:''}</td>${D.map(d=>`<td class="fc"><button class="fck${d[k]?' on':''}" data-act="champTick" data-id="${esc(d.id)}" data-k="${k}" aria-pressed="${!!d[k]}" aria-label="${esc(l)}: ${esc(champShort(d))}">${d[k]?'✓':''}</button></td>`).join('')}<td class="num ${n===D.length?'':'pri-High'}">${n}/${D.length}</td></tr>`; }).join('')).join('')}
+  <tr><td><b>Remind the host</b></td>${D.map(d=>{ const hm=hostMember(d); return `<td class="fc">${hm?.phone?`<a class="btn sm" href="${esc(waLink(hm.phone,champHostText(d)))}" target="_blank" rel="noopener">WhatsApp host</a>`:`<button class="btn sm" data-act="champHostCopy" data-id="${esc(d.id)}">Copy</button>`}</td>`; }).join('')}<td></td></tr>
+  </tbody></table></div>`;
 }
 
 function memberSponsorships(id){return all('sponsors').filter(s=>s.memberId===id);}
@@ -2434,7 +2490,7 @@ const SCHEMA = {
   show:{n:'segment',f:[fld('seg','Segment'),fld('dur','Minutes','number'),fld('fixed','Fixed start (leave blank to follow the previous segment)','time'),fld('ph','Phase','select',Object.keys(PHASES)),fld('who','Who / where'),fld('detail','What happens','area'),fld('screen','On screen'),fld('owner','Owner','person')]},
   team:{n:'workstream',f:[fld('ws','Workstream'),fld('lead','Lead','crew'),fld('team','Suggested chapter roles'),fld('resp','Responsible for','area')]},
   roles:{n:'role',f:[fld('role','Role'),fld('person','Person','crew'),fld('volunteer','Volunteer assignment','select',['No','Yes']),fld('where','Where / when'),fld('notes','Notes','area')]},
-  digs:{n:'Champion',f:[fld('name','Name'),fld('org','Company'),fld('title','Title / role'),fld('status','Status','select',DIG_ST),fld('calendar','Calendar block','select',['Not recorded','Blocked']),fld('committeeNotes','Committee briefing notes (unverified)','area'),fld('host','Champion Host (member)','person'),fld('panel','Stage role','select',['Panel 1','Panel 2','Felicitation only','Not decided']),fld('t1','Hosts Round 1 (8:04)?','select',['Yes','No','Ask']),fld('t2','Hosts Round 2 (8:34)?','select',['Yes','No','Ask']),fld('topics','Two topics they enjoy'),fld('arrive','Arrival time','time'),fld('stay','Leaving at','time'),fld('clusters','Most relevant to members in','multi',CLUSTERS),fld('fit','Best-fit industries for the round tables (comma separated)'),fld('diet','Dietary or special needs'),fld('ach','Achievements for the intro slide','area'),fld('qs','Panel questions and notes','area')]},
+  digs:{n:'Champion',f:[fld('name','Name'),fld('org','Company'),fld('title','Title / role'),fld('status','Status','select',DIG_ST),fld('calendar','Calendar block','select',['Not recorded','Blocked']),fld('committeeNotes','Committee briefing notes (unverified)','area'),fld('host','Champion Host (member)','person'),fld('visitDate','Personal visit on','date'),fld('visitBy','Visited by'),fld('screenName','Name and title as shown on screen'),fld('pa','PA or driver: name and phone'),fld('car','Car number'),fld('guest','Coming with'),fld('photo','Photo (Drive link)'),fld('logo','Logo (Drive link)'),fld('panel','Stage role','select',['Panel 1','Panel 2','Felicitation only','Not decided']),fld('t1','Hosts Round 1 (8:04)?','select',['Yes','No','Ask']),fld('t2','Hosts Round 2 (8:34)?','select',['Yes','No','Ask']),fld('topics','Two topics they enjoy'),fld('arrive','Arrival time','time'),fld('stay','Leaving at','time'),fld('clusters','Most relevant to members in','multi',CLUSTERS),fld('fit','Best-fit industries for the round tables (comma separated)'),fld('diet','Dietary or special needs'),fld('ach','Achievements for the intro slide','area'),fld('qs','Panel questions and notes','area')]},
   members:{n:'member',f:[fld('name','Name'),fld('company','Company'),fld('category','Category'),fld('cluster','Cluster','select',['',...CLUSTERS]),fld('phone','Phone'),fld('email','Email'),fld('reg','Registration','select',REG_ST),fld('paid','Amount paid (₹)','number'),fld('mode','Payment mode','select',['','UPI','Bank transfer','Cash','Cheque','Gateway','Sponsor']),fld('pwith','Cash held by'),fld('utr','Payment reference (UTR)'),fld('pdate','Payment date','date'),fld('reel','Reel details received','select',['No','Yes']),fld('designation','Designation'),fld('website','Website'),fld('profile','Business profile (about 50 words)','area'),fld('offerings','Products and services','area'),fld('usp','What sets your business apart?','area'),fld('achievements','Achievements approved for publication','area'),fld('connections','Connections or opportunities sought','area'),fld('productImages','High-resolution product image links','area'),fld('q','Question for the Champions’ Table','area'),fld('clients','Top 3 clients','area'),fld('consent','OK to show in the Reel and roster','select',['','Yes','No']),fld('photo','Photo (Drive link)'),fld('logo','Logo (Drive link)'),fld('r1','Round 1 table','champ'),fld('r2','Round 2 table','champ'),fld('notes','Notes','area')]},
   sponsors:{n:'sponsor',f:[fld('memberId','Sponsoring chapter member','sponsorMember'),fld('name','Sponsor display name / brand'),fld('tier','Type','select',['Title','Co-sponsor','Trophy','Gift','Hospitality','In-kind','Other']),fld('status','Status','select',SP_ST),fld('amount','Amount (₹)','number'),fld('recv','Received so far (₹)','number'),fld('contact','Contact person and phone'),fld('owner','Managed by','person'),fld('champ','First pick of Champion (one round)','champ'),fld('rep','Who attends for them (no ₹6,000 fee; separate names with commas)','person'),fld('hot','Hot Seat date','date'),fld('notes','Notes','area')]},
   budget:{n:'budget line',f:[fld('type','Type','select',['Expense','Income']),fld('cat','Category'),fld('item','Item'),fld('est','Estimate (₹)','number'),fld('allowance','Unbudgeted forecast allowance (₹)','number'),fld('quote','Quote (₹)','number'),fld('act','Actual (₹)','number'),fld('paidAmt','Paid so far (₹)','number'),fld('zero','Confirmed at ₹0 (free or waived)','select',['','Yes']),fld('vendor','Vendor'),fld('due','Payment due','date'),fld('basis','Basis or source','area'),fld('notes','Notes','area')]},
@@ -2754,6 +2810,10 @@ const ACT = {
   newVolunteer:()=>openForm('roles',null,{role:'Volunteer',volunteer:'Yes'}),
   returnLive:()=>{UI.dayT='';render(true);},
   expandBasis:el=>el.setAttribute('aria-expanded',String(el.getAttribute('aria-expanded')!=='true')),
+  champView:el=>{ UI.champView=el.dataset.v; render(true); },
+  champTick:el=>{ const d=get('digs',el.dataset.id), k=el.dataset.k; if(!d) return; const on=!d[k]; const rec={id:d.id,[k]:on}; if(k==='cVisit'&&on&&!d.visitDate) rec.visitDate=todayStr(); put('digs',rec); render(true); },
+  champAskCopy:async()=>{ const ok=await copyText(champAskText()); toast(ok?'Checklist copied. Paste it in the hosts’ WhatsApp group.':'Copy failed'); },
+  champHostCopy:async el=>{ const d=get('digs',el.dataset.id); const ok=d&&await copyText(champHostText(d)); toast(ok?'Copied. Paste it to the host.':'Copy failed'); },
   champFilter:el=>{UI.champFilter=UI.champFilter===el.dataset.key?'All':el.dataset.key;render(true);},
   deliverables:el=>{openForm('sponsors',el.dataset.id,null,true);document.querySelector('#deliverable-fields input')?.focus();},
   care:el=>{openForm('digs',el.dataset.id);document.querySelector('#care-fields input')?.focus();},

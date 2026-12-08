@@ -580,6 +580,7 @@ details.tk-donebox>summary::-webkit-details-marker{display:none}
 .door-in{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
 .change-row{padding:6px 0;border-top:1px solid var(--line);gap:10px;flex-wrap:nowrap}
 .change-row:first-of-type{border-top:0}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
 /* ===== responsive ===== */
 @media (max-width:900px){.hero{grid-template-columns:1fr}.today-grid{grid-template-columns:1fr}.when{display:none}}
 @media (max-width:760px){
@@ -1381,9 +1382,11 @@ function upgradePlan(){
 }
 function loadPack(j){
   let n=0, skipped=0;
-  batch(()=>Object.keys(j.data||{}).forEach(c=>{ if(!COLLS.includes(c)||c==='members') return; (j.data[c]||[]).forEach(r=>{
-    if(!r||!r.id) return; const ex=get(c,r.id); const rec=Object.assign({},r); const partial=rec._p; delete rec._p;
+  batch(()=>Object.keys(j.data||{}).forEach(c=>{ if(!COLLS.includes(c)||(c==='members'&&!j.members)) return; (j.data[c]||[]).forEach(r=>{
+    if(!r||!r.id) return; const ex=get(c,r.id); const rec=Object.assign({},r); const partial=rec._p, merge=rec._merge||[], ifEmpty=rec._ifEmpty||[]; delete rec._p; delete rec._merge; delete rec._ifEmpty;
     if(partial && (!ex||ex.del)){ skipped++; return; }
+    merge.forEach(k=>{ const cur=(ex&&Array.isArray(ex[k]))?ex[k]:[]; rec[k]=[...cur,...(rec[k]||[]).filter(v=>!cur.some(x=>JSON.stringify(x)===JSON.stringify(v)))]; });
+    ifEmpty.forEach(k=>{ if(ex&&ex[k]) delete rec[k]; });
     put(c,rec); n++; }); }));
   S.meta.packV=j.v||1; save(); render(true);
   toast(`Private data pack loaded: ${n} items${skipped?`, ${skipped} skipped (not in this plan)`:''}`);
@@ -1598,7 +1601,7 @@ function guessCluster(cat){ const c=String(cat||'').toLowerCase(); if(!c) return
 
 /* ================= views ================= */
 const UI = {workstreams:[],multiWorkstream:false,owner:'All',st:'Open',who:'all',openTasks:{},q:'',mq:'',mreg:'Attending',mcl:'All',mdet:'All details',lastFocus:null};
-const TABS = [['today','Today'],['show','Run of show'],['roadmap','Tasks'],['team','Team'],['crew','Team & volunteers'],['champions','Champions'],['members','Members'],['tables','Tables'],['sponsors','Sponsors'],['budget','Budget'],['venue','Venue'],['day','Event day'],['playbook','Playbook'],['setup','Setup']];
+const TABS = [['today','Today'],['show','Run of show'],['roadmap','Tasks'],['team','Team'],['crew','Team & volunteers'],['champions','Champions'],['members','Members'],['tables','Tables'],['sponsors','Sponsors'],['budget','Budget'],['payments','Payments'],['venue','Venue'],['day','Event day'],['playbook','Playbook'],['setup','Setup']];
 const ICON = {
   'Today':'<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-9.5Z"/>',
   'Plan':'<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5 2.5-2.5"/>',
@@ -1608,7 +1611,7 @@ const ICON = {
   'More':'<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>'
 };
 const icon = name => ICON[name]?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`:'';
-const GROUPS = [['Today',['today']],['Plan',['show','roadmap','team']],['People',['champions','members','tables','sponsors','crew']],['Money',['budget','venue']],['Event day',['day']],['More',['playbook','setup']]];
+const GROUPS = [['Today',['today']],['Plan',['show','roadmap','team']],['People',['champions','members','tables','sponsors','crew']],['Money',['budget','payments','venue']],['Event day',['day']],['More',['playbook','setup']]];
 const tabOf = h => h==='overview'?'today':h;
 let TAB = tabOf((location.hash||'#today').slice(1)); if(!TABS.some(t=>t[0]===TAB)) TAB='today';
 let PENDING=false;
@@ -2071,7 +2074,7 @@ function tbSummary(tb, withButtons=true){
     <div class="card kpi"><div class="l">Each turn</div><div class="v">${tb.mins.toFixed(1)}<span class="small muted"> min</span></div><div class="n">${tb.seats} seats, ${tb.talk} min of talk</div></div></div>
   <p style="margin:0 0 8px">${chip(st[1],st[0])}</p>
   ${tb.early.length?`<p class="small">Leaving early: ${tb.early.map(d=>esc(d.name)+' ('+fmtT(toMin(d.stay))+')').join(', ')}</p>`:''}
-  ${withButtons?`<div class="row no-print">${tb.ok&&tb.stretch>=2*tb.m?'<button class="btn gold sm" data-act="alloc" data-mode="two">Seat by industry: a Champion in both rounds</button>':''}<button class="btn sm${tb.ok&&tb.stretch>=2*tb.m?'':' gold'}" data-act="alloc" data-mode="one"${tb.ok?'':' disabled'}>Seat by industry: one Champion each</button></div>`:''}`;
+  ${withButtons?`<div class="row no-print">${tb.ok&&tb.stretch>tb.m?`<button class="btn gold sm" data-act="alloc" data-mode="two">Seat by industry: two Champions each${tb.stretch<2*tb.m?' where seats allow':''}</button>`:''}<button class="btn sm${tb.ok&&tb.stretch>tb.m?'':' gold'}" data-act="alloc" data-mode="one"${tb.ok?'':' disabled'}>Seat by industry: one Champion each</button></div>`:''}`;
 }
 
 function vTables(){
@@ -2089,6 +2092,7 @@ function vTables(){
       ${[1,2].map(i=>{ const hosting=tb.rc[i-1].some(x=>x.id===d.id), list=mem.filter(m=>m['r'+i]===d.id); return `<div class="rnd">Round ${i} · ${hosting?list.length:'not hosting'}</div>${hosting?(list.length?`<ol>${list.map(m=>{ const f=fitScore(d,m); return `<li>${esc(m.name)} <span class="small muted">${esc(m.category||'')}</span>${f>=2?' '+chip(FIT_LABEL[f],f===3?'c-green':''):''}</li>`; }).join('')}</ol>`:'<div class="small muted">Nobody yet</div>'):''}`; }).join('')}</div>`).join('')}</div>
     ${any?`<div class="card mt"><h3>Peer tables</h3>${[1,2].map(i=>{ const P=mem.filter(m=>!seated(m,i)), g={}; P.forEach(m=>{ const k=m['p'+i]||'?'; (g[k]=g[k]||[]).push(m.name); }); return `<div class="small" style="margin-top:6px"><b>Round ${i}: ${P.length} at peer tables</b>${Object.keys(g).sort().map(k=>`<div class="muted"><b>${esc(k)}</b> · ${g[k].map(esc).join(', ')}</div>`).join('')}</div>`; }).join('')}<p class="small muted">Before their Champion turn: sharpen the question. After it: one action, one date, one peer.</p></div>`:''}`;
   }
+  board+=seatingShare();
   return `<h2>Tables</h2><p class="sub">Members are seated by industry fit: each Champion's best-fit industries (on the Champion form) are matched to members' business categories. A seat counts only when a Champion has said yes to that round.</p>
   <div class="card">${tbSummary(tb,true)}
     <details class="dq mt"><summary class="small">Settings</summary><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));margin-top:8px">
@@ -2221,6 +2225,81 @@ function vPlaybook(){
   <div class="play">${pbHTML()}</div>`;
 }
 
+/* ---- WhatsApp, payments view, seating export ---- */
+function waLink(phone,text){ let d=String(phone||'').replace(/\D/g,''); if(d.length===10) d='91'+d; if(d.length===11&&d[0]==='0') d='91'+d.slice(1); return 'https://wa.me/'+(d.length>=11?d:'')+'?text='+encodeURIComponent(text); }
+const MODE_LABEL={UPI:'GPay / UPI',Cash:'Cash','Bank transfer':'Bank transfer',Cheque:'Cheque',Gateway:'Gateway',Sponsor:'Sponsor'};
+function vPayments(){
+  const c=cfg(), price=num(c.price)||6000, M=all('members');
+  const paid=M.filter(m=>m.reg==='Paid'), unpaid=M.filter(m=>m.reg==='Registered'), sp=M.filter(m=>m.reg==='Sponsor seat');
+  const by=k=>paid.filter(m=>(m.mode||'')===k), upi=by('UPI'), cash=by('Cash'), other=paid.filter(m=>!['UPI','Cash'].includes(m.mode||'')&&m.mode), none=paid.filter(m=>!m.mode);
+  const sum=L=>L.reduce((a,m)=>a+(num(m.paid)||price),0);
+  const left=Math.max(0,num(c.target)-paid.length-unpaid.length-sp.length);
+  const view=UI.payv||'paid';
+  const VIEWS=[['paid','Paid',paid.length],['upi','GPay / UPI',upi.length],['cash','Cash',cash.length],['unpaid','Not paid yet',unpaid.length],['nomode','Paid, mode not set',none.length],['sponsor','Sponsor seats',sp.length]];
+  const L=(view==='upi'?upi:view==='cash'?cash:view==='unpaid'?unpaid:view==='nomode'?none:view==='sponsor'?sp:paid).slice().sort((a,b)=>slug(a.name).localeCompare(slug(b.name)));
+  const remind=m=>`Hi ${m.name.split(' ')[0]}, a gentle reminder for Night of the Champions on Sunday 13 December at Sofitel BKC: your ₹${price.toLocaleString('en-IN')} registration is still pending. Please pay today to keep your seat at a Champion's table. Thank you!`;
+  return `<header class="plan-heading"><h2>Payments</h2><div class="row"><button class="btn pri" data-act="payments">Record payments</button>${unpaid.length?`<button class="btn" data-act="copyPending">Copy pending list</button>`:''}</div></header>
+  <div class="kpis">
+    <div class="card kpi"><div class="l">Paid</div><div class="v">${paid.length}</div><div class="n">${inr(sum(paid))}</div></div>
+    <div class="card kpi"><div class="l">GPay / UPI</div><div class="v">${upi.length}</div><div class="n">${inr(sum(upi))}</div></div>
+    <div class="card kpi"><div class="l">Cash</div><div class="v">${cash.length}</div><div class="n">${inr(sum(cash))}</div></div>
+    <div class="card kpi"><div class="l">Not paid yet</div><div class="v ${unpaid.length?'neg':''}">${unpaid.length}</div><div class="n">${inr(unpaid.length*price)} to collect</div></div>
+    <div class="card kpi"><div class="l">Seats left</div><div class="v">${left}</div><div class="n">of ${num(c.target)}, after ${sp.length} sponsor seats</div></div></div>
+  ${none.length||other.length?`<p class="small muted">${none.length?`${none.length} paid without a mode recorded. `:''}${other.length?`${other.length} paid by bank transfer, cheque or gateway.`:''}</p>`:''}
+  <div class="chips" role="group" aria-label="Show" style="margin:12px 0">${VIEWS.map(([k,l,n])=>`<button type="button" class="fchip" data-act="payView" data-v="${k}" aria-pressed="${view===k}">${l}<span class="n">${n}</span></button>`).join('')}</div>
+  <div class="tw"><table><thead><tr><th>Member</th><th>Status</th><th class="hide-sm">Mode</th><th class="hide-sm">Date</th><th class="num">Amount</th><th></th></tr></thead><tbody>
+  ${L.map(m=>`<tr><td><b>${esc(m.name)}</b><div class="small muted">${esc(m.company||'')}</div>${m.pwith?`<div class="small">Cash held by ${esc(m.pwith)}</div>`:''}</td>
+    <td>${m.reg==='Paid'?chip('Paid','c-green'):m.reg==='Sponsor seat'?chip('Sponsor seat','c-gold'):chip('Not paid','c-red')}</td>
+    <td class="hide-sm small">${esc(MODE_LABEL[m.mode]||m.mode||'—')}</td><td class="hide-sm small">${m.pdate?esc(dLabel(m.pdate)):'—'}</td>
+    <td class="num">${m.reg==='Paid'?inr(num(m.paid)||price):m.reg==='Registered'?inr(price):'—'}</td>
+    <td><div class="row" style="justify-content:flex-end">${m.reg==='Registered'&&m.phone?`<a class="btn sm" href="${esc(waLink(m.phone,remind(m)))}" target="_blank" rel="noopener">Remind on WhatsApp</a>`:''}<button class="btn ghost sm" data-act="edit" data-c="members" data-id="${esc(m.id)}">Edit</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="muted">Nobody here.</td></tr>'}
+  </tbody></table></div>
+  <p class="small muted mt">Event-day arrivals are in Day, then Door: Arriving and Checked in.</p>`;
+}
+function seatingRounds(){
+  const tb=tableMaths(), mem=attending();
+  return [1,2].map(i=>({i, time:fmtT(toMin(RT[i-1][0])), tables:tb.rc[i-1].map(d=>({d, list:mem.filter(m=>m['r'+i]===d.id).sort((a,b)=>a.name.localeCompare(b.name))})).filter(t=>t.list.length),
+    peer:mem.filter(m=>!m['r'+i]||!tb.rc[i-1].some(d=>d.id===m['r'+i]))}));
+}
+function seatingText(){
+  const out=['*Night of the Champions: round tables*','Sunday 13 December, Sofitel BKC',''];
+  seatingRounds().forEach(R=>{ out.push(`*Round ${R.i}, ${R.time}*`);
+    R.tables.forEach(t=>{ out.push(`▸ *${champLabel(t.d.id)}*${t.d.org?' ('+t.d.org+')':''}`); t.list.forEach((m,k)=>out.push(`   ${k+1}. ${m.name}`)); });
+    if(R.peer.length&&R.tables.length) out.push(`Peer tables: ${R.peer.map(m=>m.name).join(', ')}`);
+    out.push(''); });
+  return out.join('\n').trim();
+}
+function memberSeatText(m){
+  const r=i=>m['r'+i]?`Round ${i} (${fmtT(toMin(RT[i-1][0]))}): ${champLabel(m['r'+i])}`:`Round ${i}: peer table`;
+  return `Hi ${m.name.split(' ')[0]}! Your round tables at Night of the Champions on Sunday 13 December, Sofitel BKC:\n${r(1)}\n${r(2)}\nDoors open at 5 PM. Bring your one question for the Champions. See you there!`;
+}
+function seatingPNG(){
+  const R=seatingRounds(); const W=1600, colW=W/2, pad=48, lh=30;
+  const peerLines=x=>{ const L=[], names=x.peer.map(m=>m.name); for(let i=0;i<names.length;i+=3) L.push(names.slice(i,i+3).join(', ')); return L; };
+  const colH=x=>170+lh+10+x.tables.reduce((a,t)=>a+lh+t.list.length*(lh-4)+12,0)+(x.peer.length?lh+peerLines(x).length*(lh-4):0);
+  const H=Math.max(...R.map(colH))+pad;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  g.fillStyle='#ffffff'; g.fillRect(0,0,W,H);
+  g.fillStyle='#14162d'; g.fillRect(0,0,W,120);
+  g.fillStyle='#f2b53a'; g.font='800 44px "Bricolage Grotesque", Geist, sans-serif'; g.fillText('Night of the Champions',pad,62);
+  g.fillStyle='#ffffff'; g.font='500 24px Geist, sans-serif'; g.fillText('Round tables · Sunday 13 December · Sofitel BKC',pad,100);
+  R.forEach((x,ci)=>{ let y=170; const X=ci*colW+pad;
+    g.fillStyle='#14162d'; g.font='700 30px "Bricolage Grotesque", Geist, sans-serif'; g.fillText(`Round ${x.i} · ${x.time}`,X,y); y+=lh+10;
+    x.tables.forEach(t=>{ g.fillStyle='#8a5a00'; g.font='700 23px Geist, sans-serif'; g.fillText(champLabel(t.d.id),X,y); y+=lh;
+      g.fillStyle='#2a2e52'; g.font='400 21px Geist, sans-serif'; t.list.forEach((m,k)=>{ g.fillText(`${k+1}. ${m.name}`,X+18,y); y+=lh-4; }); y+=12; });
+    if(x.peer.length){ g.fillStyle='#5b6078'; g.font='600 21px Geist, sans-serif'; g.fillText('Peer table',X,y); y+=lh; g.font='400 20px Geist, sans-serif'; peerLines(x).forEach(l=>{ g.fillText(l,X+18,y); y+=lh-4; }); }
+  });
+  cv.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='round-tables.png'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800); },'image/png');
+}
+function seatingShare(){
+  const mem=attending().filter(m=>m.r1||m.r2).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!mem.length) return '';
+  return `<div class="card mt no-print"><div class="row"><h3 style="margin:0">Share the seating</h3><span class="sp"></span>
+    <button class="btn sm" data-act="seatCopy">Copy for WhatsApp</button><a class="btn sm" href="${esc(waLink('',seatingText()))}" target="_blank" rel="noopener">Send on WhatsApp</a>
+    <button class="btn sm" data-act="seatImage">Download image</button><button class="btn sm" data-act="print">Save as PDF</button></div>
+    <details class="dq mt"${UI.seatMsgs?' open':''}><summary class="small" data-act="seatMsgs">Message each member their tables (${mem.length})</summary>
+    <div class="tw mt"><table><tbody>${mem.map(m=>`<tr><td><b>${esc(m.name)}</b><div class="small muted">R1 ${esc(champLabel(m.r1)||'peer table')} · R2 ${esc(champLabel(m.r2)||'peer table')}</div></td><td style="text-align:right">${m.phone?`<a class="btn sm" href="${esc(waLink(m.phone,memberSeatText(m)))}" target="_blank" rel="noopener">WhatsApp</a>`:'<span class="small muted">No phone</span>'}</td></tr>`).join('')}</tbody></table></div></details></div>`;
+}
 const COLL_NAME={tasks:'Task',show:'Run of show',team:'Workstream',roles:'Role',digs:'Champion',members:'Member',sponsors:'Sponsor',budget:'Budget',decisions:'Decision',risks:'Risk',venue:'Venue'};
 function recentChanges(){
   const L=[]; COLLS.forEach(c=>{ if(c==='cfg') return; S.data[c].forEach(r=>{ if(r.u>0) L.push({c,r}); }); });
@@ -2284,7 +2363,7 @@ const SCHEMA = {
   team:{n:'workstream',f:[fld('ws','Workstream'),fld('lead','Lead','crew'),fld('team','Suggested chapter roles'),fld('resp','Responsible for','area')]},
   roles:{n:'role',f:[fld('role','Role'),fld('person','Person','crew'),fld('volunteer','Volunteer assignment','select',['No','Yes']),fld('where','Where / when'),fld('notes','Notes','area')]},
   digs:{n:'Champion',f:[fld('name','Name'),fld('org','Company'),fld('title','Title / role'),fld('status','Status','select',DIG_ST),fld('calendar','Calendar block','select',['Not recorded','Blocked']),fld('committeeNotes','Committee briefing notes (unverified)','area'),fld('host','Champion Host (member)','person'),fld('panel','Stage role','select',['Panel 1','Panel 2','Felicitation only','Not decided']),fld('t1','Hosts Round 1 (8:04)?','select',['Yes','No','Ask']),fld('t2','Hosts Round 2 (8:34)?','select',['Yes','No','Ask']),fld('topics','Two topics they enjoy'),fld('arrive','Arrival time','time'),fld('stay','Leaving at','time'),fld('clusters','Most relevant to members in','multi',CLUSTERS),fld('fit','Best-fit industries for the round tables (comma separated)'),fld('diet','Dietary or special needs'),fld('ach','Achievements for the intro slide','area'),fld('qs','Panel questions and notes','area')]},
-  members:{n:'member',f:[fld('name','Name'),fld('company','Company'),fld('category','Category'),fld('cluster','Cluster','select',['',...CLUSTERS]),fld('phone','Phone'),fld('email','Email'),fld('reg','Registration','select',REG_ST),fld('paid','Amount paid (₹)','number'),fld('mode','Payment mode','select',['','UPI','Bank transfer','Cash','Cheque','Gateway']),fld('utr','Payment reference (UTR)'),fld('pdate','Payment date','date'),fld('reel','Reel details received','select',['No','Yes']),fld('designation','Designation'),fld('website','Website'),fld('profile','Business profile (about 50 words)','area'),fld('offerings','Products and services','area'),fld('usp','What sets your business apart?','area'),fld('achievements','Achievements approved for publication','area'),fld('connections','Connections or opportunities sought','area'),fld('productImages','High-resolution product image links','area'),fld('q','Question for the Champions’ Table','area'),fld('clients','Top 3 clients','area'),fld('consent','OK to show in the Reel and roster','select',['','Yes','No']),fld('photo','Photo (Drive link)'),fld('logo','Logo (Drive link)'),fld('r1','Round 1 table','champ'),fld('r2','Round 2 table','champ'),fld('notes','Notes','area')]},
+  members:{n:'member',f:[fld('name','Name'),fld('company','Company'),fld('category','Category'),fld('cluster','Cluster','select',['',...CLUSTERS]),fld('phone','Phone'),fld('email','Email'),fld('reg','Registration','select',REG_ST),fld('paid','Amount paid (₹)','number'),fld('mode','Payment mode','select',['','UPI','Bank transfer','Cash','Cheque','Gateway','Sponsor']),fld('pwith','Cash held by'),fld('utr','Payment reference (UTR)'),fld('pdate','Payment date','date'),fld('reel','Reel details received','select',['No','Yes']),fld('designation','Designation'),fld('website','Website'),fld('profile','Business profile (about 50 words)','area'),fld('offerings','Products and services','area'),fld('usp','What sets your business apart?','area'),fld('achievements','Achievements approved for publication','area'),fld('connections','Connections or opportunities sought','area'),fld('productImages','High-resolution product image links','area'),fld('q','Question for the Champions’ Table','area'),fld('clients','Top 3 clients','area'),fld('consent','OK to show in the Reel and roster','select',['','Yes','No']),fld('photo','Photo (Drive link)'),fld('logo','Logo (Drive link)'),fld('r1','Round 1 table','champ'),fld('r2','Round 2 table','champ'),fld('notes','Notes','area')]},
   sponsors:{n:'sponsor',f:[fld('memberId','Sponsoring chapter member','sponsorMember'),fld('name','Sponsor display name / brand'),fld('tier','Type','select',['Title','Co-sponsor','Trophy','Gift','Hospitality','In-kind','Other']),fld('status','Status','select',SP_ST),fld('amount','Amount (₹)','number'),fld('recv','Received so far (₹)','number'),fld('contact','Contact person and phone'),fld('owner','Managed by','person'),fld('champ','First pick of Champion (one round)','champ'),fld('rep','Who attends for them (no ₹6,000 fee; separate names with commas)','person'),fld('hot','Hot Seat date','date'),fld('notes','Notes','area')]},
   budget:{n:'budget line',f:[fld('type','Type','select',['Expense','Income']),fld('cat','Category'),fld('item','Item'),fld('est','Estimate (₹)','number'),fld('allowance','Unbudgeted forecast allowance (₹)','number'),fld('quote','Quote (₹)','number'),fld('act','Actual (₹)','number'),fld('paidAmt','Paid so far (₹)','number'),fld('zero','Confirmed at ₹0 (free or waived)','select',['','Yes']),fld('vendor','Vendor'),fld('due','Payment due','date'),fld('basis','Basis or source','area'),fld('notes','Notes','area')]},
   decisions:{n:'decision',f:[fld('q','Decision'),fld('opts','Options'),fld('rec','Recommendation','area'),fld('owner','Owner','person'),fld('due','Decide by','date'),fld('status','Status','select',['Open','Decided']),fld('outcome','What was decided','area')]},
@@ -2639,6 +2718,11 @@ const ACT = {
   showDetail:()=>{ UI.showDetail=!UI.showDetail; render(true); },
   checkin:el=>{ const m=get('members',el.dataset.id); put('members',{id:m.id,cin:el.dataset.undo?'':nowHM()}); toast((el.dataset.undo?'Check-in removed: ':'Checked in: ')+m.name); render(true); },
   doorView:el=>{ UI.dview=el.dataset.v; render(true); },
+  payView:el=>{ UI.payv=el.dataset.v; render(true); },
+  copyPending:async()=>{ const L=all('members').filter(m=>m.reg==='Registered').map(m=>m.name).sort(); const ok=await copyText('Night of the Champions: payment pending\n'+L.map((n,i)=>(i+1)+'. '+n).join('\n')); toast(ok?'Pending list copied':'Copy failed'); },
+  seatCopy:async()=>{ const ok=await copyText(seatingText()); toast(ok?'Seating copied. Paste it in WhatsApp.':'Copy failed'); },
+  seatImage:()=>{ seatingPNG(); toast('Image downloading'); },
+  seatMsgs:()=>{ UI.seatMsgs=!UI.seatMsgs; },
   addTeamMember:()=>openTeamPerson((all('team').find(isCore)||all('team')[0]).id,'',true),
   ans:el=>{ const m=get('members',el.dataset.id), k=el.dataset.k, v=m[k]===el.dataset.v?'':el.dataset.v; put('members',{id:m.id,[k]:v}); toast(m.name+': '+(v==='yes'?'answered':v==='missed'?'missed':'cleared')); render(true); },
   clearAlloc:()=>{ if(!confirm('Clear every member’s table allocation?')) return; batch(()=>all('members').forEach(m=>{ if(m.r1||m.r2||m.r3||m.p1||m.p2) put('members',{id:m.id,r1:'',r2:'',r3:'',p1:'',p2:''}); })); render(true); },
@@ -2696,7 +2780,7 @@ function allocate(mode){
   const capR=tb.rc.map(L=>L.length*per);
   for(let r=0;r<2;r++){
     const champs=tb.rc[r];
-    const pool=order.filter(m=>two?!asg[m.id][r]:!asg[m.id].some(Boolean));
+    const pool=order.filter(m=>two?!asg[m.id][r]:!asg[m.id].some(Boolean)).sort((a,b)=>(asg[a.id].some(Boolean)?1:0)-(asg[b.id].some(Boolean)?1:0));
     const quota=two?Infinity:Math.ceil(pool.length*capR[r]/Math.max(1,capR.slice(r).reduce((a,b)=>a+b,0)));
     let n=0;
     pool.forEach(m=>{
@@ -2723,7 +2807,8 @@ function allocate(mode){
   batch(()=>{ mem.forEach(m=>{ const a=asg[m.id], p=peer[m.id]; put('members',{id:m.id,r1:a[0],r2:a[1],r3:'',p1:p[0],p2:p[1]}); }); put('cfg',{id:'cfg-main',tableMode:mode,seatsUsed:per}); });
   const none=mem.filter(m=>!asg[m.id].some(Boolean)).length;
   const best=mem.filter(m=>asg[m.id].some(id=>id&&S_(id,m)===3)).length;
-  toast(none?`${none} members have no Champion turn. See the red list.`:`Seated by industry fit at ${per} a table: ${best} of ${mem.length} meet a best-fit Champion.`); render(true);
+  const once=two?mem.filter(m=>asg[m.id].filter(Boolean).length===1).length:0;
+  toast(none?`${none} members have no Champion turn. See the red list.`:`Seated by industry fit at ${per} a table: ${best} of ${mem.length} meet a best-fit Champion${once?`; ${once} get one Champion and a peer table`:''}.`); render(true);
 }
 
 /* ================= wiring ================= */
@@ -2758,7 +2843,7 @@ function render(force){
   $('#tabs').innerHTML=GR.map(g=>`<button class="tab${g===G?' on':''}" data-tab="${g[1][0]}"${g===G?' aria-current="page"':''}>${icon(g[0])}<span>${esc(g[0]==='Event day'?'Day':g[0])}</span></button>`).join('');
   document.body.dataset.page=TAB;
   const sub=$('#subtabs'); sub.hidden=G[1].length<2; sub.innerHTML=G[1].length<2?'':G[1].map(k=>`<button class="stab${k===TAB?' on':''}" data-tab="${k}"${k===TAB?' aria-current="page"':''}>${esc(TABS.find(t=>t[0]===k)[1])}</button>`).join('');
-  const V={today:vToday,day:vDay,show:vShow,roadmap:vRoadmap,team:vTeam,crew:vCrew,champions:vChampions,members:vMembers,tables:vTables,sponsors:vSponsors,venue:vVenue,budget:vBudget,playbook:vPlaybook,setup:vSetup};
+  const V={today:vToday,day:vDay,show:vShow,roadmap:vRoadmap,team:vTeam,crew:vCrew,champions:vChampions,members:vMembers,tables:vTables,sponsors:vSponsors,venue:vVenue,budget:vBudget,payments:vPayments,playbook:vPlaybook,setup:vSetup};
   $('#main').innerHTML=V[TAB]();
   people();
   tickCue();
@@ -2793,7 +2878,7 @@ function onChange(e){
   if(el.closest('dialog')) return;
   if(el.id==='fileMembers'){ if(el.files[0]) importMembers(el.files[0]); el.value=''; return; }
   if(el.id==='fileJson'){ const f=el.files[0]; el.value=''; if(!f) return; f.text().then(t=>{ try{ const j=JSON.parse(t); if(!j.data) throw 0;
-    if(j.type==='notc-private-pack'){ if(needsUpgrade()){ toast('Update the plan first (Today), then load the pack'); return; } if(confirm('Load the private data pack? It fills in the budget, sponsor amounts and venue contract details'+(Sync.on()?' for the whole team':' in this browser')+'. Nothing is removed.')) loadPack(j); return; }
+    if(j.type==='notc-private-pack'){ if(needsUpgrade()){ toast('Update the plan first (Today), then load the pack'); return; } if(confirm((j.title?j.title+'. ':'Load the private data pack? It fills in the budget, sponsor amounts and venue contract details. ')+(Sync.on()?'It reaches the whole team':'It stays in this browser')+'. Nothing is removed.')) undoable(()=>loadPack(j)); return; }
     if(!confirm('Replace the hub’s data with this backup?')) return; COLLS.forEach(c=>S.data[c]=(j.data[c]||[]).map(r=>Object.assign(r,Sync.on()?{_d:1,_v:(r._v||0)+1}:{}))); save(); Sync.soon(); render(true); toast('Backup restored'); }catch(_){ toast('That file is not a hub backup'); } }); return; }
   if(el.id==='s-user'){ S.local.user=el.value.trim(); save(); return; }
   if(el.hasAttribute('data-cut')||el.hasAttribute('data-cut-min')){

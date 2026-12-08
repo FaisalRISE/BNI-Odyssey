@@ -234,7 +234,35 @@ button:focus-visible{outline:3px solid #4375bc;outline-offset:2px}
   .stream{padding:10px}.stream-line{align-items:flex-start}
   .task-summary .selector{min-height:40px}
 }
+/* print-only pages: run of show by segment, table lists by round */
+.print-only{display:none}
+.seat-m{all:unset;cursor:pointer;border-radius:6px;padding:1px 3px;margin:-1px -3px}
+.seat-m:hover{background:var(--gold-bg,#f6efdf)}.seat-m:focus-visible{outline:2px solid #997536}
+.seat-add{margin:4px 0 0;font-size:13px}
 @media print{
+  @page{size:A4;margin:12mm}
+  .print-only{display:block}
+  .pp{break-after:page;page-break-after:always;font-size:11pt;color:#000}
+  .pp:last-child{break-after:auto;page-break-after:auto}
+  .pp-h{border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px}
+  .pp-t{font-size:13pt;font-weight:700;letter-spacing:.02em}
+  .pp-h h1{font-size:24pt;line-height:1.15;margin:2px 0 4px;color:#000;letter-spacing:-.01em}
+  .pp-h p{margin:0;font-size:10.5pt;color:#333}
+  .pp-cues{width:100%;border-collapse:collapse}
+  .pp-cues td{vertical-align:top;padding:7px 6px;border-bottom:1px solid #bbb}
+  .pp-cues tr{break-inside:avoid;page-break-inside:avoid}
+  .pp-cues .t{width:62px;font-weight:700;white-space:nowrap}.pp-cues .m{width:44px;text-align:right;white-space:nowrap}
+  .pp-cues b{font-size:12pt}.pp-cues p{margin:3px 0 0;font-size:10pt;line-height:1.35}
+  .pp-cues .k{font-size:9.5pt;color:#333;margin-top:3px}
+  .pp-foot{margin-top:10px;font-size:9pt;color:#555}
+  .pr-grid{columns:2;column-gap:9mm}
+  .pr-t{break-inside:avoid;page-break-inside:avoid;margin:0 0 4.5mm;display:inline-block;width:100%}
+  .pr-t h2{font-size:14pt;margin:0;color:#000;border-bottom:1px solid #000;padding-bottom:1px}
+  .pr-t .o{font-size:8.5pt;color:#444;margin:1px 0 2px}
+  .pr-t ol{margin:0;padding-left:18px}.pr-t li{font-size:10.5pt;line-height:1.3}
+  .pr-t li span{color:#444;font-size:9pt}
+  .pp-r .pp-h{margin-bottom:8px;padding-bottom:5px}.pp-r .pp-h h1{font-size:22pt}
+  main{padding:0!important}input.vh{display:none!important}
   .top,nav.tabs,.no-print,#toast{display:none!important}
   body{background:var(--card)}
   main{padding:0;max-width:none}
@@ -1824,7 +1852,7 @@ function vShow(){
   const prog=rows.filter(x=>x.r&&['stage','panel','tables','close'].includes(x.r.ph)).reduce((a,x)=>a+num(x.r.dur),0);
   const buf=rows.filter(x=>x.slack!==undefined&&x.before&&x.slack!==0);
   let ph=null;
-  return `<h2>Run of show</h2><p class="sub">Times cascade from the fixed anchors at 5, 6, 7, 8 and 9 PM. Change a segment’s minutes and everything after it moves.</p>
+  return `<div class="no-print"><h2>Run of show</h2><p class="sub">Times cascade from the fixed anchors at 5, 6, 7, 8 and 9 PM. Change a segment’s minutes and everything after it moves. Print gives each segment its own page.</p>
   <div class="itin">${ITIN.map(([time,name],i)=>{
     const cues=rows.filter(x=>x.r), start=17*60+i*60, end=i===4?23*60:start+60;
     const at=cues.findIndex(x=>x.r.fixed&&toMin(x.r.fixed)===start);
@@ -1844,7 +1872,17 @@ function vShow(){
       <td><details${UI.showDetail?' open':''}><summary><b>${esc(r.seg)}</b> ${r.owner?chip(r.owner):''}${r.fixed?chip('fixed','c-gold'):''}</summary><div class="cue-detail">${r.detail?`<p>${esc(r.detail)}</p>`:''}${r.who?chip('Who: '+r.who):''} ${r.screen?chip('Screen: '+r.screen,'c-gold'):''}</div></details></td>
       <td class="num">${quick('show',r,'dur','Edit minutes','duration')}</td>
       <td class="no-print nowrap"><button class="btn ghost sm" data-act="mv" data-d="-1" data-id="${esc(r.id)}" aria-label="Move up">↑</button><button class="btn ghost sm" data-act="mv" data-d="1" data-id="${esc(r.id)}" aria-label="Move down">↓</button><button class="btn ghost sm" data-act="edit" data-c="show" data-id="${esc(r.id)}">Edit</button></td></tr>`;
-  }).join('')}</tbody></table></div>`;
+  }).join('')}</tbody></table></div></div>${rosPrint(rows)}`;
+}
+// Printed run of show: one page per segment, with only that segment's heading
+function rosPrint(rows){
+  const cues=rows.filter(x=>x.r), segs=[];
+  const pre=cues.filter(x=>x.start<17*60);
+  if(pre.length) segs.push({time:`${fmtT(pre[0].start)}–${fmtT(17*60)}`,name:'Before doors: crew and set-up',desc:'Core team, AV, décor, volunteers and Champion Hosts',list:pre});
+  ITIN.forEach(([time,name,desc],i)=>{ const a=17*60+i*60, b=i===4?Infinity:a+60; const list=cues.filter(x=>x.start>=a&&x.start<b); if(list.length) segs.push({time,name,desc,list}); });
+  return `<div class="print-only">${segs.map((g,k)=>`<section class="pp"><header class="pp-h"><div class="pp-t">${esc(g.time)}</div><h1>${esc(g.name)}</h1><p>${esc(g.desc)}</p></header>
+    <table class="pp-cues"><tbody>${g.list.map(x=>{ const r=x.r; return `<tr><td class="t">${fmtT(x.start)}</td><td><b>${esc(r.seg)}</b>${r.detail?`<p>${esc(r.detail)}</p>`:''}${r.who||r.screen||r.owner?`<div class="k">${[r.who?'Who: '+esc(r.who):'',r.screen?'Screen: '+esc(r.screen):'',r.owner?'Owner: '+esc(r.owner):''].filter(Boolean).join(' · ')}</div>`:''}</td><td class="m">${num(r.dur)} min</td></tr>`; }).join('')}</tbody></table>
+    <div class="pp-foot">Night of the Champions · Sunday 13 December · Run of show · ${k+1} of ${segs.length}</div></section>`).join('')}</div>`;
 }
 
 function selectWorkstream(name, additive){
@@ -2087,18 +2125,52 @@ function vTables(){
     const seated=(m,i)=>m['r'+i]&&tb.rc[i-1].some(d=>d.id===m['r'+i]);
     const none=mem.filter(m=>!seated(m,1)&&!seated(m,2));
     board=`<div class="row mt no-print" style="margin-bottom:8px"><h3 style="margin:0">Who sits where</h3><span class="sp"></span><button class="btn sm" data-act="print">Print table lists</button><button class="btn sm danger" data-act="clearAlloc">Clear</button></div>
+    <p class="small muted no-print" style="margin:-2px 0 8px">Tap a name to move them or send them to the peer table. “+ Add” seats someone at that table.</p>
     ${any?(none.length?`<div class="callout red"><p><b>No Champion turn (${none.length}):</b> ${none.map(m=>esc(m.name)).join(', ')}</p></div>`:'<p class="small" style="color:var(--green)">Every attending member has a Champion turn.</p>'):''}
     <div class="board">${tb.champs.map(d=>`<div class="card tcard"><h3>${esc(champLabel(d.id))}</h3><div class="small muted">${esc(d.org)}${d.host?' · host '+esc(d.host):''}${d.topics?' · '+esc(d.topics):''}</div>${pick[d.id]?`<div class="small" style="margin-top:4px">${chip('First pick','c-gold')} ${esc(pick[d.id].join(', '))}</div>`:''}
-      ${[1,2].map(i=>{ const hosting=tb.rc[i-1].some(x=>x.id===d.id), list=mem.filter(m=>m['r'+i]===d.id); return `<div class="rnd">Round ${i} · ${hosting?list.length:'not hosting'}</div>${hosting?(list.length?`<ol>${list.map(m=>{ const f=fitScore(d,m); return `<li>${esc(m.name)} <span class="small muted">${esc(m.category||'')}</span>${f>=2?' '+chip(FIT_LABEL[f],f===3?'c-green':''):''}</li>`; }).join('')}</ol>`:'<div class="small muted">Nobody yet</div>'):''}`; }).join('')}</div>`).join('')}</div>
-    ${any?`<div class="card mt"><h3>Peer tables</h3>${[1,2].map(i=>{ const P=mem.filter(m=>!seated(m,i)), g={}; P.forEach(m=>{ const k=m['p'+i]||'?'; (g[k]=g[k]||[]).push(m.name); }); return `<div class="small" style="margin-top:6px"><b>Round ${i}: ${P.length} at peer tables</b>${Object.keys(g).sort().map(k=>`<div class="muted"><b>${esc(k)}</b> · ${g[k].map(esc).join(', ')}</div>`).join('')}</div>`; }).join('')}<p class="small muted">Before their Champion turn: sharpen the question. After it: one action, one date, one peer.</p></div>`:''}`;
+      ${[1,2].map(i=>{ const hosting=tb.rc[i-1].some(x=>x.id===d.id), list=mem.filter(m=>m['r'+i]===d.id).sort((a,b)=>a.name.localeCompare(b.name)); return `<div class="rnd">Round ${i} · ${hosting?list.length:'not hosting'}</div>${hosting?(list.length?`<ol>${list.map(m=>{ const f=fitScore(d,m); return `<li><button class="seat-m" data-act="seatEdit" data-id="${esc(m.id)}">${esc(m.name)}</button> <span class="small muted">${esc(m.company||m.category||'')}</span>${f>=2?' '+chip(FIT_LABEL[f],f===3?'c-green':''):''}</li>`; }).join('')}</ol>`:'<div class="small muted">Nobody yet</div>')+`<button class="btn ghost sm seat-add" data-act="seatAdd" data-d="${esc(d.id)}" data-r="${i}">+ Add</button>`:''}`; }).join('')}</div>`).join('')}</div>
+    ${any?`<div class="card mt"><h3>Peer tables</h3>${[1,2].map(i=>{ const P=mem.filter(m=>!seated(m,i)).sort((a,b)=>a.name.localeCompare(b.name)), g={}; P.forEach(m=>{ const k=m['p'+i]||'?'; (g[k]=g[k]||[]).push(m); }); return `<div class="small" style="margin-top:6px"><b>Round ${i}: ${P.length} at peer tables</b>${Object.keys(g).sort().map(k=>`<div class="muted"><b>${esc(k)}</b> · ${g[k].map(m=>`<button class="seat-m" data-act="seatEdit" data-id="${esc(m.id)}">${esc(m.name)}</button>`).join(', ')}</div>`).join('')}</div>`; }).join('')}<p class="small muted">Before their Champion turn: sharpen the question. After it: one action, one date, one peer.</p></div>`:''}`;
   }
   board+=seatingShare();
-  return `<h2>Tables</h2><p class="sub">Members are seated by industry fit: each Champion's best-fit industries (on the Champion form) are matched to members' business categories. A seat counts only when a Champion has said yes to that round.</p>
+  return `<div class="no-print"><h2>Tables</h2><p class="sub">Members are seated by industry fit: each Champion's best-fit industries (on the Champion form) are matched to members' business categories. A seat counts only when a Champion has said yes to that round.</p>
   <div class="card">${tbSummary(tb,true)}
     <details class="dq mt"><summary class="small">Settings</summary><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));margin-top:8px">
       ${inp('tmMembers','Members attending (0 = use registered)')}${inp('seats','Seats per table')}${inp('roundMins','Minutes per round')}${inp('overhead','Minutes for welcome and wrap')}</div></details></div>
-  ${board}`;
+  ${board}</div>${tb.ok?tablesPrint():''}`;
 }
+// Printed table lists: one page per round; Champion names lead, members with their company
+function tablesPrint(){
+  const R=seatingRounds().filter(x=>x.tables.length); if(!R.length) return '';
+  const li=m=>`<li><b>${esc(m.name)}</b>${m.company?` <span>${esc(m.company)}</span>`:''}</li>`;
+  return `<div class="print-only">${R.map(x=>`<section class="pp pp-r"><header class="pp-h"><div class="pp-t">${esc(x.time)}</div><h1>Round ${x.i}</h1><p>Night of the Champions · Sunday 13 December · Sofitel BKC</p></header>
+    <div class="pr-grid">${x.tables.map(t=>`<div class="pr-t"><h2>${esc(champLabel(t.d.id))}</h2><div class="o">${esc(t.d.org||'')}${t.d.host?' · host '+esc(t.d.host):''}</div><ol>${t.list.map(li).join('')}</ol></div>`).join('')}
+    ${x.peer.length?`<div class="pr-t"><h2>Peer table</h2><div class="o">Meeting their Champion in the other round</div><ol>${x.peer.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(li).join('')}</ol></div>`:''}</div></section>`).join('')}</div>`;
+}
+// Move, add or remove one member's seats
+function openSeat(mid,addD,addR){
+  const tb=tableMaths(), dlg=$('#dlg'), mem=attending().slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const per=num(cfg().seatsUsed)||tb.seats;
+  const opts=(i,cur)=>{ const L={}; mem.forEach(m=>{ const v=m['r'+i]; if(v) L[v]=(L[v]||0)+1; });
+    return `<option value="">Peer table</option>${tb.rc[i-1].map(d=>`<option value="${esc(d.id)}"${d.id===cur?' selected':''}>${esc(champLabel(d.id))} (${L[d.id]||0} of ${per})</option>`).join('')}`; };
+  const where=m=>[1,2].map(i=>'R'+i+' '+(champLabel(m['r'+i])||'peer')).join(', ');
+  const m0=mid&&get('members',mid);
+  dlg.innerHTML=`<form id="seat-form"><div class="dlg-h"><h3>${m0?esc(m0.name):'Add to '+esc(champLabel(addD))+', Round '+addR}</h3><button class="btn ghost" type="button" data-x>Close</button></div>
+    <div class="dlg-b">${m0?`<p class="small muted">${esc(m0.company||m0.category||'')}</p>`:`<label class="f" for="seat-m">Member</label><select id="seat-m" name="m"><option value="">Choose a member</option>${mem.map(m=>`<option value="${esc(m.id)}">${esc(m.name)} (now ${esc(where(m))})</option>`).join('')}</select>`}
+    ${[1,2].map(i=>`<label class="f" for="seat-r${i}">Round ${i}</label><select id="seat-r${i}" name="r${i}">${opts(i,m0?m0['r'+i]:(addR===i?addD:''))}</select>`).join('')}
+    <p class="small muted">Peer table means they meet a Champion only in the other round. To take someone off the event, change their registration in Members.</p></div>
+    <div class="dlg-f">${m0?'<button type="button" class="btn" data-open-member>Open member</button>':''}<span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri" type="submit">Save</button></div></form>`;
+  const f=dlg.querySelector('form');
+  if(!m0) f.elements.m.onchange=()=>{ const m=get('members',f.elements.m.value); if(!m) return; [1,2].forEach(i=>{ f.elements['r'+i].value=(addR===i?addD:(m['r'+i]||'')); }); };
+  const om=f.querySelector('[data-open-member]'); if(om) om.onclick=()=>{ dlg.close(); openForm('members',mid); };
+  f.onsubmit=e=>{ e.preventDefault(); const id=m0?mid:f.elements.m.value, m=get('members',id); if(!m){ toast('Choose a member'); return; }
+    const r1=f.elements.r1.value, r2=f.elements.r2.value;
+    if(r1&&r1===r2){ toast('Pick two different Champions, or the peer table for one round'); return; }
+    undoable(()=>{ put('members',{id,r1,r2,p1:r1?'':(m.p1||'A'),p2:r2?'':(m.p2||'A')}); dlg.close(); render(true);
+      const over=[1,2].filter(i=>{ const v=i===1?r1:r2; return v&&attending().filter(x=>x['r'+i]===v).length>per; });
+      toast(`${m.name}: Round 1 ${champLabel(r1)||'peer table'}, Round 2 ${champLabel(r2)||'peer table'}${over.length?`. Round ${over.join(' and ')} table now has more than ${per}`:''}`); }); };
+  dlg.showModal(); (m0?f.elements.r1:f.elements.m).focus();
+}
+
 
 function vSponsors(){
   const SPs=all('sponsors'), F=finance();
@@ -2725,8 +2797,10 @@ const ACT = {
   seatMsgs:()=>{ UI.seatMsgs=!UI.seatMsgs; },
   addTeamMember:()=>openTeamPerson((all('team').find(isCore)||all('team')[0]).id,'',true),
   ans:el=>{ const m=get('members',el.dataset.id), k=el.dataset.k, v=m[k]===el.dataset.v?'':el.dataset.v; put('members',{id:m.id,[k]:v}); toast(m.name+': '+(v==='yes'?'answered':v==='missed'?'missed':'cleared')); render(true); },
+  seatEdit:el=>openSeat(el.dataset.id),
+  seatAdd:el=>openSeat(null,el.dataset.d,+el.dataset.r),
   clearAlloc:()=>{ if(!confirm('Clear every member’s table allocation?')) return; batch(()=>all('members').forEach(m=>{ if(m.r1||m.r2||m.r3||m.p1||m.p2) put('members',{id:m.id,r1:'',r2:'',r3:'',p1:'',p2:''}); })); render(true); },
-  print:()=>{ if(TAB==='show'&&!UI.showDetail){ UI.showDetail=true; render(true); } window.print(); },
+  print:()=>{ window.print(); },
   importMembers:()=>$('#fileMembers').click(),
   exportMembers,
   payments:()=>openPayments(),

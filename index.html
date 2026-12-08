@@ -572,6 +572,14 @@ dialog:has(#frm){border-left:1px solid var(--line);border-radius:20px 0 0 20px}
 details.tk-donebox>summary{cursor:pointer;list-style:none;font-weight:600;color:var(--muted);padding:10px 0}
 details.tk-donebox>summary::-webkit-details-marker{display:none}
 
+#toast{display:flex;align-items:center;gap:12px}
+#toast.has-undo{pointer-events:auto}
+.toast-undo{border:0;background:none;color:var(--gold2);font:inherit;font-weight:700;padding:6px 4px;cursor:pointer;min-height:32px}
+:root[data-theme=dark] .toast-undo{color:#14162d}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .toast-undo{color:#14162d}}
+.door-in{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.change-row{padding:6px 0;border-top:1px solid var(--line);gap:10px;flex-wrap:nowrap}
+.change-row:first-of-type{border-top:0}
 /* ===== responsive ===== */
 @media (max-width:900px){.hero{grid-template-columns:1fr}.today-grid{grid-template-columns:1fr}.when{display:none}}
 @media (max-width:760px){
@@ -1287,7 +1295,30 @@ const chip = (t,c='') => `<span class="chip ${c}">${esc(t)}</span>`;
 const ST_CLS = {'Done':'c-green','In progress':'c-blue','Blocked':'c-red','Confirmed':'c-green','Tentative':'c-amber','Invited':'c-blue','Declined':'c-red','Paid':'c-green','Registered':'c-blue','Cancelled':'c-red','Agreed':'c-blue','Invoiced':'c-amber','Pitched':'c-amber','Open slot':'c-gold','Open':'c-amber','Decided':'c-green','Watching':'c-blue','Closed':'c-green','High':'c-red','Medium':'c-amber'};
 const stChip = s => chip(s||'—', ST_CLS[s]||'');
 function sel(c,id,k,opts,v,extra=''){ const list = opts.includes(v)||v===undefined||v===''?opts:[v,...opts]; return `<select class="inl" data-chg="${c}" data-id="${esc(id)}" data-k="${k}" ${extra} aria-label="${esc(k)}">${list.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`; }
-function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),3200); }
+function toast(msg,o){
+  if(REC&&!(o&&o.undo)){ REC_MSG=msg; return; }
+  const t=$('#toast'); t.innerHTML=`<span>${esc(msg)}</span>${o&&o.undo?'<button type="button" class="toast-undo" data-act="undo">Undo</button>':''}`;
+  t.classList.add('on'); t.classList.toggle('has-undo',!!(o&&o.undo)); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),o&&o.undo?8000:3200);
+}
+/* Undo: every tap, form save or delete can be taken back from the toast. */
+let REC=null, REC_MSG='', UNDO=null;
+const META_K=['id','u','by','ed','_d','_v'];
+function track(c,id){ if(!REC||!id) return; const k=c+'|'+id; if(REC.has(k)) return; const r=S.data[c].find(x=>x.id===id); REC.set(k,{c,id,prev:r?JSON.parse(JSON.stringify(r)):null}); }
+function undoable(fn,label){
+  if(REC) return fn();
+  REC=new Map(); REC_MSG=''; let out;
+  try{ out=fn(); } finally { const items=[...REC.values()], msg=REC_MSG; REC=null; REC_MSG='';
+    if(items.length){ UNDO={items}; toast(msg||label||'Saved',{undo:true}); } else if(msg) toast(msg); }
+  return out;
+}
+function undoLast(){
+  const U=UNDO; if(!U) return; UNDO=null;
+  batch(()=>U.items.forEach(({c,id,prev})=>{ const cur=get(c,id);
+    if(!prev){ if(cur&&!cur.del) remove(c,id); return; }
+    const rec={id}; Object.keys(cur||{}).forEach(k=>{ if(!META_K.includes(k)&&!(k in prev)) rec[k]=''; });
+    Object.keys(prev).forEach(k=>{ if(!META_K.includes(k)) rec[k]=prev[k]; }); rec.del=!!prev.del; put(c,rec); }));
+  render(true); toast('Undone');
+}
 function download(name, text, type='text/plain'){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
 async function copyText(text){ try{ await navigator.clipboard.writeText(text); return true; }catch(e){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} ta.remove(); return ok; } }
 
@@ -1362,12 +1393,13 @@ function batch(fn){ BATCH=true; try{ fn(); } finally { BATCH=false; save(); Sync
 const all = c => S.data[c].filter(r=>!r.del);
 const get = (c,id) => S.data[c].find(r=>r.id===id);
 function put(c, rec){
+  track(c, rec.id);
   let r = get(c, rec.id);
   if(r) Object.assign(r, rec); else { r = Object.assign({}, rec); S.data[c].push(r); }
   r.u = Date.now(); r.by = S.local.user || ''; r.ed = 1; r._d = 1; r._v = (r._v||0)+1;
   save(); if(!BATCH) Sync.soon(); return r;
 }
-function remove(c,id){ const r=get(c,id); if(r){ r.del=true; r.u=Date.now(); r._d=1; r._v=(r._v||0)+1; save(); Sync.soon(); } }
+function remove(c,id){ track(c,id); const r=get(c,id); if(r){ r.del=true; r.u=Date.now(); r._d=1; r._v=(r._v||0)+1; save(); Sync.soon(); } }
 function cfg(){ return get('cfg','cfg-main') || put('cfg', Object.assign({id:'cfg-main'}, CFG_DEFAULT)); }
 const clean = r => { const o={}; Object.keys(r).forEach(k=>{ if(!['id','u','by','del','_d','_v'].includes(k)) o[k]=r[k]; }); return o; };
 const dirtyCount = () => COLLS.reduce((a,c)=>a+S.data[c].filter(r=>r._d).length,0);
@@ -1565,7 +1597,7 @@ const CL_RULES = [
 function guessCluster(cat){ const c=String(cat||'').toLowerCase(); if(!c) return ''; for(const [cl,keys] of CL_RULES) if(keys.some(k=>c.includes(k))) return cl; return ''; }
 
 /* ================= views ================= */
-const UI = {workstreams:[],multiWorkstream:false,owner:'All',st:'Open',who:'all',openTasks:{},q:'',mq:'',mreg:'All',mcl:'All',mdet:'All details',lastFocus:null};
+const UI = {workstreams:[],multiWorkstream:false,owner:'All',st:'Open',who:'all',openTasks:{},q:'',mq:'',mreg:'Attending',mcl:'All',mdet:'All details',lastFocus:null};
 const TABS = [['today','Today'],['show','Run of show'],['roadmap','Tasks'],['team','Team'],['crew','Team & volunteers'],['champions','Champions'],['members','Members'],['tables','Tables'],['sponsors','Sponsors'],['budget','Budget'],['venue','Venue'],['day','Event day'],['playbook','Playbook'],['setup','Setup']];
 const ICON = {
   'Today':'<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-9.5Z"/>',
@@ -1751,16 +1783,18 @@ function dayNow(){
 function champLabel(id){ const d=id&&get('digs',id); return d?(d.name==='Attendee to be named'?d.org:d.name):''; }
 function dayDoor(){
   const M=all('members'), paid=M.filter(m=>IN_ROOM.includes(m.reg)), inN=paid.filter(m=>m.cin).length;
-  const q=(UI.dq||'').toLowerCase().trim();
-  let L=q?M.filter(m=>[m.name,m.company].join(' ').toLowerCase().includes(q)):paid.filter(m=>!m.cin);
-  L=L.sort((a,b)=>slug(a.name).localeCompare(slug(b.name))).slice(0,q?12:300);
+  const q=(UI.dq||'').toLowerCase().trim(), view=UI.dview==='in'?'in':'wait';
+  const inL=paid.filter(m=>m.cin).sort((a,b)=>String(b.cin).localeCompare(String(a.cin)));
+  let L=q?M.filter(m=>[m.name,m.company].join(' ').toLowerCase().includes(q)):view==='in'?inL:paid.filter(m=>!m.cin);
+  if(q||view!=='in') L=L.sort((a,b)=>slug(a.name).localeCompare(slug(b.name)));
+  L=L.slice(0,q?12:300);
   const rnd=(m,i)=>'R'+i+' · '+(m['r'+i]?champLabel(m['r'+i]):m['p'+i]?'Peer table '+m['p'+i]:'—');
   return `<div class="row" style="margin:0 0 10px"><div class="nowstat"><b>${inN}</b> / ${paid.length} checked in</div></div>
   <input type="search" class="bigsearch" placeholder="Name or company" data-filter="dq" value="${esc(UI.dq||'')}" aria-label="Find a member">
-  <p class="small muted">${q?L.length+' found':L.length+' expected, not yet arrived'}</p>
+  ${q?`<p class="small muted">${L.length} found</p>`:`<div class="chips" role="group" aria-label="Show" style="margin:8px 0"><button type="button" class="fchip" data-act="doorView" data-v="wait" aria-pressed="${view==='wait'}">Arriving<span class="n">${paid.length-inN}</span></button><button type="button" class="fchip" data-act="doorView" data-v="in" aria-pressed="${view==='in'}">Checked in<span class="n">${inN}</span></button></div>`}
   <div class="doorlist">${L.map(m=>{ const ok=IN_ROOM.includes(m.reg);
     return `<div class="card door"><div style="flex:1;min-width:0"><b>${esc(m.name)}</b><div class="small muted">${esc(m.company||'')}</div><div class="row" style="margin-top:4px">${ok?chip(m.reg==='Sponsor seat'?'Sponsor seat':'Paid',m.reg==='Sponsor seat'?'c-gold':'c-green')+chip(rnd(m,1))+chip(rnd(m,2)):chip(m.reg==='Registered'?'Not paid':'Not registered','c-red')}</div></div>
-      ${ok?(m.cin?`<button class="btn" data-act="checkin" data-id="${esc(m.id)}" data-undo="1">In ${fmtT(toMin(m.cin))} · undo</button>`:`<button class="btn pri" data-act="checkin" data-id="${esc(m.id)}">Check in</button>`):'<span class="small pri-High">Payments desk</span>'}</div>`; }).join('')||'<p class="muted">Nobody matches.</p>'}</div>`;
+      ${ok?(m.cin?`<div class="door-in"><span class="small">In at ${fmtT(toMin(m.cin))}${m.by?' by '+esc(m.by):''}</span><button class="btn sm" data-act="checkin" data-id="${esc(m.id)}" data-undo="1">Undo check-in</button></div>`:`<button class="btn pri" data-act="checkin" data-id="${esc(m.id)}">Check in</button>`):'<span class="small pri-High">Payments desk</span>'}</div>`; }).join('')||`<p class="muted">${q?'Nobody matches.':view==='in'?'Nobody checked in yet.':'Everyone is in.'}</p>`}</div>`;
 }
 function dayTables(){
   const tb=tableMaths(), mem=attending(), r=UI.dr==='2'?2:1, k='ans'+r;
@@ -1919,7 +1953,7 @@ function vCrew(){
   const people=crewDirectory(), filter=UI.crewType||'Everyone', search=personKey(UI.crewSearch);
   const groups={'Everyone':()=>true,'Core team':a=>a.core,'Event-day roles':a=>a.kind==='roles','Volunteers':a=>a.volunteer};
   const rows=people.filter(p=>p.assignments.some(groups[filter])&&personKey([p.name,p.member?.company,...p.assignments.map(a=>a.label)].join(' ')).includes(search));
-  return `<header class="plan-heading"><h2>Team &amp; volunteers</h2><button class="btn pri" data-act="newVolunteer">Add volunteer</button></header>
+  return `<header class="plan-heading"><h2>Team &amp; volunteers</h2><div class="row"><button class="btn pri" data-act="addTeamMember">Add team member</button><button class="btn" data-act="newVolunteer">Add volunteer</button></div></header>
   <div class="filters"><input type="search" data-filter="crewSearch" aria-label="Search team and volunteers" placeholder="Search name, company or duty" value="${esc(UI.crewSearch)}">
   ${Object.entries(groups).map(([label,matches])=>`<button class="choice" data-act="crewFilter" data-key="${label}" aria-pressed="${filter===label}">${label} · ${people.filter(p=>p.assignments.some(matches)).length}</button>`).join('')}</div>
   <div class="row results-head"><h3>${rows.length} ${rows.length===1?'person':'people'}</h3><span class="sp"></span><button class="btn sm" data-tab="team">Manage workstreams</button></div>
@@ -1986,7 +2020,8 @@ function vMembers(){
   const F=finance(), Mall=all('members');
   if(!Mall.length) return `<h2>Members</h2><div class="card empty"><h3>No members loaded yet</h3><p>Import <b>members-PRIVATE.csv</b> (name, company, category, cluster, contacts) or the MCOM Buddy Report Excel (names only).<br>The file is read in this browser; with team sync on, it goes to your private Google Sheet. It never goes to GitHub.</p><div class="row"><button class="btn pri" data-act="importMembers">Import the chapter list</button><button class="btn" data-act="add" data-c="members">Add one member</button><button class="btn" data-act="payments">Record payments</button></div></div>`;
   let M=Mall.slice().sort((a,b)=>slug(a.name).localeCompare(slug(b.name)));
-  if(UI.mreg!=='All') M=M.filter(m=>(m.reg||'Not yet')===UI.mreg);
+  if(UI.mreg==='Attending') M=M.filter(m=>IN_ROOM.includes(m.reg)||m.reg==='Registered');
+  else if(UI.mreg!=='All') M=M.filter(m=>(m.reg||'Not yet')===UI.mreg);
   if(UI.mcl!=='All') M=M.filter(m=>(m.cluster||'')===UI.mcl);
   if(UI.mq){ const q=UI.mq.toLowerCase(); M=M.filter(m=>[m.name,m.company,m.category].join(' ').toLowerCase().includes(q)); }
   const DET={'Form not in':m=>!m.formAt,'No photo':m=>!m.photo,'No logo':m=>!m.logo,'No question':m=>!m.q,'No clients':m=>!m.clients};
@@ -2011,7 +2046,7 @@ function vMembers(){
   ${S.meta.formUrl?`<div class="callout"><p><b>Member details form</b> · members fill it in themselves. <button class="btn sm" data-act="copyForm">Copy the form link</button></p></div>`:''}
   <div class="filters member-tools no-print">
     <input type="search" placeholder="Search name, company, category" data-filter="mq" value="${esc(UI.mq)}" aria-label="Search members">
-    <label class="filter-label">Status<select data-filter="mreg" aria-label="Registration">${['All',...REG_ST].map(o=>`<option${o===UI.mreg?' selected':''}>${esc(o)}</option>`).join('')}</select></label>
+    <label class="filter-label">Status<select data-filter="mreg" aria-label="Registration">${['Attending','All',...REG_ST].map(o=>`<option${o===UI.mreg?' selected':''}>${esc(o)}</option>`).join('')}</select></label>
     <label class="filter-label">Details<select data-filter="mdet" aria-label="Details">${['All details','Form not in','No photo','No logo','No question','No clients'].map(o=>`<option${o===UI.mdet?' selected':''}>${esc(o)}</option>`).join('')}</select></label>
     <label class="filter-label">Cluster<select data-filter="mcl" aria-label="Cluster">${['All',...CLUSTERS,''].map(o=>`<option value="${esc(o)}"${o===UI.mcl?' selected':''}>${esc(o||'(no cluster)')}</option>`).join('')}</select></label>
     <div class="tool-actions"><button class="btn pri sm" data-act="payments">Record payments</button><button class="btn sm" data-act="add" data-c="members">Add member</button><details class="file-menu"><summary class="btn sm">Import / Export</summary><div><button class="btn ghost sm" data-act="importMembers">Import</button><button class="btn sm" data-act="exportMembers">Download CSV</button></div></details></div>
@@ -2036,7 +2071,7 @@ function tbSummary(tb, withButtons=true){
     <div class="card kpi"><div class="l">Each turn</div><div class="v">${tb.mins.toFixed(1)}<span class="small muted"> min</span></div><div class="n">${tb.seats} seats, ${tb.talk} min of talk</div></div></div>
   <p style="margin:0 0 8px">${chip(st[1],st[0])}</p>
   ${tb.early.length?`<p class="small">Leaving early: ${tb.early.map(d=>esc(d.name)+' ('+fmtT(toMin(d.stay))+')').join(', ')}</p>`:''}
-  ${withButtons?`<div class="row no-print"><button class="btn gold sm" data-act="alloc" data-mode="one"${tb.ok?'':' disabled'}>Allocate: one turn each</button>${tb.ok&&tb.secured>=2*tb.m?'<button class="btn sm" data-act="alloc" data-mode="two">Allocate: two turns each</button>':''}</div>`:''}`;
+  ${withButtons?`<div class="row no-print">${tb.ok&&tb.stretch>=2*tb.m?'<button class="btn gold sm" data-act="alloc" data-mode="two">Seat by industry: a Champion in both rounds</button>':''}<button class="btn sm${tb.ok&&tb.stretch>=2*tb.m?'':' gold'}" data-act="alloc" data-mode="one"${tb.ok?'':' disabled'}>Seat by industry: one Champion each</button></div>`:''}`;
 }
 
 function vTables(){
@@ -2051,10 +2086,10 @@ function vTables(){
     board=`<div class="row mt no-print" style="margin-bottom:8px"><h3 style="margin:0">Who sits where</h3><span class="sp"></span><button class="btn sm" data-act="print">Print table lists</button><button class="btn sm danger" data-act="clearAlloc">Clear</button></div>
     ${any?(none.length?`<div class="callout red"><p><b>No Champion turn (${none.length}):</b> ${none.map(m=>esc(m.name)).join(', ')}</p></div>`:'<p class="small" style="color:var(--green)">Every attending member has a Champion turn.</p>'):''}
     <div class="board">${tb.champs.map(d=>`<div class="card tcard"><h3>${esc(champLabel(d.id))}</h3><div class="small muted">${esc(d.org)}${d.host?' · host '+esc(d.host):''}${d.topics?' · '+esc(d.topics):''}</div>${pick[d.id]?`<div class="small" style="margin-top:4px">${chip('First pick','c-gold')} ${esc(pick[d.id].join(', '))}</div>`:''}
-      ${[1,2].map(i=>{ const hosting=tb.rc[i-1].some(x=>x.id===d.id), list=mem.filter(m=>m['r'+i]===d.id); return `<div class="rnd">Round ${i} · ${hosting?list.length:'not hosting'}</div>${hosting?(list.length?`<ol>${list.map(m=>`<li>${esc(m.name)} <span class="small muted">${esc(m.category||'')}</span></li>`).join('')}</ol>`:'<div class="small muted">Nobody yet</div>'):''}`; }).join('')}</div>`).join('')}</div>
+      ${[1,2].map(i=>{ const hosting=tb.rc[i-1].some(x=>x.id===d.id), list=mem.filter(m=>m['r'+i]===d.id); return `<div class="rnd">Round ${i} · ${hosting?list.length:'not hosting'}</div>${hosting?(list.length?`<ol>${list.map(m=>{ const f=fitScore(d,m); return `<li>${esc(m.name)} <span class="small muted">${esc(m.category||'')}</span>${f>=2?' '+chip(FIT_LABEL[f],f===3?'c-green':''):''}</li>`; }).join('')}</ol>`:'<div class="small muted">Nobody yet</div>'):''}`; }).join('')}</div>`).join('')}</div>
     ${any?`<div class="card mt"><h3>Peer tables</h3>${[1,2].map(i=>{ const P=mem.filter(m=>!seated(m,i)), g={}; P.forEach(m=>{ const k=m['p'+i]||'?'; (g[k]=g[k]||[]).push(m.name); }); return `<div class="small" style="margin-top:6px"><b>Round ${i}: ${P.length} at peer tables</b>${Object.keys(g).sort().map(k=>`<div class="muted"><b>${esc(k)}</b> · ${g[k].map(esc).join(', ')}</div>`).join('')}</div>`; }).join('')}<p class="small muted">Before their Champion turn: sharpen the question. After it: one action, one date, one peer.</p></div>`:''}`;
   }
-  return `<h2>Tables</h2><p class="sub">One Champion turn for every member. A seat counts only when a Champion has said yes to that round.</p>
+  return `<h2>Tables</h2><p class="sub">Members are seated by industry fit: each Champion's best-fit industries (on the Champion form) are matched to members' business categories. A seat counts only when a Champion has said yes to that round.</p>
   <div class="card">${tbSummary(tb,true)}
     <details class="dq mt"><summary class="small">Settings</summary><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));margin-top:8px">
       ${inp('tmMembers','Members attending (0 = use registered)')}${inp('seats','Seats per table')}${inp('roundMins','Minutes per round')}${inp('overhead','Minutes for welcome and wrap')}</div></details></div>
@@ -2186,6 +2221,15 @@ function vPlaybook(){
   <div class="play">${pbHTML()}</div>`;
 }
 
+const COLL_NAME={tasks:'Task',show:'Run of show',team:'Workstream',roles:'Role',digs:'Champion',members:'Member',sponsors:'Sponsor',budget:'Budget',decisions:'Decision',risks:'Risk',venue:'Venue'};
+function recentChanges(){
+  const L=[]; COLLS.forEach(c=>{ if(c==='cfg') return; S.data[c].forEach(r=>{ if(r.u>0) L.push({c,r}); }); });
+  L.sort((a,b)=>b.r.u-a.r.u);
+  const what=(c,r)=>r.del?'Deleted':c==='members'&&r.cin?'Checked in '+r.cin:c==='tasks'&&r.status==='Done'?'Marked done':'Edited';
+  const when=u=>{ const d=new Date(u); return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); };
+  return `<div class="card"><h3>Recent changes</h3><p class="small muted">Who changed what. To reverse a mistake, open the item and change it back, or tap Undo on the message right after a change.</p>
+  ${L.slice(0,15).map(({c,r})=>`<div class="row change-row"><span class="small muted" style="min-width:96px">${esc(when(r.u))}</span><span style="flex:1;min-width:0"><b>${esc(r[TITLE_K[c]]||r.name||r.title||r.id)}</b> <span class="small muted">${esc(COLL_NAME[c]||c)} · ${esc(what(c,r))}</span></span><span class="small">${esc(r.by||'')}</span>${r.del?'':`<button class="btn ghost sm" data-act="edit" data-c="${c}" data-id="${esc(r.id)}">Open</button>`}</div>`).join('')||'<p class="muted">No changes yet.</p>'}</div>`;
+}
 function vSetup(){
   const on=Sync.on();
   return `<header class="plan-heading page-heading"><h2>Setup & sync</h2><button class="btn sm" data-act="theme">Light or dark</button></header><p class="sub">Turn on team sync so everyone edits the same plan, load the member list, and back up or export the plan.</p>
@@ -2222,6 +2266,7 @@ function vSetup(){
     <div class="row"><button class="btn pri" data-act="importMembers">Import members</button><button class="btn" data-act="exportMembers">Download members CSV</button></div></div>
   <div class="card"><h3>Plan for review</h3><p class="small">A single Markdown file with the run of show, roadmap, Champions, sponsors, budget, venue terms, decisions, risks and the playbook. The member list and all phone numbers and email addresses are left out.</p>
     <div class="row"><button class="btn pri" data-act="exportMD">Download plan</button><button class="btn" data-act="copyMD">Copy plan</button></div></div>
+  ${recentChanges()}
   <div class="card"><h3>Backup</h3><p class="small">A full copy of the hub’s data as a file, including members. Keep it private.</p>
     <div class="row"><button class="btn" data-act="exportJson">Download backup</button><button class="btn" data-act="importJson">Restore from backup</button>${needsUpgrade()?'<button class="btn" data-act="upgradePlan">Update the plan</button>':''}${on?'':'<button class="btn danger" data-act="reset">Reset to the starter plan</button>'}</div></div>
   <div class="card"><h3>Host it on GitHub Pages</h3><ol class="steps">
@@ -2238,7 +2283,7 @@ const SCHEMA = {
   show:{n:'segment',f:[fld('seg','Segment'),fld('dur','Minutes','number'),fld('fixed','Fixed start (leave blank to follow the previous segment)','time'),fld('ph','Phase','select',Object.keys(PHASES)),fld('who','Who / where'),fld('detail','What happens','area'),fld('screen','On screen'),fld('owner','Owner','person')]},
   team:{n:'workstream',f:[fld('ws','Workstream'),fld('lead','Lead','crew'),fld('team','Suggested chapter roles'),fld('resp','Responsible for','area')]},
   roles:{n:'role',f:[fld('role','Role'),fld('person','Person','crew'),fld('volunteer','Volunteer assignment','select',['No','Yes']),fld('where','Where / when'),fld('notes','Notes','area')]},
-  digs:{n:'Champion',f:[fld('name','Name'),fld('org','Company'),fld('title','Title / role'),fld('status','Status','select',DIG_ST),fld('calendar','Calendar block','select',['Not recorded','Blocked']),fld('committeeNotes','Committee briefing notes (unverified)','area'),fld('host','Champion Host (member)','person'),fld('panel','Stage role','select',['Panel 1','Panel 2','Felicitation only','Not decided']),fld('t1','Hosts Round 1 (8:04)?','select',['Yes','No','Ask']),fld('t2','Hosts Round 2 (8:34)?','select',['Yes','No','Ask']),fld('topics','Two topics they enjoy'),fld('arrive','Arrival time','time'),fld('stay','Leaving at','time'),fld('clusters','Most relevant to members in','multi',CLUSTERS),fld('diet','Dietary or special needs'),fld('ach','Achievements for the intro slide','area'),fld('qs','Panel questions and notes','area')]},
+  digs:{n:'Champion',f:[fld('name','Name'),fld('org','Company'),fld('title','Title / role'),fld('status','Status','select',DIG_ST),fld('calendar','Calendar block','select',['Not recorded','Blocked']),fld('committeeNotes','Committee briefing notes (unverified)','area'),fld('host','Champion Host (member)','person'),fld('panel','Stage role','select',['Panel 1','Panel 2','Felicitation only','Not decided']),fld('t1','Hosts Round 1 (8:04)?','select',['Yes','No','Ask']),fld('t2','Hosts Round 2 (8:34)?','select',['Yes','No','Ask']),fld('topics','Two topics they enjoy'),fld('arrive','Arrival time','time'),fld('stay','Leaving at','time'),fld('clusters','Most relevant to members in','multi',CLUSTERS),fld('fit','Best-fit industries for the round tables (comma separated)'),fld('diet','Dietary or special needs'),fld('ach','Achievements for the intro slide','area'),fld('qs','Panel questions and notes','area')]},
   members:{n:'member',f:[fld('name','Name'),fld('company','Company'),fld('category','Category'),fld('cluster','Cluster','select',['',...CLUSTERS]),fld('phone','Phone'),fld('email','Email'),fld('reg','Registration','select',REG_ST),fld('paid','Amount paid (₹)','number'),fld('mode','Payment mode','select',['','UPI','Bank transfer','Cash','Cheque','Gateway']),fld('utr','Payment reference (UTR)'),fld('pdate','Payment date','date'),fld('reel','Reel details received','select',['No','Yes']),fld('designation','Designation'),fld('website','Website'),fld('profile','Business profile (about 50 words)','area'),fld('offerings','Products and services','area'),fld('usp','What sets your business apart?','area'),fld('achievements','Achievements approved for publication','area'),fld('connections','Connections or opportunities sought','area'),fld('productImages','High-resolution product image links','area'),fld('q','Question for the Champions’ Table','area'),fld('clients','Top 3 clients','area'),fld('consent','OK to show in the Reel and roster','select',['','Yes','No']),fld('photo','Photo (Drive link)'),fld('logo','Logo (Drive link)'),fld('r1','Round 1 table','champ'),fld('r2','Round 2 table','champ'),fld('notes','Notes','area')]},
   sponsors:{n:'sponsor',f:[fld('memberId','Sponsoring chapter member','sponsorMember'),fld('name','Sponsor display name / brand'),fld('tier','Type','select',['Title','Co-sponsor','Trophy','Gift','Hospitality','In-kind','Other']),fld('status','Status','select',SP_ST),fld('amount','Amount (₹)','number'),fld('recv','Received so far (₹)','number'),fld('contact','Contact person and phone'),fld('owner','Managed by','person'),fld('champ','First pick of Champion (one round)','champ'),fld('rep','Who attends for them (no ₹6,000 fee; separate names with commas)','person'),fld('hot','Hot Seat date','date'),fld('notes','Notes','area')]},
   budget:{n:'budget line',f:[fld('type','Type','select',['Expense','Income']),fld('cat','Category'),fld('item','Item'),fld('est','Estimate (₹)','number'),fld('allowance','Unbudgeted forecast allowance (₹)','number'),fld('quote','Quote (₹)','number'),fld('act','Actual (₹)','number'),fld('paidAmt','Paid so far (₹)','number'),fld('zero','Confirmed at ₹0 (free or waived)','select',['','Yes']),fld('vendor','Vendor'),fld('due','Payment due','date'),fld('basis','Basis or source','area'),fld('notes','Notes','area')]},
@@ -2249,6 +2294,7 @@ const SCHEMA = {
 const PREFIX = {tasks:'tk',show:'rs',team:'ws',roles:'ro',digs:'dg',members:'m',sponsors:'sp',budget:'bg',decisions:'dc',risks:'rk',venue:'vn'};
 function fieldHTML(f,v,record){
   if(f.t==='crew')return crewPicker(f.l,v,record?.[f.k+'MemberId']);
+  if(f.k==='fit'&&!v&&record) v=FIT_DEFAULT[personKey(record.name)]||'';
   const id='f-'+f.k, lab=`<label class="f" for="${id}">${esc(f.l)}</label>`;
   if(f.t==='sponsorMember'){
     const members=all('members').sort((a,b)=>String(a.name).localeCompare(String(b.name)));
@@ -2262,13 +2308,15 @@ function fieldHTML(f,v,record){
   const type={number:'number',date:'date',time:'time'}[f.t]||'text';
   return lab+`<input id="${id}" name="${f.k}" type="${type}" ${f.t==='person'?'list="people"':''} ${f.t==='number'?'min="0" step="any"':''} value="${esc(v)}">`;
 }
-function openTeamPerson(id,original){
-  const w=get('team',id), dlg=$('#dlg');
+function openTeamPerson(id,original,pick){
+  let w=get('team',id); const dlg=$('#dlg');
+  const where=pick?`<label class="f" for="tp-ws">Add to</label><select id="tp-ws" name="tpWs">${all('team').map(t=>`<option value="${esc(t.id)}"${t.id===id?' selected':''}>${esc(t.ws)}${isCore(t)?' (core team)':''}</option>`).join('')}</select>`:`<p>${esc(w.ws)}</p>`;
   dlg.innerHTML=`<form id="team-person"><div class="dlg-h"><h3>${original?'Edit':'Add'} team member</h3><button class="btn ghost" type="button" data-x>Close</button></div>
-    <div class="dlg-b"><p>${esc(w.ws)}</p>${crewPicker('Person',original,w.rosterLinks?.find(link=>link.name===original)?.memberId)}</div>
+    <div class="dlg-b">${where}${crewPicker('Person',original,w.rosterLinks?.find(link=>link.name===original)?.memberId)}</div>
     <div class="dlg-f">${original?'<button type="button" class="btn danger" data-unassign>Remove from team</button>':''}<span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri" type="submit">Save</button></div></form>`;
   const form=dlg.querySelector('form'), input=form.elements.crewRoster;
   function saveAssignment(remove){
+    if(pick&&form.elements.tpWs){ id=form.elements.tpWs.value; w=get('team',id); }
     const latest=get('team',id);
     if(!latest||latest.del){ dlg.close(); render(true); toast('This workstream was removed'); return; }
     const person=remove?{name:'',id:''}:readCrew(form);
@@ -2283,9 +2331,9 @@ function openTeamPerson(id,original){
     if(!remove)rosterLinks.push({name,memberId:person.id});
     put('team',{id,assignees,rosterLinks}); dlg.close(); render(true); toast(remove?'Removed from workstream':'Team member saved');
   }
-  form.onsubmit=e=>{ e.preventDefault(); saveAssignment(false); };
+  form.onsubmit=e=>{ e.preventDefault(); undoable(()=>saveAssignment(false)); };
   const unassign=form.querySelector('[data-unassign]');
-  if(unassign) unassign.onclick=()=>{ if(confirm('Remove '+original+' from '+w.ws+'?')) saveAssignment(true); };
+  if(unassign) unassign.onclick=()=>{ if(confirm('Remove '+original+' from '+w.ws+'?')) undoable(()=>saveAssignment(true)); };
   dlg.showModal(); input.focus();
 }
 let FORM=null;
@@ -2307,6 +2355,9 @@ function openForm(c,id,defaults,checksOnly=false){
 document.addEventListener('submit',e=>{
   if(e.target.id==='lockfrm'){ e.preventDefault(); login(); return; }
   if(e.target.id!=='frm') return; e.preventDefault();
+  undoable(()=>saveForm(e),'Saved');
+});
+function saveForm(e){
   const {c,id}=FORM, sch=SCHEMA[c], fd=new FormData(e.target), rec={id:id||uid(PREFIX[c])};
   if(c==='digs'||(c==='sponsors'&&!e.target.querySelector('#deliverable-fields').hidden)){
     for(const [key] of c==='digs'?DIG_CHECKS:SP_CHECKS){
@@ -2351,7 +2402,7 @@ document.addEventListener('submit',e=>{
   $('#dlg').close();
   const note=c==='sponsors'?sponsorSeats(get('sponsors',rec.id)):'';
   render(true); toast(note||'Saved');
-});
+}
 /* A sponsor's representatives attend without the ₹6,000 fee: they get a sponsor seat (a plate and a table turn) and appear at the door. */
 function sponsorSeats(sp){
   if(!sp||!sp.rep||sp.status==='Declined') return '';
@@ -2367,9 +2418,9 @@ function sponsorSeats(sp){
 }
 $('#dlg').addEventListener('click',e=>{
   if(e.target.closest('[data-x]')) $('#dlg').close();
-  if(e.target.closest('[data-del]')){ if(FORM.c==='members' && memberSponsorships(FORM.id).length){toast('Reassign or remove the linked sponsorship first');return;} if(confirm('Delete this '+SCHEMA[FORM.c].n+'?')){ remove(FORM.c,FORM.id); $('#dlg').close(); render(true); toast('Deleted'); } }
+  if(e.target.closest('[data-del]')){ if(FORM.c==='members' && memberSponsorships(FORM.id).length){toast('Reassign or remove the linked sponsorship first');return;} if(confirm('Delete this '+SCHEMA[FORM.c].n+'?')){ undoable(()=>{ remove(FORM.c,FORM.id); $('#dlg').close(); render(true); toast('Deleted'); }); } }
   const ck=e.target.closest('.ck'); if(ck){ const i=ck.querySelector('input'); setTimeout(()=>ck.classList.toggle('on',i.checked)); }
-  const pa=e.target.closest('[data-pay]'); if(pa) payAct(pa.dataset.pay);
+  const pa=e.target.closest('[data-pay]'); if(pa) undoable(()=>payAct(pa.dataset.pay));
 });
 
 /* ================= record payments (paste a list of names) ================= */
@@ -2586,8 +2637,10 @@ const ACT = {
   alloc:el=>allocate(el.dataset.mode),
   dayMode:el=>{ UI.day=el.dataset.m; render(true); },
   showDetail:()=>{ UI.showDetail=!UI.showDetail; render(true); },
-  checkin:el=>{ put('members',{id:el.dataset.id,cin:el.dataset.undo?'':nowHM()}); render(true); },
-  ans:el=>{ const m=get('members',el.dataset.id), k=el.dataset.k; put('members',{id:m.id,[k]:m[k]===el.dataset.v?'':el.dataset.v}); render(true); },
+  checkin:el=>{ const m=get('members',el.dataset.id); put('members',{id:m.id,cin:el.dataset.undo?'':nowHM()}); toast((el.dataset.undo?'Check-in removed: ':'Checked in: ')+m.name); render(true); },
+  doorView:el=>{ UI.dview=el.dataset.v; render(true); },
+  addTeamMember:()=>openTeamPerson((all('team').find(isCore)||all('team')[0]).id,'',true),
+  ans:el=>{ const m=get('members',el.dataset.id), k=el.dataset.k, v=m[k]===el.dataset.v?'':el.dataset.v; put('members',{id:m.id,[k]:v}); toast(m.name+': '+(v==='yes'?'answered':v==='missed'?'missed':'cleared')); render(true); },
   clearAlloc:()=>{ if(!confirm('Clear every member’s table allocation?')) return; batch(()=>all('members').forEach(m=>{ if(m.r1||m.r2||m.r3||m.p1||m.p2) put('members',{id:m.id,r1:'',r2:'',r3:'',p1:'',p2:''}); })); render(true); },
   print:()=>{ if(TAB==='show'&&!UI.showDetail){ UI.showDetail=true; render(true); } window.print(); },
   importMembers:()=>$('#fileMembers').click(),
@@ -2607,19 +2660,39 @@ const ACT = {
   toggleGs:()=>{ UI.showGs=!UI.showGs; render(true); },
   jump:(el,e)=>{ e.preventDefault(); const t=document.getElementById(el.dataset.to); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); }
 };
+/* Industry fit: each Champion's best-fit industries (editable on the Champion form) are matched
+   against each member's business category. 3 = named industry and same cluster, 2 = named industry, 1 = same cluster. */
+const FIT_DEFAULT={
+  'manan shah':'real estate, construction, lawyer, legal, interior, furniture, plywood, laminate, door, window, glass, bathroom, plumbing, kitchen, electrical, home automation, security, facilities, render, walkthrough, prefab, auction, architect, building, fire',
+  'chattanathan devarajan':'logistics, freight, customs, supply chain, warehouse, packaging, thermocol, cfo, stock, mutual fund, insurance, loan, bank, forex, agri, commodity',
+  'pritam shah':'food, dairy, supplement, nutrition, packaging, distribution, advertising, outdoor, media, ad films, human resources, trophies, gifting, silver, pipe, manufacturing, spices',
+  'nikhil barshikar':'education, stem, academics, learning, coach, training, human resources, cfo, stock, mutual fund, office furniture, office chairs, kids',
+  'zuzer lucknowala':'event, wedding, hospitality, makeup, stylist, tailoring, jewellery, silver, watches, trophies, awards, set design, exhibition, decor, travel, cruise, holidays, canvas, artist, pre owned cars',
+  'neil patil':'travel, holidays, cruise, forex, car rental, bpo, call centre, insurance, software, cyber, office furniture, office chairs',
+  'shivshankar lature':'telecom, electrical, contractor, infrastructure, pipe, fabrication, prefab, security, facilities, tax, lawyer, cfo, solar, fire, doors, windows',
+  'madhu mantena':'film, video, ad films, media, creative, makeup, stylist, eyewear, tailoring, jewellery, watches, canvas, artist, render, coach, pre owned cars',
+  'samar singh':'electronics, mobile, home automation, security, cyber, bpo, call centre, logistics, freight, customs, packaging, thermocol, advertising, outdoor, stem, cloud, computer, tax'
+};
+const fitWords=d=>String(d.fit||FIT_DEFAULT[personKey(d.name)]||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
+function fitScore(d,m){ const cat=String(m.category||'').toLowerCase(), named=fitWords(d).some(w=>cat.includes(w)), same=(d.clusters||[]).includes(m.cluster); return named?(same?3:2):same?1:0; }
+const FIT_LABEL=['Open seat','Broad fit','Good fit','Best fit'];
 function allocate(mode){
   const tb=tableMaths(); if(!tb.ok){ toast('No Champion has said yes to a round yet'); return; }
   const mem=attending(); if(!mem.length){ toast('No registered or paid members yet'); return; }
   if(mem.some(m=>m.r1||m.r2) && !confirm('Replace the current table allocation?')) return;
   const two=mode==='two', need=two?mem.length*2:mem.length;
   const per=tb.cr*tb.seats>=need?tb.seats:tb.seats+1;
-  const fits=(d,m)=>(d.clusters||[]).includes(m.cluster);
   const asg={}; mem.forEach(m=>asg[m.id]=['','']);
   const load=[{},{}]; tb.rc.forEach((L,r)=>L.forEach(d=>load[r][d.id]=0));
+  const fixed=new Set();
   // a sponsor's first pick: one turn with the Champion they chose
   all('sponsors').filter(s=>SP_COMMITTED.includes(s.status)&&s.champ&&s.rep).forEach(s=>{ const m=mem.find(x=>slug(x.name)===slug(String(s.rep).split(',')[0])); if(!m||asg[m.id].some(Boolean)) return;
-    for(let r=0;r<2;r++){ if(load[r][s.champ]!==undefined&&load[r][s.champ]<per){ asg[m.id][r]=s.champ; load[r][s.champ]++; break; } } });
-  const order=mem.slice().sort((a,b)=>tb.champs.filter(d=>fits(d,a)).length-tb.champs.filter(d=>fits(d,b)).length||a.name.localeCompare(b.name));
+    for(let r=0;r<2;r++){ if(load[r][s.champ]!==undefined&&load[r][s.champ]<per){ asg[m.id][r]=s.champ; load[r][s.champ]++; fixed.add(m.id+'|'+r); break; } } });
+  // a Champion's host (the member who invited them) sits at their table first
+  tb.champs.forEach(d=>{ const m=d.host&&mem.find(x=>personKey(x.name)===personKey(d.host)||personKey(x.name).startsWith(personKey(d.host)+' ')); if(!m) return;
+    for(let r=0;r<2;r++){ if(load[r][d.id]!==undefined&&load[r][d.id]<per&&!asg[m.id][r]&&!asg[m.id].includes(d.id)&&(two||!asg[m.id].some(Boolean))){ asg[m.id][r]=d.id; load[r][d.id]++; fixed.add(m.id+'|'+r); break; } } });
+  const S_=(id,m)=>{ const d=get('digs',id); return d?fitScore(d,m):0; };
+  const order=mem.slice().sort((a,b)=>tb.champs.filter(d=>fitScore(d,a)>=2).length-tb.champs.filter(d=>fitScore(d,b)>=2).length||a.name.localeCompare(b.name));
   const capR=tb.rc.map(L=>L.length*per);
   for(let r=0;r<2;r++){
     const champs=tb.rc[r];
@@ -2630,15 +2703,27 @@ function allocate(mode){
       if(n>=quota) return;
       const cand=champs.filter(d=>load[r][d.id]<per&&!asg[m.id].includes(d.id));
       if(!cand.length) return;
-      cand.sort((x,y)=>(fits(x,m)?0:1)-(fits(y,m)?0:1)||load[r][x.id]-load[r][y.id]||x.name.localeCompare(y.name));
+      cand.sort((x,y)=>fitScore(y,m)-fitScore(x,m)||load[r][x.id]-load[r][y.id]||x.name.localeCompare(y.name));
       asg[m.id][r]=cand[0].id; load[r][cand[0].id]++; n++;
     });
+  }
+  // improve: swap two members' tables in a round, or move one to a free seat, when the fit gets better
+  for(let pass=0;pass<4;pass++){ let better=false;
+    for(let r=0;r<2;r++){ const o=1-r, seated=mem.filter(m=>asg[m.id][r]&&!fixed.has(m.id+'|'+r));
+      seated.forEach(m=>{ tb.rc[r].forEach(d=>{ const cur=asg[m.id][r]; if(d.id===cur||asg[m.id][o]===d.id||load[r][d.id]>=per) return;
+        if(fitScore(d,m)>S_(cur,m)){ load[r][cur]--; load[r][d.id]++; asg[m.id][r]=d.id; better=true; } }); });
+      for(let i=0;i<seated.length;i++) for(let j=i+1;j<seated.length;j++){ const a=seated[i], b=seated[j], ca=asg[a.id][r], cb=asg[b.id][r];
+        if(ca===cb||asg[a.id][o]===cb||asg[b.id][o]===ca) continue;
+        if(S_(cb,a)+S_(ca,b)>S_(ca,a)+S_(cb,b)){ asg[a.id][r]=cb; asg[b.id][r]=ca; better=true; } }
+    }
+    if(!better) break;
   }
   const peer={}; mem.forEach(m=>peer[m.id]=['','']);
   for(let r=0;r<2;r++){ const P=mem.filter(m=>!asg[m.id][r]).sort((a,b)=>String(a.cluster||'').localeCompare(String(b.cluster||''))||a.name.localeCompare(b.name)); const g=Math.max(1,Math.ceil(P.length/5)); P.forEach((m,i)=>{ peer[m.id][r]=String.fromCharCode(65+(i%g)); }); }
   batch(()=>{ mem.forEach(m=>{ const a=asg[m.id], p=peer[m.id]; put('members',{id:m.id,r1:a[0],r2:a[1],r3:'',p1:p[0],p2:p[1]}); }); put('cfg',{id:'cfg-main',tableMode:mode,seatsUsed:per}); });
   const none=mem.filter(m=>!asg[m.id].some(Boolean)).length;
-  toast(none?`${none} members have no Champion turn. See the red list.`:`Allocated at ${per} seats a table.`); render(true);
+  const best=mem.filter(m=>asg[m.id].some(id=>id&&S_(id,m)===3)).length;
+  toast(none?`${none} members have no Champion turn. See the red list.`:`Seated by industry fit at ${per} a table: ${best} of ${mem.length} meet a best-fit Champion.`); render(true);
 }
 
 /* ================= wiring ================= */
@@ -2686,11 +2771,13 @@ function render(force){
 document.addEventListener('click',e=>{
   if(e.target.closest('dialog')) return;
   const a=e.target.closest('[data-act]');
-  if(a && ACT[a.dataset.act] && a.tagName!=='INPUT'){ ACT[a.dataset.act](a,e); return; }
-  if(a && (a.dataset.act==='toggleTask'||a.dataset.act==='toggleStep')){ ACT[a.dataset.act](a); return; }
+  if(a && a.dataset.act==='undo'){ undoLast(); return; }
+  if(a && ACT[a.dataset.act] && a.tagName!=='INPUT'){ undoable(()=>ACT[a.dataset.act](a,e)); return; }
+  if(a && (a.dataset.act==='toggleTask'||a.dataset.act==='toggleStep')){ undoable(()=>ACT[a.dataset.act](a)); return; }
   const t=e.target.closest('[data-tab]'); if(t){ e.preventDefault(); go(t.dataset.tab); }
 });
-document.addEventListener('change',e=>{
+document.addEventListener('change',e=>{ undoable(()=>onChange(e)); });
+function onChange(e){
   const el=e.target;
   if(el.id==='f-tier'&&FORM.c==='sponsors'){
     el.form.querySelector('#deliverable-fields').hidden=el.value==='In-kind';
@@ -2725,7 +2812,7 @@ document.addEventListener('change',e=>{
     if(c==='members'&&k==='reg'&&v==='Paid'){ const m=get('members',id); if(!num(m.paid)) rec.paid=num(cfg().price); if(!m.pdate) rec.pdate=todayStr(); }
     put(c,rec); render(true);
   }
-});
+}
 document.addEventListener('input',e=>{ const el=e.target; if(el.dataset&&el.dataset.filter){ if(el.dataset.filter==='ws'){ selectWorkstream(el.value,false); UI.multiWorkstream=false; } else UI[el.dataset.filter]=el.value; render(true); } });
 document.addEventListener('focusout',()=>{ if(PENDING) setTimeout(()=>{ if(!isTyping()) render(true); },50); });
 window.addEventListener('hashchange',()=>{ if(readJoin()){ Sync.start(); render(true); return; } const h=tabOf(location.hash.slice(1)); if(TABS.some(t=>t[0]===h)&&h!==TAB){ TAB=h; render(true); } });

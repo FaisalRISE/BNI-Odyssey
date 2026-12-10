@@ -1135,29 +1135,31 @@ const SEED = (()=>{
 
   const mananQs = 'Insight: “Around 2013 the group moved from infrastructure contracts, including ports, to building homes. What changed when your customer became the homebuyer?”\nInsight: “You’ve said that if Mumbai has to grow, it has to grow inward. In Ghatkopar you brought ten buildings together into one project. What does it take to win that many housing societies’ trust?”\nBuild: “Tardeo, Pali Hill, even Miami: where is MICL building next?”\nPartner: “A tower needs hundreds of vendors: lifts, tiles, electrical, fire, security. What gets a vendor onto your approved list, and what gets them removed?”';
   const D = [
-    {name:'Manan Shah',org:'Man Infraconstruction Ltd (MICL Group)',title:'Managing Director',status:'Confirmed',panel:'Panel 1',clusters:[CL.BE,CL.IS],qs:mananQs},
-    {name:'Chattanathan Devarajan',org:'Arya.ag',title:'Co-founder',status:'Confirmed',panel:'Panel 1',clusters:[CL.IS,CL.PF],qs:'See the Panel Question Bank doc.'},
+    {name:'Manan Shah',org:'Man Infraconstruction Ltd (MICL Group)',title:'Managing Director',status:'Confirmed',panel:'Panel 1',dayHost:'Pramod Prabhakar',tables:'Yes',clusters:[CL.BE,CL.IS],qs:mananQs},
+    {name:'Chattanathan Devarajan',org:'Arya.ag',title:'Co-founder',status:'Confirmed',panel:'Panel 1',dayHost:'Aniket Kulkarni',tables:'Yes',clusters:[CL.IS,CL.PF],qs:'See the Panel Question Bank doc.'},
     {name:'Ridhi Khosla Jalan',org:'Anomalia · Ridhi Khosla Jalan Studio',title:'Designer and co-founder',status:'Confirmed',panel:'Panel 1',clusters:[CL.BE,CL.GB,CL.PS],qs:'See the Panel Question Bank doc.'},
-    {name:'Pritam Shah',org:'Parag Milk Foods (Gowardhan)',title:'Title to confirm',status:'Confirmed',panel:'Panel 2',clusters:[CL.IS,CL.HW,CL.GB],qs:'See the Panel Question Bank doc.'},
-    {name:'Nikhil Barshikar',org:'Imarticus Learning',title:'Founder',status:'Confirmed',panel:'Panel 2',clusters:[CL.PF],qs:'See the Panel Question Bank doc.'},
-    {name:'Zuzer Lucknowala',org:'Party Cruisers Ltd',title:'Title to confirm',status:'Confirmed',panel:'Panel 2',clusters:[CL.GB,CL.PS],qs:'See the Panel Question Bank doc.'},
+    {name:'Pritam Shah',org:'Parag Milk Foods (Gowardhan)',title:'Title to confirm',status:'Confirmed',panel:'Panel 2',dayHost:'Pavan Jain',tables:'Yes',clusters:[CL.IS,CL.HW,CL.GB],qs:'See the Panel Question Bank doc.'},
+    {name:'Nikhil Barshikar',org:'Imarticus Learning',title:'Founder',status:'Confirmed',panel:'Panel 2',dayHost:'Rahul Agrawal',tables:'Yes',clusters:[CL.PF],qs:'See the Panel Question Bank doc.'},
+    {name:'Zuzer Lucknowala',org:'Party Cruisers Ltd',title:'Title to confirm',status:'Confirmed',panel:'Panel 2',dayHost:'Bhavika Karwarkar',tables:'Yes',clusters:[CL.GB,CL.PS],qs:'See the Panel Question Bank doc.'},
     {name:'Sunil Gupta',org:'Yotta Data Services',title:'Co-founder & CEO',status:'Tentative',host:'Raj Shetty',clusters:[CL.BE,CL.PF]},
     {name:'Reza Kabul',org:'ARK Reza Kabul Architects',title:'Architect',status:'Tentative',host:'Rohin',clusters:[CL.BE]},
     {name:'Dr Nandita Palshetkar',org:'IVF and fertility specialist',title:'Confirm preferred title',status:'Tentative',host:'Abhinav Walia',clusters:[CL.HW]},
     {name:'Arnav Mehta',org:'Blue Star Diamonds',title:'',status:'Tentative',host:'John',clusters:[CL.GB,CL.PS]},
-    {name:'Neil Patil',org:'Veena World',title:'',status:'Tentative',host:'Anosh',clusters:[CL.PS,CL.PF]},
-    {name:'Samar Singh',org:'Indkal Technologies (Wobble)',title:'',status:'Tentative',host:'Aniket',clusters:[CL.PF,CL.IS]},
-    {name:'Shivshankar Lature',org:'Suyog Telematics',title:'',status:'Tentative',host:'Aniket',clusters:[CL.BE,CL.PF]},
+    {name:'Neil Patil',org:'Veena World',title:'',status:'Confirmed',host:'Anosh',dayHost:'Ameet Talreja',tables:'Yes',clusters:[CL.PS,CL.PF]},
+    {name:'Samar Singh',org:'Indkal Technologies (Wobble)',title:'',status:'Confirmed',host:'Aniket',dayHost:'Srinivas V',tables:'Yes',clusters:[CL.PF,CL.IS]},
+    {name:'Shivshankar Lature',org:'Suyog Telematics',title:'',status:'Confirmed',host:'Aniket',dayHost:'Shailesh Parwatkar',tables:'Yes',clusters:[CL.BE,CL.PF]},
     {name:'Avnish Chhabria',org:'Wellbeing Nutrition',title:'Founder',status:'Tentative',host:'Firdaus',clusters:[CL.HW,CL.GB]},
     {name:'Amit Raj',org:'EatClub Brands (Mojo Pizza, BOX8)',title:'Co-founder',status:'Tentative',host:'Priti',clusters:[CL.GB,CL.IS,CL.BE]},
     {name:'Nibhrant Shah',org:'Isprava',title:'Founder',status:'Tentative',host:'Firdaus',clusters:[CL.BE,CL.PS]},
-    {name:'Madhu Mantena',org:'Mad Man Films',title:'Producer',status:'Tentative',host:'Aashi',clusters:[CL.GB,CL.PS]},
+    {name:'Madhu Mantena',org:'Mad Man Films',title:'Producer',status:'Check with host',host:'Aashi',clusters:[CL.GB,CL.PS]},
     {name:'Vishal Jumani',org:'Supreme Universal',title:'',status:'Tentative',host:'Dipen',clusters:[CL.BE]},
     {name:'Girish Goenka',org:'Piramal Realty',title:'Role to confirm',status:'Tentative',clusters:[CL.BE]},
     {name:'Attendee to be named',org:'Satellite Developers (Group Satellite)',title:'',status:'Tentative',clusters:[CL.BE]},
     {name:'Attendee to be named',org:'Unique Chains',title:'',status:'Tentative',host:'Karan',clusters:[CL.GB]},
     {name:'Attendee to be named',org:'Opium Eyewear',title:'',status:'Tentative',host:'Kruti',clusters:[CL.GB,CL.HW]},
-    {name:'Attendee to be named',org:'Society Tea',title:'',status:'Tentative',host:'Kruti',clusters:[CL.GB,CL.IS]}
+    {name:'Attendee to be named',org:'Society Tea',title:'',status:'Tentative',host:'Kruti',clusters:[CL.GB,CL.IS]},
+    {name:'Shilpa Kabra',org:'Architect',title:'Architect',status:'Confirmed',dayHost:'Amaan Lakhani',tables:'Yes',clusters:[CL.BE]},
+    {name:'Attendee to be named',org:'Interior Designer (to be confirmed)',title:'',status:'Confirmed',tables:'Yes',clusters:[CL.BE]}
   ].map(o=>Object.assign({host:'',panel:'Not decided',tables:'Ask',stay:'',arrive:'',diet:'',ach:'',qs:'',phone:''},o));
 
   const SP = [

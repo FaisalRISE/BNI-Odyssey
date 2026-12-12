@@ -992,6 +992,7 @@ const LS_KEY = 'notc-hub-v1';
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbyojcmsmbH-eHWQeSIBV4z4AIZg5-j1kwUskD8wMynaAo_HZ3pmuebcArd5FfxlcGUKPw/exec';
 const COLLS = ['cfg','show','tasks','team','roles','digs','members','sponsors','budget','decisions','risks','venue'];
 const PLAN_V = 3;
+const HUB_BUILD = '12 Dec 2026 · 11:15 PM';
 const ITIN = [['5:00–5:45 PM','Meet & Greet with the Dignitaries','Welcome, meet & greet and open networking, 5:00–5:40',17*60,17*60+45,'arrive'],['5:45–6:35 PM','Introductions','Opening address, sponsors, members, introduction to the panels',17*60+45,18*60+35,'stage'],['6:35–7:55 PM','The Champions’ Panels','Panel 1 6:35–7:05 · Panel 2 7:15–7:55',18*60+35,19*60+55,'panel'],['7:55–8:55 PM','Exclusive Roundtable Conversations','Round 1 7:55–8:25 · Round 2 8:25–8:55 · up to 7 members a table, about 3 minutes each',19*60+55,20*60+55,'tables'],['8:55 PM','Vote of thanks, then dinner','Vote of thanks 8:55–9:00; dinner, cocktails and open networking from 9:00',20*60+55,Infinity,'close']];
 const VGRP = ['Booking','Package & menu','Not included','Payments','Deadlines','House rules','Contacts'];
 const CL = {BE:'Built environment & fit-out',PF:'Professional & financial services',GB:'Gifting, branding & events',PS:'Personal & social occasions',IS:'Industrial & supply chain',HW:'Health & wellness'};
@@ -1387,6 +1388,17 @@ function load(){
   try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const p=JSON.parse(raw); Object.assign(S.data,p.data||{}); Object.assign(S.local,p.local||{}); Object.assign(S.meta,p.meta||{}); } }catch(e){}
   COLLS.forEach(c=>{ if(!Array.isArray(S.data[c])) S.data[c]=[]; });
   if(!S.meta.seeded){ seed(false); S.meta.seeded=true; S.meta.planV=PLAN_V; save(); }
+  repairMembers();
+}
+const hasPayment = m => num(m.paid)>0 || !!m.mode || !!m.pdate;
+/* A pack read by an older page (before 12 Dec, 10:40 PM) stored its matching hints on the records and set Paid members back to Registered. Undo both. */
+function repairMembers(){
+  let fixed=0;
+  (S.data.members||[]).forEach(m=>{ let ch=false;
+    ['_alias','_keepIf'].forEach(k=>{ if(k in m){ delete m[k]; ch=true; } });
+    if(!m.del && m.reg==='Registered' && hasPayment(m)){ m.reg='Paid'; ch=true; }
+    if(ch){ m.u=Date.now(); m._d=1; m._v=(m._v||0)+1; fixed++; } });
+  if(fixed){ S.meta.repaired=(S.meta.repaired||0)+fixed; try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
 }
 const SEED_ID = /^(rs|tk|dc|rk|bg|sp|ro|ws)\d?-\d\d$/;
 const TITLE_K = {show:'seg',tasks:'title',decisions:'q',risks:'risk',budget:'item',sponsors:'name',roles:'role',team:'ws',venue:'label'};
@@ -1433,12 +1445,20 @@ function upgradePlan(){
   render(true); toast(`Plan updated: ${added} added, ${removed} replaced${kept?`, ${kept} of yours kept`:''}`);
 }
 function loadPack(j){
-  let n=0, skipped=0, stood=0; const seen=new Set();
+  let n=0, skipped=0, stood=0, merged=0; const seen=new Set();
   const nm=s=>slug(String(s||'').replace(/\(.*?\)/g,' '));
   batch(()=>{ Object.keys(j.data||{}).forEach(c=>{ if(!COLLS.includes(c)||(c==='members'&&!j.members)) return; (j.data[c]||[]).forEach(r=>{
     if(!r||!r.id) return; let ex=get(c,r.id); const rec=Object.assign({},r); const partial=rec._p, merge=rec._merge||[], ifEmpty=rec._ifEmpty||[], keepIf=rec._keepIf||{}, alias=rec._alias||[]; delete rec._p; delete rec._merge; delete rec._ifEmpty; delete rec._keepIf; delete rec._alias;
     // same person under another id or spelling: update that record instead of adding a second one
-    if((!ex||ex.del)&&alias.length){ const a=alias.map(id=>get(c,id)).find(x=>x&&!x.del)||all(c).find(x=>alias.includes(nm(x.name))); if(a){ ex=a; rec.id=a.id; } }
+    if(alias.length){
+      const cands=[...new Set([ex,...alias.map(id=>get(c,id)),...all(c).filter(x=>alias.includes(nm(x.name))||(rec.name&&nm(x.name)===nm(rec.name)))].filter(x=>x&&!x.del))];
+      if(cands.length){
+        const keep=cands.find(x=>hasPayment(x)||x.reg==='Paid'||x.reg==='Sponsor seat')||cands.find(x=>x.id!==rec.id)||cands[0];
+        cands.filter(x=>x!==keep).forEach(x=>{ ['phone','email','website','notes','company','category','cluster','paid','mode','pdate'].forEach(k=>{ if(!keep[k]&&x[k]) keep[k]=x[k]; }); if(x.reg==='Paid'&&keep.reg!=='Sponsor seat') keep.reg='Paid'; remove(c,x.id); merged++; });
+        ex=keep; rec.id=keep.id;
+      }
+    }
+    if(c==='members'&&j.attend&&!('reg' in rec)){ const cur=ex&&!ex.del?ex.reg:''; if(!['Paid','Registered','Sponsor seat'].includes(cur)) rec.reg=(ex&&hasPayment(ex))?'Paid':'Registered'; }
     if(partial && (!ex||ex.del)){ skipped++; return; }
     seen.add(c+':'+rec.id);
     Object.keys(keepIf).forEach(k=>{ if(ex&&keepIf[k].includes(ex[k])) delete rec[k]; });
@@ -1449,7 +1469,7 @@ function loadPack(j){
     if(j.members&&j.membersComplete) all('members').forEach(m=>{ if(!seen.has('members:'+m.id)&&['Paid','Registered','Sponsor seat'].includes(m.reg)){ put('members',{id:m.id,reg:'Not attending',r1:'',r2:'',notes:(m.notes?m.notes+' · ':'')+'Not on the final list ('+(j.title||'pack').slice(0,40)+')'}); stood++; } });
   });
   S.meta.packV=j.v||1; save(); render(true);
-  toast(`Private data pack loaded: ${n} items${skipped?`, ${skipped} skipped (not in this plan)`:''}${stood?`, ${stood} not on the final list marked not attending`:''}`);
+  toast(`Private data pack loaded: ${n} items${skipped?`, ${skipped} skipped (not in this plan)`:''}${stood?`, ${stood} not on the final list marked not attending`:''}${merged?`, ${merged} duplicate records merged`:''} · hub build ${HUB_BUILD}`);
 }
 function save(){ if(BATCH) return; try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){ toast('This browser could not save. Export a backup from Setup.'); } }
 function batch(fn){ BATCH=true; try{ fn(); } finally { BATCH=false; save(); Sync.soon(); } }
@@ -2470,7 +2490,7 @@ function vSetup(){
     <li>Add a question, type <b>File upload</b>, title <b>Your photo</b>: allow only images, 1 file, 10 MB. Press Continue when Google asks. Do the same for <b>Company logo</b>.</li>
     <li>Come back here and press Sync now. A <b>Copy the form link</b> button appears; send that link to members.</li></ol>`}
     <p class="small muted">Photos and logos are saved in a Drive folder that only you can open. Share that folder with the creatives team, not with everyone.</p></div>
-  <div class="card"><h3>Private data pack</h3><p class="small">Budget figures, sponsor amounts, the Sofitel contract terms, deadlines and contacts are kept out of this public page. Load <b>notc-private-pack.json</b> once, ideally after connecting team sync, and it reaches everyone through the Google Sheet. Never upload it to GitHub.</p>
+  <div class="card"><h3>Private data pack</h3><p class="small muted">This page: build ${HUB_BUILD}.</p><p class="small">Budget figures, sponsor amounts, the Sofitel contract terms, deadlines and contacts are kept out of this public page. Load <b>notc-private-pack.json</b> once, ideally after connecting team sync, and it reaches everyone through the Google Sheet. Never upload it to GitHub.</p>
     <div class="row">${needsUpgrade()?'<button class="btn pri" data-act="upgradePlan">Update the plan first</button>':`<button class="btn pri" data-act="importJson">Load the private data pack</button>`}${S.meta.packV?chip('loaded in this browser','c-green'):''}</div></div>
   <div class="card"><h3>Members</h3><p class="small">Import <b>members-PRIVATE.csv</b> (name, company, category, cluster, contacts) or the MCOM Buddy Report Excel (names only). Importing again updates empty fields and never removes anyone.</p>
     <div class="row"><button class="btn pri" data-act="importMembers">Import members</button><button class="btn" data-act="exportMembers">Download members CSV</button></div></div>
@@ -3014,7 +3034,7 @@ function onChange(e){
   }
   if(el.closest('dialog')) return;
   if(el.id==='fileMembers'){ if(el.files[0]) importMembers(el.files[0]); el.value=''; return; }
-  if(el.id==='fileJson'){ const f=el.files[0]; el.value=''; if(!f) return; f.text().then(t=>{ try{ const j=JSON.parse(t); if(!j.data) throw 0;
+  if(el.id==='fileJson'){ const f=el.files[0]; el.value=''; if(!f) return; f.text().then(t=>{ try{ const j=JSON.parse(t); if(j.type==='notc-private-pack'&&j.pack&&!j.data) j.data=j.pack; if(!j.data) throw 0;
     if(j.type==='notc-private-pack'){ if(needsUpgrade()){ toast('Update the plan first (Today), then load the pack'); return; } if(confirm((j.title?j.title+'. ':'Load the private data pack? It fills in the budget, sponsor amounts and venue contract details. ')+(Sync.on()?'It reaches the whole team':'It stays in this browser')+'. Nothing is removed.')) undoable(()=>loadPack(j)); return; }
     if(!confirm('Replace the hub’s data with this backup?')) return; COLLS.forEach(c=>S.data[c]=(j.data[c]||[]).map(r=>Object.assign(r,Sync.on()?{_d:1,_v:(r._v||0)+1}:{}))); save(); Sync.soon(); render(true); toast('Backup restored'); }catch(_){ toast('That file is not a hub backup'); } }); return; }
   if(el.id==='s-user'){ S.local.user=el.value.trim(); save(); return; }

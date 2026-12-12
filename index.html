@@ -992,7 +992,7 @@ const LS_KEY = 'notc-hub-v1';
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbyojcmsmbH-eHWQeSIBV4z4AIZg5-j1kwUskD8wMynaAo_HZ3pmuebcArd5FfxlcGUKPw/exec';
 const COLLS = ['cfg','show','tasks','team','roles','digs','members','sponsors','budget','decisions','risks','venue'];
 const PLAN_V = 3;
-const ITIN = [['4:45–5:45 PM','Meet & Greet with the Dignitaries','Meet & greet from 4:45; Champions welcomed 5:00–5:30',16*60+45,17*60+45,'arrive'],['5:45–6:35 PM','Introductions','Event introduction, sponsors, every member, Anosh',17*60+45,18*60+35,'stage'],['6:35–7:55 PM','The Champions’ Panels','Panel 1 6:35–7:05 · Panel 2 7:15–7:50',18*60+35,19*60+55,'panel'],['7:55–8:50 PM','Exclusive Roundtable Conversations','Round 1 7:55–8:20 · Round 2 8:20–8:50 · up to 7 members a table, 3 minutes each',19*60+55,21*60,'tables'],['9:00 PM','Vote of thanks and close','Thanks and photos, then dinner and networking',21*60,Infinity,'close']];
+const ITIN = [['5:00–5:45 PM','Meet & Greet with the Dignitaries','Welcome, meet & greet and open networking, 5:00–5:40',17*60,17*60+45,'arrive'],['5:45–6:35 PM','Introductions','Opening address, sponsors, members, introduction to the panels',17*60+45,18*60+35,'stage'],['6:35–7:55 PM','The Champions’ Panels','Panel 1 6:35–7:05 · Panel 2 7:15–7:55',18*60+35,19*60+55,'panel'],['7:55–8:55 PM','Exclusive Roundtable Conversations','Round 1 7:55–8:25 · Round 2 8:25–8:55 · up to 7 members a table, about 3 minutes each',19*60+55,20*60+55,'tables'],['8:55 PM','Vote of thanks, then dinner','Vote of thanks 8:55–9:00; dinner, cocktails and open networking from 9:00',20*60+55,Infinity,'close']];
 const VGRP = ['Booking','Package & menu','Not included','Payments','Deadlines','House rules','Contacts'];
 const CL = {BE:'Built environment & fit-out',PF:'Professional & financial services',GB:'Gifting, branding & events',PS:'Personal & social occasions',IS:'Industrial & supply chain',HW:'Health & wellness'};
 const CLUSTERS = Object.values(CL);
@@ -1004,15 +1004,15 @@ const REG_ST = ['Not yet','Registered','Paid','Sponsor seat','Not attending','Ca
 const IN_ROOM = ['Paid','Sponsor seat'];
 const SP_ST = ['Open slot','Prospect','Pitched','Agreed','Invoiced','Paid','Declined'];
 const SP_COMMITTED = ['Agreed','Invoiced','Paid'];
-const PHASES = {crew:'Crew & set-up · from 3 PM',arrive:'4:45–5:45 PM · Meet & Greet',stage:'5:45–6:35 PM · Introductions',panel:'6:35–7:55 PM · The Champions’ Panels',tables:'7:55–8:50 PM · Round tables',close:'9:00 PM · Vote of thanks and close',dinner:'After the close · Dinner & networking'};
+const PHASES = {crew:'Crew & set-up · from 3 PM',arrive:'5:00–5:45 PM · Meet & Greet',stage:'5:45–6:35 PM · Introductions',panel:'6:35–7:55 PM · The Champions’ Panels',tables:'7:55–8:55 PM · Round tables',close:'8:55 PM · Vote of thanks',dinner:'9:00 PM onwards · Dinner, cocktails & networking'};
 const PH_COL = {crew:'#b8bfcc',arrive:'#6c8ccf',stage:'#c69a3e',panel:'#d1782f',tables:'#2e9a6a',close:'#8f5bd6',dinner:'#c25b3c'};
-const CFG_DEFAULT = {price:6000,target:60,covers:80,plate:0,gst:18,mg:0,minRev:0,cook:0,sur:0,svc:0,rounds:2,seats:7,roundMins:25,overhead:4,tmMembers:0};
+const CFG_DEFAULT = {price:6000,target:60,covers:80,plate:0,gst:18,mg:0,minRev:0,cook:0,sur:0,svc:0,rounds:2,seats:7,roundMins:30,overhead:9,tmMembers:0};
 // Champion checklist: [key, label, stage, what to ask / do]
 const DIG_CHECKS = [
  ['cVisit','Personal visit to invite','Invite','The member who invited them visits in person with the invitation'],
  ['cConf','Attendance confirmed','Invite','Sunday 13 December, 5 PM, Sofitel BKC Grand Salon'],
  ['cTime','Arrival and leaving time','Details','When they arrive; when they must leave'],
- ['cRounds','Round tables: both rounds?','Details','Round 1 at 7:55 PM, Round 2 at 8:20 PM'],
+ ['cRounds','Round tables: both rounds?','Details','Round 1 at 7:55 PM, Round 2 at 8:25 PM'],
  ['cPanel','Panel: yes or no','Details','Panel 1 Building India / Panel 2 Building brands, or recognition only'],
  ['cName','Name and title as shown on screen','Details','Exact spelling, title, company; how to say the name'],
  ['cPhoto','Photo','Details','Recent high-resolution photo'],
@@ -1042,21 +1042,20 @@ const SEED = (()=>{
     {seg:'Core team at the venue',fixed:'15:00',dur:30,ph:'crew',who:'Core team, AV, décor',detail:'Stage, screen, mics; door desk; Champions’ Lounge; signage inside the hall only.',screen:'Test loop',owner:'Venue lead'},
     {seg:'Number the tables · count the chairs',fixed:'15:30',dur:30,ph:'crew',who:'Floor captain, ushers',detail:'Ten Champion tables. Up to 7 member chairs at each, plus the Champion and the table host. Table numbers match the seating sheet.',screen:'',owner:'Floor captain'},
     {seg:'VHT in place · tea and coffee',fixed:'16:00',dur:30,ph:'crew',who:'VHT, door captain, AV',detail:'Visitor Host Team at the door with the printed list. Sound check and a full deck run on the 22×8 screen.',screen:'Full deck',owner:'Door captain'},
-    {seg:'Member cut-off · briefing',fixed:'16:30',dur:15,ph:'crew',who:'Members, Champion Hosts, moderators',detail:'Members in by 4:30. Brief: your table in each round; 3 minutes each, one question; no pitching. Hosts get their Champion’s arrival time and mobile.',screen:'',owner:'Programme lead'},
-    {seg:'Meet & greet · welcome the Champions',fixed:'16:45',dur:55,ph:'arrive',who:'Champion Hosts, members',detail:'Meet & greet 4:45–5:40. Champions arrive 5:00–5:30; the host walks them from the porch to the lounge. Moderators brief panelists in the lounge.',screen:'Reel on loop + sponsor videos',owner:'Champions lead'},
+    {seg:'Member entry cut-off · briefing',fixed:'16:30',dur:30,ph:'crew',who:'Members, Champion Hosts, moderators',detail:'Strict member entry cut-off at 4:30. Brief: business formals, no business cards unless asked, no pitching, about 3 minutes each at the tables and respect the bell, phones on silent.',screen:'',owner:'Programme lead'},
+    {seg:'Welcome the Champions · meet & greet',fixed:'17:00',dur:40,ph:'arrive',who:'Champion Hosts, members',detail:'Champions arrive from 5:00; the host walks them from the porch to the lounge. Meet & greet and open networking until 5:40. Moderators brief panelists in the lounge.',screen:'Reel on loop + sponsor videos',owner:'Champions lead'},
     {seg:'Everyone seated',dur:5,ph:'arrive',who:'Ushers, hosts',detail:'Members sit at their Round 1 table. Champions take their reserved seats in front.',screen:'Event title',owner:'Stage manager'},
-    {seg:'Dipen and John begin · event introduction',fixed:'17:45',dur:15,ph:'stage',who:'Dipen and John (emcees); President',detail:'Welcome and the chapter in three numbers.',screen:'Event title',owner:'Programme lead'},
+    {seg:'Commencement · opening address',fixed:'17:45',dur:15,ph:'stage',who:'Dipen and John (emcees); leadership team',detail:'Welcome, the Champions introduced, thanks to the leadership team and sponsors.',screen:'Event title, Champions, leadership',owner:'Programme lead'},
     {seg:'Sponsor introductions',fixed:'18:00',dur:10,ph:'stage',who:'RPAC (title); Mumbai Posst House and Vibrant Auction (co-sponsors)',detail:'About 3 minutes each, host tone, not a pitch.',screen:'Sponsor slides',owner:'Sponsors lead'},
-    {seg:'Member introductions',fixed:'18:10',dur:20,ph:'stage',who:'Every attending member',detail:'20 minutes for every attending member: one slide each, in alphabetical order, about 18 seconds each.',screen:'Member slides',owner:'Programme lead'},
-    {seg:'Anosh introduction',fixed:'18:30',dur:5,ph:'stage',who:'Anosh',detail:'',screen:'',owner:'Programme lead'},
+    {seg:'Member introductions',fixed:'18:10',dur:20,ph:'stage',who:'Every attending member',detail:'One slide each, in alphabetical order, about 19 seconds each. The emcees read from the member script.',screen:'Member slides',owner:'Programme lead'},
+    {seg:'Introduction to the panel discussion',fixed:'18:30',dur:5,ph:'stage',who:'Emcee',detail:'',screen:'Panel 1 title',owner:'Programme lead'},
     {seg:'Panel 1 — Building India',fixed:'18:35',dur:30,ph:'panel',who:'5 Champions + moderator',detail:'Intro 3 · discussion 17 · member questions 5, credited by name · one lesson each 5 (a minute per Champion).',screen:'Panel title + names',owner:'Moderator 1'},
     {seg:'Changeover',dur:10,ph:'panel',who:'Stage manager',detail:'Panel 1 walks off; Panel 2 is seated.',screen:'Panel 2 title',owner:'Stage manager'},
-    {seg:'Panel 2 — Building brands & businesses',fixed:'19:15',dur:35,ph:'panel',who:'5 Champions + moderator',detail:'Intro 3 · discussion 20 · member questions 7 · one lesson each 5.',screen:'Panel title + names',owner:'Moderator 2'},
-    {seg:'Walk to tables',dur:5,ph:'panel',who:'Hosts, ushers',detail:'Hosts walk Champions to their tables. Members check their badge.',screen:'Table map',owner:'Floor captain'},
-    {seg:'Round tables — Round 1',fixed:'19:55',dur:25,ph:'tables',who:'Up to 7 members per Champion',detail:'7 turns of 3 minutes = 21 minutes, plus 4 minutes for the host’s welcome and wrap. The host ticks each answered turn.',screen:'Countdown',owner:'Floor captain'},
-    {seg:'Round tables — Round 2',fixed:'20:20',dur:30,ph:'tables',who:'Members move; Champions stay',detail:'Members move, then 25 minutes in the same shape. Floor captain counts answered turns at 8:20 and 8:50.',screen:'Countdown',owner:'Floor captain'},
-    {seg:'Vote of thanks and close',fixed:'21:00',dur:10,ph:'close',who:'Co-ordinator',detail:'Names every Champion and sponsor. Group photo. 8:50–9:00 is buffer.',screen:'Thank-you slide',owner:'Event co-ordinator'},
-    {seg:'Dinner and networking',dur:65,ph:'dinner',who:'Everyone',detail:'Champions choose a quiet table or a hosted one. Hosts handle the car and the gift.',screen:'Photo slideshow',owner:'Venue lead'},
+    {seg:'Panel 2 — Building brands & businesses',fixed:'19:15',dur:40,ph:'panel',who:'5 Champions + moderator',detail:'Intro 3 · discussion 24 · member questions 8 · one lesson each 5. Hosts walk Champions to their tables as it ends.',screen:'Panel title + names',owner:'Moderator 2'},
+    {seg:'Round tables — Round 1',fixed:'19:55',dur:30,ph:'tables',who:'Up to 7 members per Champion',detail:'About 3 minutes each; the bell marks each change. The host ticks each answered turn.',screen:'Countdown',owner:'Floor captain'},
+    {seg:'Round tables — Round 2',fixed:'20:25',dur:30,ph:'tables',who:'Members move; Champions stay',detail:'Members move, then the same shape. Floor captain counts answered turns at 8:25 and 8:55.',screen:'Countdown',owner:'Floor captain'},
+    {seg:'Vote of thanks · formal closing',fixed:'20:55',dur:5,ph:'close',who:'Co-ordinator',detail:'Names every Champion and sponsor. Group photo.',screen:'Thank-you slide',owner:'Event co-ordinator'},
+    {seg:'Dinner, cocktails and open networking',fixed:'21:00',dur:75,ph:'dinner',who:'Everyone',detail:'Champions choose a quiet table or a hosted one. Hosts handle the car and the gift.',screen:'Photo slideshow',owner:'Venue lead'},
     {seg:'Interim bill to the Treasurer',dur:15,ph:'dinner',who:'Treasurer, banquet manager',detail:'Checked against the bar cap before guests leave.',screen:'',owner:'Treasurer'},
     {seg:'Last orders',dur:15,ph:'dinner',who:'Venue lead',detail:'',screen:'',owner:'Venue lead'},
     {seg:'Guests leave · settle · hall clear by 11',dur:15,ph:'crew',who:'Core team',detail:'Settle incidentals by payment link, card or transfer. Photograph the room.',screen:'',owner:'Treasurer'}
@@ -1079,7 +1078,7 @@ const SEED = (()=>{
     ['Choose the emcee, 2 moderators and the stage manager','Programme','2026-12-04','High',0,'They need time to prepare.','Pick 4 people|Ask each of them|Add their names in Team','4 names in Team.'],
     ['Give every Champion a host','Champions','2026-12-04','High',0,'The host is the Champion’s one contact all evening.','Open People, then Champions|Pick a host for each confirmed Champion|Tell each host','Every confirmed Champion has a host.'],
     ['Send Sofitel the drinks list and a bar limit','Venue & F&B','2026-12-05','High',0,'Keeps the bar bill under control.','Pick the brands|Agree a bar limit with the Treasurer|Send both to Sofitel','Sofitel has the list and the limit.'],
-    ['Ask each Champion which table rounds they can join','Champions','2026-12-05','High',1,'Tables can’t be planned without it.','Host asks: Round 1 at 7:55? Round 2 at 8:20?|Ask what time they are leaving|Ask for two topics they enjoy|Record the answers in People, then Champions','Every confirmed Champion shows Yes or No for both rounds.','Hosts named','Hello! Looking forward to having you at Night of the Champions on Sunday 13 December. After the panel we host small roundtables with our members. Could you tell me: 1) Can you join Round 1 at 8:00 PM? 2) Round 2 at 8:30 PM? 3) What time do you plan to leave? 4) Two topics you enjoy talking about? Thank you!'],
+    ['Ask each Champion which table rounds they can join','Champions','2026-12-05','High',1,'Tables can’t be planned without it.','Host asks: Round 1 at 7:55? Round 2 at 8:25?|Ask what time they are leaving|Ask for two topics they enjoy|Record the answers in People, then Champions','Every confirmed Champion shows Yes or No for both rounds.','Hosts named','Hello! Looking forward to having you at Night of the Champions on Sunday 13 December. After the panel we host small roundtables with our members. Could you tell me: 1) Can you join Round 1 at 8:00 PM? 2) Round 2 at 8:30 PM? 3) What time do you plan to leave? 4) Two topics you enjoy talking about? Thank you!'],
     ['Balance the budget on written quotes','Finance','2026-12-05','High',1,'We commit money only on numbers we can trust.','Every Budget line has a written quote|Result is zero or better|Share it with the committee','Result ₹0 or better, every line quoted.','Quotes in; committee vote'],
     ['Sign the open sponsor slots and a hospitality sponsor','Sponsors','2026-12-05','High',0,'Sponsors close the budget gap.','List the open slots in People, then Sponsors|Pitch members first|Get each yes in writing','Every slot has a written yes.'],
     ['Call the tentative Champions','Champions','2026-12-05','Medium',0,'A firm list lets us plan the panel and tables.','Host calls each tentative Champion|Mark yes, no or reserve|Name 2 reserves','Each one is yes, no or reserve.'],
@@ -1110,9 +1109,9 @@ const SEED = (()=>{
     ['Walk the route from porch to stage','Venue & F&B','2026-12-12','High',0,'Spot problems while there’s time to fix them.','Porch, lift, hall|Stage, tables, buffet, exits|Test the AV|Photograph the room','Room photographed; AV tested.'],
     ['Print the station packs','On-ground','2026-12-12','High',0,'Paper works when phones don’t.','Door list|Tick sheets|Run sheets|Badges','One pack per station.'],
     ['Load the deck on 2 laptops and a pen drive','AV & creatives','2026-12-12','High',0,'A backup if one fails.','Copy the final deck|Play it end to end on each','It plays on all three.'],
-    ['Everyone on post: core team 3:00, VHT 4:00, cut-off 4:30','On-ground','2026-12-13','High',0,'Meet & greet starts at 4:45.','Core team at the venue at 3:00|Number the tables and count the chairs at 3:30|VHT in place, tea and coffee at 4:00|Member cut-off and briefing at 4:30|Hosts at the porch by 4:45','Everyone on post.'],
-    ['Keep to time: panels end 7:05 and 7:50, tables end 8:50','Programme','2026-12-13','High',1,'Late panels eat into the tables.','Stage manager signals 5 minutes before each change|Panel 1 ends 7:05, Panel 2 ends 7:50|Use the cut list if late','Round 1 starts by 7:55; Round 2 ends by 8:50.'],
-    ['Make sure every member got their table turn','On-ground','2026-12-13','High',0,'Every member should get their turn.','Count turns at 8:20|Count again at 8:50|Fix every missed turn','Every missed turn has a fix.'],
+    ['Everyone on post: core team 3:00, VHT 4:00, cut-off 4:30','On-ground','2026-12-13','High',0,'Meet & greet starts at 5:00.','Core team at the venue at 3:00|Number the tables and count the chairs at 3:30|VHT in place, tea and coffee at 4:00|Member cut-off and briefing at 4:30|Hosts at the porch by 4:45','Everyone on post.'],
+    ['Keep to time: panels end 7:05 and 7:55, tables end 8:55','Programme','2026-12-13','High',1,'Late panels eat into the tables.','Stage manager signals 5 minutes before each change|Panel 1 ends 7:05, Panel 2 ends 7:55|Use the cut list if late','Round 1 starts by 7:55; Round 2 ends by 8:55.'],
+    ['Make sure every member got their table turn','On-ground','2026-12-13','High',0,'Every member should get their turn.','Count turns at 8:25|Count again at 8:55|Fix every missed turn','Every missed turn has a fix.'],
     ['Check the bill before guests leave','Finance','2026-12-13','High',0,'Disputes are easier on the night.','Interim bill at 10:15|Last orders at 10:30|Hall clear by 11:00','Bill checked before guests leave.'],
     ['Send each Champion a thank-you and 5 photos','Follow-up','2026-12-14','High',0,'It leaves a lasting impression.','Pick 5 good photos per Champion|Send within 24 hours','Sent to every Champion.','','Thank you for being our Champion at Night of the Champions! Your advice meant a lot to our members. A few photos from the evening are attached. With gratitude, BNI Odyssey'],
     ['Ask members what they’ll try in 14 days','Follow-up','2026-12-14','Medium',0,'Turns advice into action.','Send the question and the feedback form','Sent to every member.','','Thank you for joining Night of the Champions! One question: what will you try in the next 14 days from what you heard? And please fill in the 2-minute feedback form: [link]'],
@@ -1195,7 +1194,7 @@ const SEED = (()=>{
 
   const ROLES = [
     ['Event co-ordinator','All day','Final call on any change.'],
-    ['Stage manager','Side of stage','Holds the clock and the agreed cuts. Hard stops 7:05 · 7:50 · 8:50; close at 9:00.'],
+    ['Stage manager','Side of stage','Holds the clock and the agreed cuts. Hard stops 7:05 · 7:55 · 8:55; vote of thanks 8:55–9:00.'],
     ['Emcee','Stage','Script and cut list.'],
     ['AV liaison','AV desk','Deck on laptop 1; laptop 2 and a pen drive as backup.'],
     ['Sofitel liaison','All day','The banquet manager’s single contact: access, counts, bar cap, the bill.'],
@@ -1203,13 +1202,13 @@ const SEED = (()=>{
     ['Moderator, Panel 1','Stage',''],
     ['Moderator, Panel 2','Stage',''],
     ['Door captain (+3)','Entrance, from 4:00 with the VHT','Check-in on a phone, printed list as backup. Unpaid goes to the payments desk. A payment at the door does not create a table place.'],
-    ['Floor captain','Tables, 7:50–9:00','Counts answered turns at 8:20 and 8:50. Owns every missed turn.'],
-    ['Table hosts (one per Champion)','Tables, 7:55–8:50','Usually the Champion Host. Keeps time, ticks each answered turn, redirects a pitch.'],
-    ['Peer-table facilitators (6)','Peer tables, 7:55–8:50','Before the Champion turn: sharpen the question. After it: one action, one date, one peer.'],
+    ['Floor captain','Tables, 7:50–8:55','Counts answered turns at 8:25 and 8:55. Owns every missed turn.'],
+    ['Table hosts (one per Champion)','Tables, 7:55–8:55','Usually the Champion Host. Keeps time, ticks each answered turn, redirects a pitch.'],
+    ['Peer-table facilitators (6)','Peer tables, 7:55–8:55','Before the Champion turn: sharpen the question. After it: one action, one date, one peer.'],
     ['Porch reception (2)','Hotel porch, 4:45–5:45','Receive Champions, call their host.'],
     ['Champions’ Lounge host','Lounge, 4:45–5:45','Introductions; separate tea service.'],
     ['Sponsor liaison','All evening','Videos cued; stage timing.'],
-    ['Photographer liaison','All evening','Shot list: arrivals, lamp, each recognition, group photo at the 9:00 close, panels, every table.'],
+    ['Photographer liaison','All evening','Shot list: arrivals, lamp, each recognition, group photo at the 8:55 vote of thanks, panels, every table.'],
     ['Gift desk','Exit, from 9:00','Hands each gift to the host.'],
     ['Duty lead','All evening','Stays sober. Handles any incident with the hotel; knows the exits, first aid and a cab contact.'],
     ['Social media','All evening','Nothing from private table conversations.']
@@ -1222,14 +1221,14 @@ const SEED = (()=>{
     ['Budget gap: décor cap and a hospitality sponsor','Cap décor and add a hospitality sponsor / kitty top-up / lighter 5 PM service','Cap décor, and fund the 5 PM reception with a hospitality sponsor (kitty top-up if unsold by 8 Dec). Figures are in the action plan and Budget. Committee vote.','2026-12-05'],
     ['5 PM refreshments','—','—','2026-12-02','Decided','Tea, coffee and two snacks. Not a full hi-tea.'],
     ['Emcee','—','—','2026-12-02','Decided','A member. The stage manager holds the clock and the cuts.'],
-    ['Member introductions','—','—','2026-12-12','Decided','Live, 6:10–6:30 PM: one slide each, about 18 seconds.'],
+    ['Member introductions','—','—','2026-12-12','Decided','Live, 6:10–6:30 PM: one slide each, about 19 seconds; the emcees read from the member script.'],
     ['Music','—','—','2026-12-02','Decided','Royalty-free only.'],
-    ['Roundtable format','—','—','2026-12-12','Decided','Up to 7 members a table × 3 minutes = 21, plus 4 minutes buffer = 25. Round 1 7:55–8:20, Round 2 8:20–8:50.'],
+    ['Roundtable format','—','—','2026-12-12','Decided','Up to 7 members a table, about 3 minutes each, a bell at each change. Round 1 7:55–8:25, Round 2 8:25–8:55 (30 minutes each, with the move).'],
     ['If a Champion drops','—','—','2026-12-12','Decided','Their members join the other tables: up to 8 seats, about 2½ minutes each. No new seats sold.'],
     ['Ticket cap','—','—','2026-12-02','Decided','Sell only turns secured: accepted Champion-rounds × 7.'],
     ['Head count for Sofitel','—','—','2026-12-02','Decided','Unique people, sent 8 Dec; final 12 Dec.'],
     ['Questions to Champions in advance','—','—','2026-12-02','Decided','Yes. Panel questions 8 Dec, table questions 10 Dec.'],
-    ['Group photo','At the 9:00 PM vote of thanks / earlier on stage','At the 9:00 PM vote of thanks, while everyone is in the room. The 6:24 recognition slot is gone in the 12 Dec flow.','2026-12-13'],
+    ['Group photo','At the 8:55 PM vote of thanks / earlier on stage','At the 8:55 PM vote of thanks, while everyone is in the room.','2026-12-13'],
     ['Panel close','—','—','2026-12-02','Decided','“One lesson.” Not “what will you need next year”.'],
     ['Panelists','—','—','2026-12-02','Decided','4 per panel at most; the others are recognised guests and table hosts. Tell each by 8 Dec.'],
     ['Hub access','—','—','2026-12-02','Decided','5 editors. Everyone else gets a printed pack.'],
@@ -1243,13 +1242,13 @@ const SEED = (()=>{
     ['More plates on the night than the guaranteed count','Medium','Medium','Revise the count by 8 Dec. The kitchen cooks only a little over the guaranteed count, and extra plates cost more (Venue › plate check).'],
     ['A Champion drops out in the last 48 hours','High','Medium','Keep two or three tentative names warm. Panels work with three. Hosts confirm by phone on 11 Dec and message on the morning.'],
     ['Too few Champions at tables for every paying member','High','Medium','Use the Tables calculator. If turns fall below 2½ minutes, switch to one table per member with longer turns.'],
-    ['The programme runs late and squeezes the tables','High','High','Panels end 7:05 and 7:50; a 10-minute changeover, 5 minutes to the tables and 8:50–9:00 as buffer; the emcee holds the cut list; the stage manager gives 5- and 2-minute signals.'],
+    ['The programme runs late and squeezes the tables','High','High','Panels end 7:05 and 7:55 with a 10-minute changeover between them; the emcee holds the cut list; the stage manager gives 5- and 2-minute signals.'],
     ['Members pitch at the tables','High','Medium','Brief at the 8 Dec meeting, a rule card on every table, and the host keeps time and redirects.'],
     ['Payments not collected before the event','High','Medium','Deadline 10 Dec; reconcile daily; badges only for Paid members; UPI desk for walk-ins.'],
     ['Sponsors need GST invoices and nobody can issue them','Medium','Medium','Money flow decided by 3 Dec.'],
     ['AV failure on the night','High','Low','Two laptops, a pen drive, the deck as PDF and video; technician on site from set-up. Ask Sofitel about a back-up generator.'],
     ['A sponsor’s 2 minutes turns into a sales pitch','Medium','Medium','Written brief, host tone, hard stop at 2 minutes.'],
-    ['Champions leave before the photo and thanks','Medium','High','Group photo at the 9:00 PM vote of thanks; early leavers sit in Round 1 only.'],
+    ['Champions leave before the photo and thanks','Medium','High','Group photo at the 8:55 PM vote of thanks; early leavers sit in Round 1 only.'],
     ['Music played without the right licence','Medium','Low','Royalty-free tracks only.'],
     ['Contract terms or member contacts exposed','High','Low','The public hub has no rates, contract terms or contacts. They live in the private data pack and the team’s Google Sheet. Never upload the pack, backups or the members file to GitHub.']
   ].map(a=>({risk:a[0],impact:a[1],likely:a[2],mit:a[3],owner:'',status:'Open'}));
@@ -1257,7 +1256,7 @@ const SEED = (()=>{
   const VENUE = [
     ['Booking','Venue','Sofitel Mumbai BKC, C-57 Bandra Kurla Complex, Bandra East, Mumbai 400051'],
     ['Booking','Hall','Grand Salon'],
-    ['Booking','Guest timings (12 Dec)','4:45 PM Meet & Greet · 5:45 PM Introductions · 6:35 PM Champions’ Panels · 7:55 PM Roundtables · 9:00 PM Vote of thanks and close'],
+    ['Booking','Guest timings (member agenda, 12 Dec)','4:30 PM member cut-off · 5:00 PM Meet & Greet · 5:45 PM Opening · 6:35 PM Champions’ Panels · 7:55 PM Roundtables · 8:55 PM Vote of thanks · 9:00 PM Dinner'],
     ['Booking','Contract details','Kept out of this public page: the contract has a confidentiality clause. Load the private data pack (Setup & sync) to see the terms, deadlines and contacts.']
   ].map((a,i)=>({grp:a[0],label:a[1],value:a[2],ord:i+1}));
 
@@ -1273,21 +1272,21 @@ const PLAYBOOK = [
   {id:'idea',t:'The idea in one line',b:[
     {p:'Make the Champions feel like honoured experts, and make sure every member leaves with a real conversation. Members ask, Champions advise, and the business follows afterwards through the hosts.'}]},
   {id:'itinerary',t:'The itinerary (12 Dec)',b:[
-    {p:'The committee’s final flow, 12 Dec. The first invitation said Meet & Greet at 5, round tables 8–9 PM and dinner at 9; each host should give their Champion the new times.'},
+    {p:'From the member agenda (Night of the Champions Event Flow, 12 Dec). The first invitation said Meet & Greet at 5, round tables 8–9 PM and dinner at 9; each host should give their Champion the new times.'},
     {table:{head:['Time','Block','What happens inside it'],rows:[
-      ['3:00–4:45 PM','Set-up','Core team at 3:00, tables numbered and chairs counted 3:30, VHT and tea 4:00, member cut-off and briefing 4:30'],
-      ['4:45–5:45 PM','Meet & Greet with the Dignitaries','Meet & greet until 5:40; Champions welcomed 5:00–5:30; moderators brief panelists in the lounge'],
-      ['5:45–6:35 PM','Introductions','Dipen and John begin: event introduction to 6:00, sponsor introductions 6:00–6:10, member introductions 6:10–6:30, Anosh 6:30'],
-      ['6:35–7:55 PM','The Champions’ Panels','Panel 1 6:35–7:05 (30 min), a 10-minute changeover, Panel 2 7:15–7:50 (35 min), 5 minutes to reach the tables'],
-      ['7:55–8:50 PM','Exclusive Roundtable Conversations','Round 1 7:55–8:20, Round 2 8:20–8:50: up to 7 members a table, 3 minutes each plus a 4-minute buffer'],
-      ['9:00 PM','Vote of thanks and close','8:50–9:00 is buffer; then dinner and networking']]}}]},
+      ['3:00–5:00 PM','Set-up','Core team at 3:00, tables numbered and chairs counted 3:30, VHT and tea 4:00, strict member cut-off and briefing 4:30'],
+      ['5:00–5:45 PM','Meet & Greet with the Dignitaries','Welcome the Champions, meet & greet and open networking until 5:40; moderators brief panelists in the lounge'],
+      ['5:45–6:35 PM','Introductions','Commencement and opening address 5:45, sponsor introductions 6:00–6:10, member introductions 6:10–6:30, introduction to the panel discussion 6:30'],
+      ['6:35–7:55 PM','The Champions’ Panels','Panel 1 6:35–7:05 (30 min), a 10-minute changeover, Panel 2 7:15–7:55 (40 min)'],
+      ['7:55–8:55 PM','Exclusive Roundtable Conversations','Round 1 7:55–8:25, Round 2 8:25–8:55: up to 7 members a table, about 3 minutes each, a bell at each change'],
+      ['8:55 PM','Vote of thanks, then dinner','Vote of thanks and formal closing 8:55–9:00; dinner, cocktails and open networking from 9:00']]}}]},
   {id:'changes',t:'What changed from the original plan, and why',b:[
     {table:{head:['Original idea','Recommended','Why'],rows:[
       ['Champions introduced with their achievements on screen','Keep it, inside the 6–7 PM “Introductions & Panelist Recognition”: lamp lighting with every Champion on stage, then each Champion’s achievements on screen and their trophy','Every Champion is honoured in the first hour of the programme, not after two and a half hours.'],
       ['Each member introduced live for 30 seconds with a slide','Live, 6:10–6:30 PM: one slide each, about 18 seconds, and an event roster with contacts and top 3 clients (12 Dec flow)','Every member gets a moment on the big screen while the room is full, and the details go home in the roster.'],
       ['A 4-minute pitch per member at the round tables','3 minutes per member to ask one question about their own business: a one-line intro, the question, the answer','Champions are treated as experts, not targets. A good question tells them what the member does and gets the member useful advice.'],
-      ['One Champions’ Panel, 7–8 PM','Two panels of five: 6:35–7:05 and 7:15–7:50','Ten Champions on one stage leaves each a few minutes; five per panel gives each room to say something worth hearing.'],
-      ['Dinner at 9 PM, close afterwards','Round tables end 8:50; vote of thanks, group photo and close at 9:00','A 10-minute buffer protects the close.'],
+      ['One Champions’ Panel, 7–8 PM','Two panels of five: 6:35–7:05 and 7:15–7:55','Ten Champions on one stage leaves each a few minutes; five per panel gives each room to say something worth hearing.'],
+      ['Dinner at 9 PM, close afterwards','Round tables end 8:55; vote of thanks 8:55–9:00; dinner from 9:00','The member agenda gives everyone the same finish time.'],
       ['—','A Champions’ Lounge during the Meet & Greet','Leaders come partly to meet each other. A space to do that is the cheapest way to make them feel looked after.'],
       ['—','The best member questions asked on stage during the panels, credited by name and business','Members get visibility in front of every Champion without a pitch.']]}}]},
   {id:'value',t:'What each side gets',b:[
@@ -1301,8 +1300,8 @@ const PLAYBOOK = [
     {h:'During the programme'},{ul:['Sit beside them in the Champions’ Row, with reserved name cards','Bring tea or water without being asked; protect them from members trying to pitch in the corridors','At the tables, keep time and hold members to the format','If they must leave early, seat them in Round 1 only and walk them out']},
     {h:'After'},{ul:['Walk them to the car and hand over the gift there','Within 24 hours: a thank-you message with the five best photos','Within 72 hours: the clip of their panel','Any introduction they offered at the table: the host follows up within 48 hours, not the member']}]},
   {id:'tables',t:'Champions’ Tables: “ask, don’t pitch”',b:[
-    {p:'7:55–8:50 PM: Round 1 7:55–8:20, Round 2 8:20–8:50 (members move first). Each Champion stays at one table for both rounds. Members move. The Champion Host keeps time.'},
-    {p:'A seat counts only when a Champion has said yes to that round. Up to 7 members a table: 7 turns of 3 minutes = 21 minutes, plus 4 minutes for the host’s welcome and wrap = 25 minutes. Ten Champions in both rounds give 70 seats a round, so every member sits with a Champion in both rounds. Sell only as many seats as there are turns.'},
+    {p:'7:55–8:55 PM: Round 1 7:55–8:25, Round 2 8:25–8:55 (members move first). Each Champion stays at one table for both rounds. Members move. The Champion Host keeps time.'},
+    {p:'A seat counts only when a Champion has said yes to that round. Up to 7 members a table, about 3 minutes each, with a bell at each change: about 21 minutes of turns in a 30-minute round, leaving time for the host’s welcome, the wrap and the move. Ten Champions give 70 seats a round; the 12 Dec seating seats 64 members in both rounds.'},
     {ol:['Host opens: who the Champion is and how the next 25 minutes work (1 minute)','Each member in turn, 3 minutes: name and business in one line, then one question about their own business. The Champion answers.','Any minutes left: the Champion can ask the members anything','Host thanks the Champion. Cards are exchanged only if the Champion offers.']},
     {p:'The best questions name the business in passing. For example: “We manufacture lifts for mid-rise residential projects. When your team picks a lift vendor, what decides it beyond price?” The Champion learns what the member does, answers as an expert, and remembers them, without being sold to.'},
     {h:'Rules for members'},{ul:['One question, specific to your business; submit it by 9 December','No brochures, no samples, no request for an order or a meeting at the table','If the Champion is interested they will say so; your host follows up within 48 hours','Keep to your turn; the host signals one minute before the end']},
@@ -1316,11 +1315,11 @@ const PLAYBOOK = [
       ['The founder’s role',['What should an entrepreneur stop doing after the first few years?','What do you never delegate?','Which early decision are you most glad you made?']],
       ['Brand, technology and succession',['How did you build trust in your brand before anyone knew you?','Where is technology or AI actually saving your company money today?','How do you bring the next generation into the business without breaking what works?']]]}]},
   {id:'panels',t:'Panels and the emcee',b:[
-    {p:'Questions for each Champion are in the Panel Question Bank doc. Panel 1, 30 minutes: introductions 3, discussion 17, member questions 5, one lesson from each Champion 5. Panel 2, 35 minutes: introductions 3, discussion 20, member questions 7, one lesson 5. Member questions are sent in advance and credited by name and business. Ask for a decision or a lesson, never for what they plan to buy. Trophies are presented in the 6–7 PM recognition.'},
+    {p:'Questions for each Champion are in the Panel Question Bank doc. Panel 1, 30 minutes: introductions 3, discussion 17, member questions 5, one lesson from each Champion 5. Panel 2, 40 minutes: introductions 3, discussion 24, member questions 8, one lesson 5. Member questions are sent in advance and credited by name and business. Ask for a decision or a lesson, never for what they plan to buy. Trophies are presented in the 6–7 PM recognition.'},
     {h:'Line-ups (12 Dec, from the PD 1 and PD 2 question files)'},{ul:['Panel 1 — Building India: Chattanathan Devarajan (Arya.ag), Zuzer Lucknowala (Party Cruisers), Manan Shah (MICL), Shilpa Kabra (The DesignBOX), Dharmendra Doshi (Yash Optics & Lens)','Panel 2 — Building brands & businesses: Neil Patil (Veena World), Pritam Shah (Parag Milk Foods), Nikhil Barshikar (Imarticus Learning), Rohini Bagla (Studio Rohini Bagla); Samar Singh (Wobble) to confirm, in neither file']},
      {h:'Questions for Manan Shah (Man Infraconstruction)'},{ul:['Insight: “Around 2013 the group moved from infrastructure contracts, including ports, to building homes. What changed when your customer became the homebuyer?”','Insight: “You’ve said that if Mumbai has to grow, it has to grow inward. In Ghatkopar you brought ten buildings together into one project. What does it take to win that many housing societies’ trust?”','Build: “Tardeo, Pali Hill, even Miami: where is MICL building next?”','Partner: “A tower needs hundreds of vendors: lifts, tiles, electrical, fire, security. What gets a vendor onto your approved list, and what gets them removed?”']},
     {h:'Moderator rules'},{ul:['Send Champions their questions 5–7 days ahead','Introduce each Champion in 20 seconds; the screen carries the rest','Keep answers to about 90 seconds and interrupt politely','Never quote turnover or valuation figures on stage','Stay off IPO timing, fundraising, competitors by name, politics, personal wealth and family disputes']},
-    {h:'Cut list if the programme runs late'},{ol:['Co-sponsors: video only','One member question per panel, not two','Panel changeover down to 5 minutes','Never cut: every Champion on a panel, Round 1 at 7:55, Round 2 at 8:20, the vote of thanks at 9:00']}]},
+    {h:'Cut list if the programme runs late'},{ol:['Co-sponsors: video only','One member question per panel, not two','Panel changeover down to 5 minutes','Never cut: every Champion on a panel, Round 1 at 7:55, Round 2 at 8:25, the vote of thanks at 8:55']}]},
   {id:'money',t:'Money: budget and collections',b:[
     {p:'The budget is a plan: member tickets at the target, five sponsor slots (title, two co-sponsors, trophy, gift) and the leadership team kitty against the venue, décor, trophies and gifts, hampers, prints and photography. The figures are in the private data pack, not in this public page; Budget shows them once the pack is loaded.'},
     {ul:['Members pay by UPI or bank transfer straight to the account the committee names and enter the transaction reference (UTR) on the registration form. No fees.','The Treasurer matches references against the bank statement every evening and marks members Paid in the Members tab.','A payment gateway gives each member an automatic receipt but typically costs about 2% plus GST on the fee: check current pricing before choosing one.','Badges are printed only for Paid members. Walk-ins pay at the payments desk by UPI.','Sponsors need a tax invoice from whichever entity collects the money. The venue contract is not in the chapter’s own name, so agree the money flow in writing first.','Every extra the venue package leaves out (AV, 5 PM refreshments, early access, service charge) goes into Budget as a quote before anyone says yes to it.']}]},
@@ -1627,7 +1626,7 @@ function rosCompute(){
   rows.forEach(r=>{ let start; if(r.fixed){ start=toMin(r.fixed); if(t!==null) out.push({slack:start-t,before:r}); } else start = t===null?toMin('17:00'):t; const end=start+num(r.dur); out.push({r,start,end}); t=end; });
   return out;
 }
-const RT = [['19:55','20:20'],['20:20','20:50']];
+const RT = [['19:55','20:25'],['20:25','20:55']];
 function tAns(d,i){ const v=d['t'+i]; if(v) return v; return d.tables==='Yes'?'Yes':d.tables==='No'?'No':'Ask'; }
 function roundChamps(i){ return all('digs').filter(d=>d.status==='Confirmed' && tAns(d,i)==='Yes' && !(d.stay && d.stay<RT[i-1][1])).sort((a,b)=>a.name.localeCompare(b.name)); }
 function tableChamps(){ const s=new Map(); [1,2].forEach(i=>roundChamps(i).forEach(d=>s.set(d.id,d))); return [...s.values()].sort((a,b)=>a.name.localeCompare(b.name)); }
@@ -1808,7 +1807,7 @@ function cutBoard(){
   return `<div class="card cut-board"><div class="row"><h3>If late, cut in this order</h3><span class="sp"></span><b>${total} min recovered</b></div>
   <p class="small muted">Record the minutes actually saved on this device.</p>
   ${CUT_ITEMS.map((l,i)=>`<div class="cut-line ${values[i]?.checked?'is-cut':''}"><label><input type="checkbox" data-cut="${i}" ${values[i]?.checked?'checked':''}><span>${esc(l)}</span></label>${values[i]?.checked?`<label class="cut-min"><input type="number" min="0" step="1" data-cut-min="${i}" value="${num(values[i].minutes)}" aria-label="Minutes recovered for ${esc(l)}">min</label>`:''}</div>`).join('')}
-  <p class="small"><b>Never cut:</b> every Champion on a panel · Round 1 at 7:55 · Round 2 at 8:20 · vote of thanks at 9:00</p></div>`;
+  <p class="small"><b>Never cut:</b> every Champion on a panel · Round 1 at 7:55 · Round 2 at 8:25 · vote of thanks at 8:55</p></div>`;
 }
 function tickCue(){
   if(TAB!=='day'||(UI.day||'now')!=='now'||locked())return;
@@ -1858,7 +1857,7 @@ function dayTables(){
   const list=mem.filter(m=>cid&&m['r'+r]===cid).sort((a,b)=>a.name.localeCompare(b.name));
   const allR=mem.filter(m=>m['r'+r]), answered=allR.filter(m=>m[k]==='yes').length, missed=allR.filter(m=>m[k]==='missed').length;
   const owed=mem.filter(m=>m.ans1!=='yes'&&m.ans2!=='yes'&&((!m.r1&&!m.r2)||m.ans1==='missed'||m.ans2==='missed'));
-  return `<div class="row" style="margin:0 0 10px"><select data-ui="dr" aria-label="Round" style="flex:1 1 140px"><option value="1"${r===1?' selected':''}>Round 1 · 7:55</option><option value="2"${r===2?' selected':''}>Round 2 · 8:20</option></select>
+  return `<div class="row" style="margin:0 0 10px"><select data-ui="dr" aria-label="Round" style="flex:1 1 140px"><option value="1"${r===1?' selected':''}>Round 1 · 7:55</option><option value="2"${r===2?' selected':''}>Round 2 · 8:25</option></select>
     <select data-ui="dc" aria-label="Champion’s table" style="flex:2 1 180px">${champs.map(d=>`<option value="${esc(d.id)}"${d.id===cid?' selected':''}>${esc(champLabel(d.id))}</option>`).join('')||'<option value="">No table this round</option>'}</select></div>
   <div class="row" style="margin:0 0 10px"><div class="nowstat"><b>${answered}</b> / ${allR.length} answered this round</div>${missed?chip(missed+' missed','c-red'):''}</div>
   <div class="doorlist">${cid?(list.map((m,i)=>`<div class="card door"><div style="flex:1;min-width:0"><b>${i+1}. ${esc(m.name)}</b><div class="small muted">${esc(m.company||m.category||'')}</div>${m.q?`<div class="small" style="margin-top:2px">${esc(m.q)}</div>`:''}</div>
@@ -1877,7 +1876,7 @@ function vShow(){
   const prog=rows.filter(x=>x.r&&['stage','panel','tables','close'].includes(x.r.ph)).reduce((a,x)=>a+num(x.r.dur),0);
   const buf=rows.filter(x=>x.slack!==undefined&&x.before&&x.slack!==0);
   let ph=null;
-  return `<div class="no-print"><h2>Run of show</h2><p class="sub">Times cascade from the fixed anchors (3:00 set-up, 4:45, 5:45, 6:35, 7:55 and 9:00 PM). Change a segment’s minutes and everything after it moves. Print gives each segment its own page.</p>
+  return `<div class="no-print"><h2>Run of show</h2><p class="sub">Times cascade from the fixed anchors (3:00 set-up, 5:00, 5:45, 6:35, 7:55, 8:55 and 9:00 PM). Change a segment’s minutes and everything after it moves. Print gives each segment its own page.</p>
   <div class="itin">${ITIN.map(([time,name],i)=>{
     const cues=rows.filter(x=>x.r), start=ITIN[i][3], end=ITIN[i][4]===Infinity?23*60:ITIN[i][4];
     const at=cues.findIndex(x=>x.r.fixed&&toMin(x.r.fixed)===start);

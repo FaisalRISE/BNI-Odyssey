@@ -1056,9 +1056,9 @@ const SEED = (()=>{
     {seg:'Co-sponsors; thank trophy and gift sponsors',dur:5,ph:'stage',who:'Co-sponsors',detail:'One video each and a short word. Video only if late.',screen:'Sponsor videos',owner:'Sponsors lead'},
     {seg:'Tonight’s tables: who hosts which topic',dur:3,ph:'stage',who:'Emcee',detail:'One slide. The same is on every badge.',screen:'Tables slide',owner:'Programme lead'},
     {seg:'Stand by industry',dur:5,ph:'stage',who:'Emcee; members',detail:'The first cut if late.',screen:'Industry slide',owner:'Programme lead'},
-    {seg:'Panel 1 — Building India',fixed:'19:00',dur:25,ph:'panel',who:'3 Champions + moderator',detail:'Intro 2 · discussion 14 · member questions 7, credited by name · one lesson each 2.',screen:'Panel title + names',owner:'Moderator 1'},
+    {seg:'Panel 1 — Building India',fixed:'19:00',dur:25,ph:'panel',who:'5 Champions + moderator',detail:'Intro 2 · discussion 14 · member questions 7, credited by name · one lesson each 2.',screen:'Panel title + names',owner:'Moderator 1'},
     {seg:'Changeover',dur:5,ph:'panel',who:'Stage manager',detail:'Panel 2 is seated on standby.',screen:'Panel 2 title',owner:'Stage manager'},
-    {seg:'Panel 2 — Building brands & businesses',dur:25,ph:'panel',who:'3 Champions + moderator',detail:'Same shape as Panel 1.',screen:'Panel title + names',owner:'Moderator 2'},
+    {seg:'Panel 2 — Building brands & businesses',dur:25,ph:'panel',who:'5 Champions + moderator',detail:'Same shape as Panel 1.',screen:'Panel title + names',owner:'Moderator 2'},
     {seg:'Walk to tables',dur:5,ph:'panel',who:'Hosts, ushers',detail:'Hosts walk Champions to their tables. Members check their badge.',screen:'Table map',owner:'Floor captain'},
     {seg:'How it works',fixed:'20:00',dur:4,ph:'tables',who:'Emcee',detail:'One decision, one question, four minutes. Champions stay; members move.',screen:'Table map + rules',owner:'Programme lead'},
     {seg:'Round 1',dur:25,ph:'tables',who:'5 members per Champion; peer tables for the rest',detail:'Host welcome 2 · five turns of 4 minutes · wrap 3. The host ticks each answered turn.',screen:'Countdown',owner:'Floor captain'},
@@ -1135,19 +1135,19 @@ const SEED = (()=>{
 
   const mananQs = 'Insight: “Around 2013 the group moved from infrastructure contracts, including ports, to building homes. What changed when your customer became the homebuyer?”\nInsight: “You’ve said that if Mumbai has to grow, it has to grow inward. In Ghatkopar you brought ten buildings together into one project. What does it take to win that many housing societies’ trust?”\nBuild: “Tardeo, Pali Hill, even Miami: where is MICL building next?”\nPartner: “A tower needs hundreds of vendors: lifts, tiles, electrical, fire, security. What gets a vendor onto your approved list, and what gets them removed?”';
   const D = [
-    {name:'Manan Shah',org:'Man Infraconstruction Ltd (MICL Group)',title:'Managing Director',status:'Confirmed',panel:'Panel 1',dayHost:'Pramod Prabhakar',tables:'Yes',clusters:[CL.BE,CL.IS],qs:mananQs},
-    {name:'Chattanathan Devarajan',org:'Arya.ag',title:'Co-founder',status:'Confirmed',panel:'Panel 1',dayHost:'Aniket Kulkarni',tables:'Yes',clusters:[CL.IS,CL.PF],qs:'See the Panel Question Bank doc.'},
-    {name:'Ridhi Khosla Jalan',org:'Anomalia · Ridhi Khosla Jalan Studio',title:'Designer and co-founder',status:'Confirmed',panel:'Panel 1',clusters:[CL.BE,CL.GB,CL.PS],qs:'See the Panel Question Bank doc.'},
-    {name:'Pritam Shah',org:'Parag Milk Foods (Gowardhan)',title:'Title to confirm',status:'Confirmed',panel:'Panel 2',dayHost:'Pavan Jain',tables:'Yes',clusters:[CL.IS,CL.HW,CL.GB],qs:'See the Panel Question Bank doc.'},
-    {name:'Nikhil Barshikar',org:'Imarticus Learning',title:'Founder',status:'Confirmed',panel:'Panel 2',dayHost:'Rahul Agrawal',tables:'Yes',clusters:[CL.PF],qs:'See the Panel Question Bank doc.'},
-    {name:'Zuzer Lucknowala',org:'Party Cruisers Ltd',title:'Title to confirm',status:'Confirmed',panel:'Panel 2',dayHost:'Bhavika Karwarkar',tables:'Yes',clusters:[CL.GB,CL.PS],qs:'See the Panel Question Bank doc.'},
+    {name:'Manan Shah',org:'Man Infraconstruction Ltd (MICL Group)',title:'Managing Director',status:'Confirmed',panel:'Panel 1',host:'Rohin',dayHost:'Pramod Prabhakar',tables:'Yes',clusters:[CL.BE,CL.IS],qs:mananQs},
+    {name:'Chattanathan Devarajan',org:'Arya.ag',title:'MD, Aryadhan Financial Solutions · Co-promoter, Arya.ag',status:'Confirmed',panel:'Panel 1',host:'Karan',dayHost:'Aniket Kulkarni',tables:'Yes',clusters:[CL.IS,CL.PF],qs:'See the Panel Question Bank doc.'},
+    {name:'Ridhi Khosla Jalan',org:'Anomalia · Ridhi Khosla Jalan Studio',title:'Designer and co-founder',status:'Check with host',panel:'Not decided',ach:'Not on the 12 Dec list of ten Champions.',clusters:[CL.BE,CL.GB,CL.PS],qs:'See the Panel Question Bank doc.'},
+    {name:'Pritam Shah',org:'Parag Milk Foods (Gowardhan)',title:'Managing Director',status:'Confirmed',panel:'Panel 2',host:'Karan',dayHost:'Pavan Jain',tables:'Yes',clusters:[CL.IS,CL.HW,CL.GB],qs:'See the Panel Question Bank doc.'},
+    {name:'Nikhil Barshikar',org:'Imarticus Learning',title:'Founder & CEO',status:'Confirmed',panel:'Panel 2',host:'Firdaus',dayHost:'Rahul Agrawal',tables:'Yes',clusters:[CL.PF],qs:'See the Panel Question Bank doc.'},
+    {name:'Zuzer Lucknowala',org:'Party Cruisers Ltd',title:'Chairman & Managing Director',status:'Confirmed',panel:'Panel 1',host:'Rahul',dayHost:'Bhavika Karwarkar',tables:'Yes',clusters:[CL.GB,CL.PS],qs:'See the Panel Question Bank doc.'},
     {name:'Sunil Gupta',org:'Yotta Data Services',title:'Co-founder & CEO',status:'Tentative',host:'Raj Shetty',clusters:[CL.BE,CL.PF]},
     {name:'Reza Kabul',org:'ARK Reza Kabul Architects',title:'Architect',status:'Tentative',host:'Rohin',clusters:[CL.BE]},
     {name:'Dr Nandita Palshetkar',org:'IVF and fertility specialist',title:'Confirm preferred title',status:'Tentative',host:'Abhinav Walia',clusters:[CL.HW]},
     {name:'Arnav Mehta',org:'Blue Star Diamonds',title:'',status:'Tentative',host:'John',clusters:[CL.GB,CL.PS]},
-    {name:'Neil Patil',org:'Veena World',title:'',status:'Confirmed',host:'Anosh',dayHost:'Ameet Talreja',tables:'Yes',clusters:[CL.PS,CL.PF]},
-    {name:'Samar Singh',org:'Indkal Technologies (Wobble)',title:'',status:'Confirmed',host:'Aniket',dayHost:'Srinivas V',tables:'Yes',clusters:[CL.PF,CL.IS]},
-    {name:'Shivshankar Lature',org:'Suyog Telematics',title:'',status:'Confirmed',host:'Aniket',dayHost:'Shailesh Parwatkar',tables:'Yes',clusters:[CL.BE,CL.PF]},
+    {name:'Neil Patil',org:'Veena World',title:'Co-founder, COO & CTO',status:'Confirmed',panel:'Panel 2',host:'Anosh',dayHost:'Ameet Talreja',tables:'Yes',clusters:[CL.PS,CL.PF]},
+    {name:'Samar Singh',org:'Indkal Technologies (Wobble)',title:'Co-founder & Whole-time Director',status:'Confirmed',panel:'Panel 2',ach:'Not in either PD questions file (12 Dec); placed in Panel 2. Confirm.',host:'Aniket',dayHost:'Srinivas V',tables:'Yes',clusters:[CL.PF,CL.IS]},
+    {name:'Shivshankar Lature',org:'Suyog Telematics',title:'',status:'Check with host',ach:'Not on the 12 Dec list; Dharmendra Doshi takes his round tables.',host:'Aniket',dayHost:'',tables:'No',clusters:[CL.BE,CL.PF]},
     {name:'Avnish Chhabria',org:'Wellbeing Nutrition',title:'Founder',status:'Tentative',host:'Firdaus',clusters:[CL.HW,CL.GB]},
     {name:'Amit Raj',org:'EatClub Brands (Mojo Pizza, BOX8)',title:'Co-founder',status:'Tentative',host:'Priti',clusters:[CL.GB,CL.IS,CL.BE]},
     {name:'Nibhrant Shah',org:'Isprava',title:'Founder',status:'Tentative',host:'Firdaus',clusters:[CL.BE,CL.PS]},
@@ -1158,14 +1158,15 @@ const SEED = (()=>{
     {name:'Attendee to be named',org:'Unique Chains',title:'',status:'Tentative',host:'Karan',clusters:[CL.GB]},
     {name:'Attendee to be named',org:'Opium Eyewear',title:'',status:'Tentative',host:'Kruti',clusters:[CL.GB,CL.HW]},
     {name:'Attendee to be named',org:'Society Tea',title:'',status:'Tentative',host:'Kruti',clusters:[CL.GB,CL.IS]},
-    {name:'Shilpa Kabra',org:'Architect',title:'Architect',status:'Confirmed',dayHost:'Amaan Lakhani',tables:'Yes',clusters:[CL.BE]},
-    {name:'Attendee to be named',org:'Interior Designer (to be confirmed)',title:'',status:'Confirmed',tables:'Yes',clusters:[CL.BE]}
+    {name:'Shilpa Kabra',org:'The DesignBOX',title:'Architect & Founder',status:'Confirmed',panel:'Panel 1',host:'Mitali',dayHost:'Amaan Lakhani',tables:'Yes',clusters:[CL.BE]},
+    {name:'Rohini Bagla',org:'Studio Rohini Bagla',title:'Founder & Principal Designer',status:'Confirmed',panel:'Panel 2',tables:'Yes',clusters:[CL.BE]},
+    {name:'Dharmendra Doshi',org:'Yash Optics & Lens Ltd',title:'Promoter & Whole-time Director',status:'Confirmed',panel:'Panel 1',tables:'Yes',clusters:[CL.IS,CL.HW]}
   ].map(o=>Object.assign({host:'',panel:'Not decided',tables:'Ask',stay:'',arrive:'',diet:'',ach:'',qs:'',phone:''},o));
 
   const SP = [
-    {name:'PMK Sky',tier:'Title',status:'Agreed',amount:0,notes:'On the event creative. Confirm PMK Sky is the title sponsor, the amount, deliverables and invoice details.'},
-    {name:'Co-sponsor 1',tier:'Co-sponsor',status:'Open slot',amount:0},
-    {name:'Co-sponsor 2',tier:'Co-sponsor',status:'Open slot',amount:0},
+    {name:'RPAC (Rahul Pramod & Co.)',tier:'Title',status:'Agreed',amount:0,notes:'Represented by Rahul Agrawal. 2 minutes on stage with 4 slides (in the deck).'},
+    {name:'Mumbai Posst House',tier:'Co-sponsor',status:'Agreed',amount:0,notes:'Represented by Bhavika Karwarkar. 2 minutes; slides or video still to come.'},
+    {name:'Vibrant Auction (Bizindia Asset Solutions)',tier:'Co-sponsor',status:'Agreed',amount:0,notes:'Represented by Pavan Jain. 2 minutes with 7 slides (in the deck).'},
     {name:'Trophy sponsor',tier:'Trophy',status:'Open slot',amount:0,notes:'Pays for the Champions’ trophies and presents them during the recognition at 6 PM. Ask the Awards & Trophies member first.'},
     {name:'Gift sponsor',tier:'Gift',status:'Open slot',amount:0,notes:'Pays for the Champions’ gifts, handed over by each host at the car. Ask the gifting members first.'},
     {name:'Hospitality sponsor',tier:'Hospitality',status:'Open slot',amount:0,notes:'Proposed: names the 5 PM reception and the Champions’ Lounge. Needs the committee’s vote.'}
@@ -1324,8 +1325,8 @@ const PLAYBOOK = [
       ['Brand, technology and succession',['How did you build trust in your brand before anyone knew you?','Where is technology or AI actually saving your company money today?','How do you bring the next generation into the business without breaking what works?']]]}]},
   {id:'panels',t:'Panels and the emcee',b:[
     {p:'Questions for each Champion are in the Panel Question Bank doc. Each 25-minute panel: introductions 2, discussion 14, member questions 7 (sent in advance, credited by name and business), then one lesson from each Champion 2. Ask for a decision or a lesson, never for what they plan to buy. Trophies are presented in the 6–7 PM recognition.'},
-    {h:'Line-ups from the six confirmed Champions'},{ul:['Panel 1 — Building India: Manan Shah (Man Infra), Chattanathan Devarajan (Arya.ag), Ridhi Khosla Jalan (Anomalia)','Panel 2 — Building brands & businesses: Pritam Shah (Parag Milk Foods), Zuzer Lucknowala (Party Cruisers), Nikhil Barshikar (Imarticus Learning)','Add tentative Champions to whichever panel fits as they confirm; four per panel at most']},
-    {h:'Questions for Manan Shah (Man Infraconstruction)'},{ul:['Insight: “Around 2013 the group moved from infrastructure contracts, including ports, to building homes. What changed when your customer became the homebuyer?”','Insight: “You’ve said that if Mumbai has to grow, it has to grow inward. In Ghatkopar you brought ten buildings together into one project. What does it take to win that many housing societies’ trust?”','Build: “Tardeo, Pali Hill, even Miami: where is MICL building next?”','Partner: “A tower needs hundreds of vendors: lifts, tiles, electrical, fire, security. What gets a vendor onto your approved list, and what gets them removed?”']},
+    {h:'Line-ups (12 Dec, from the PD 1 and PD 2 question files)'},{ul:['Panel 1 — Building India: Chattanathan Devarajan (Arya.ag), Zuzer Lucknowala (Party Cruisers), Manan Shah (MICL), Shilpa Kabra (The DesignBOX), Dharmendra Doshi (Yash Optics & Lens)','Panel 2 — Building brands & businesses: Neil Patil (Veena World), Pritam Shah (Parag Milk Foods), Nikhil Barshikar (Imarticus Learning), Rohini Bagla (Studio Rohini Bagla); Samar Singh (Wobble) to confirm, in neither file']},
+     {h:'Questions for Manan Shah (Man Infraconstruction)'},{ul:['Insight: “Around 2013 the group moved from infrastructure contracts, including ports, to building homes. What changed when your customer became the homebuyer?”','Insight: “You’ve said that if Mumbai has to grow, it has to grow inward. In Ghatkopar you brought ten buildings together into one project. What does it take to win that many housing societies’ trust?”','Build: “Tardeo, Pali Hill, even Miami: where is MICL building next?”','Partner: “A tower needs hundreds of vendors: lifts, tiles, electrical, fire, security. What gets a vendor onto your approved list, and what gets them removed?”']},
     {h:'Moderator rules'},{ul:['Send Champions their questions 5–7 days ahead','Introduce each Champion in 20 seconds; the screen carries the rest','Keep answers to about 90 seconds and interrupt politely','Never quote turnover or valuation figures on stage','Stay off IPO timing, fundraising, competitors by name, politics, personal wealth and family disputes']},
     {h:'Cut list if the programme runs late'},{ol:['Stand by industry','The “tonight’s tables” slide (it is on every badge)','Co-sponsors: video only','The Reel moves to the reception loop','One member question per panel, not two','Never cut: each Champion’s recognition, Round 1 at 8:04, Round 2 at 8:34, dinner at 9:00']}]},
   {id:'money',t:'Money: budget and collections',b:[

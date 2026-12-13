@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<meta name="theme-color" content="#f3f4f8">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f3f4f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d0f1e" media="(prefers-color-scheme: dark)">
-<script>try{var t=localStorage.getItem('notc-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>try{var t=localStorage.getItem('notc-theme2');document.documentElement.dataset.theme=t==='dark'?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}</script>
 <style>
 :root{
   --navy:#0c1730;--navy2:#172b57;--gold:#c69a3e;--gold2:#ecc979;--gold-bg:#fbf4e4;
@@ -621,6 +621,7 @@ details.tk-donebox>summary::-webkit-details-marker{display:none}
 .track{border-left-width:1px}.track .track-dot{width:12px;height:12px;border-radius:50%;background:var(--muted);flex:0 0 auto}.track.ok .track-dot{background:var(--green)}.track.warn .track-dot{background:var(--amber)}.track.bad .track-dot{background:var(--red)}
 .track .track-st{font-size:18px}.track.ok .track-st{color:var(--green)}.track.warn .track-st{color:var(--amber)}.track.bad .track-st{color:var(--red)}.track .micro i{background:var(--green)}.track-next{border-top:1px solid var(--line);padding-top:8px}
 .ros tr.is-done td{opacity:.62}.ros tr.is-done td:nth-last-child(2){opacity:1}.done-at{color:var(--green);font-weight:700;font-variant-numeric:tabular-nums}
+.justin{display:flex;gap:12px;align-items:center;border:2px solid #1f8f4e;margin-bottom:12px}
 .btn.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff;text-decoration:none}.btn.wa:hover{background:#18763f}.btn.wa.sent{background:transparent;color:#1f8f4e}
 .change-row{padding:6px 0;border-top:1px solid var(--line);gap:10px;flex-wrap:nowrap}
 .change-row:first-of-type{border-top:0}
@@ -699,14 +700,15 @@ const VOLUNTEER_PASSWORD = 'CHANGE-ME-VOLUNTEER';
 const SHEET = 'HubData';
 const HEAD = ['collection', 'id', 'data', 'updatedAt', 'updatedBy', 'deleted'];
 
-/* What a volunteer password can see and change. Everything else (money, contract, phone numbers, plans) stays hidden. */
+/* What a volunteer password can see and change. Everything else (money, contract, emails, plans) stays hidden.
+   Phone numbers are shared with volunteers only so the door can WhatsApp each member their tables. */
 const VOL_READ = {
-  members: ['name', 'company', 'category', 'cluster', 'reg', 'r1', 'r2', 'p1', 'p2', 'cin', 'ans1', 'ans2', 'q'],
+  members: ['name', 'company', 'category', 'cluster', 'reg', 'r1', 'r2', 'p1', 'p2', 'cin', 'ans1', 'ans2', 'q', 'phone', 'waSent', 'say', 'sNo', 'slide'],
   digs: ['name', 'org', 'status', 't1', 't2', 'tables', 'stay', 'host', 'dayHost', 'topics', 'panel'],
   show: null,
   cfg: ['price', 'target', 'seats', 'roundMins', 'overhead', 'rounds', 'tmMembers']
 };
-const VOL_WRITE = { members: ['cin', 'ans1', 'ans2'] };
+const VOL_WRITE = { members: ['cin', 'ans1', 'ans2', 'waSent'] };
 
 /* The member form's questions. The two upload questions are added by hand (Google does not let scripts create them). */
 const FQ = {
@@ -1003,7 +1005,7 @@ const LS_KEY = 'notc-hub-v1';
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbyojcmsmbH-eHWQeSIBV4z4AIZg5-j1kwUskD8wMynaAo_HZ3pmuebcArd5FfxlcGUKPw/exec';
 const COLLS = ['cfg','show','tasks','team','roles','digs','members','sponsors','budget','decisions','risks','venue'];
 const PLAN_V = 3;
-const HUB_BUILD = '13 Dec 2026 · 3:55 PM';
+const HUB_BUILD = '13 Dec 2026 · 4:10 PM';
 const ITIN = [['5:00–5:45 PM','Meet & Greet with the Dignitaries','Welcome, meet & greet and open networking, 5:00–5:40',17*60,17*60+45,'arrive'],['5:45–6:35 PM','Introductions','Opening address, sponsors, members, introduction to the panels',17*60+45,18*60+35,'stage'],['6:35–7:55 PM','The Champions’ Panels','Panel 1 6:35–7:05 · Panel 2 7:15–7:55',18*60+35,19*60+55,'panel'],['7:55–8:55 PM','Exclusive Roundtable Conversations','Round 1 7:55–8:25 · Round 2 8:25–8:55 · up to 7 members a table, about 3 minutes each',19*60+55,20*60+55,'tables'],['8:55 PM','Vote of thanks, then dinner','Vote of thanks 8:55–9:00; dinner, cocktails and open networking from 9:00',20*60+55,Infinity,'close']];
 const VGRP = ['Booking','Package & menu','Not included','Payments','Deadlines','House rules','Contacts'];
 const CL = {BE:'Built environment & fit-out',PF:'Professional & financial services',GB:'Gifting, branding & events',PS:'Personal & social occasions',IS:'Industrial & supply chain',HW:'Health & wellness'};
@@ -1543,6 +1545,7 @@ const Sync = {
   },
   start(){
     clearInterval(this.poll);
+    if(this.on()&&S.meta.pullBuild!==HUB_BUILD){ S.meta.lastPull=0; S.meta.pullBuild=HUB_BUILD; save(); }
     if(!this.on()){ pill(locked()?'err':'',locked()?'Locked':'Local only'); return; }
     this.run();
     this.poll=setInterval(()=>{ if(document.visibilityState==='visible') this.run(); },30000);
@@ -1946,7 +1949,11 @@ function dayDoor(){
   if(q||view!=='in') L=L.sort((a,b)=>slug(a.name).localeCompare(slug(b.name)));
   L=L.slice(0,q?12:300);
   const rnd=(m,i)=>'R'+i+' · '+(m['r'+i]?champLabel(m['r'+i]):m['p'+i]?'Peer table '+m['p'+i]:'—');
-  return `<div class="row" style="margin:0 0 10px"><div class="nowstat"><b>${inN}</b> / ${paid.length} checked in</div></div>
+  const li=UI.lastIn&&get('members',UI.lastIn), liWa=li&&li.cin?memberWaLink(li):'';
+  const noPhones=paid.length&&!paid.some(m=>m.phone);
+  return `${li&&li.cin?`<div class="card justin"><div style="flex:1;min-width:0"><div class="small muted">Just checked in · ${fmtT(toMin(li.cin))}</div><b>${esc(li.name)}</b><div class="row" style="margin-top:4px">${chip(rnd(li,1))}${chip(rnd(li,2))}</div></div><div class="door-in">${liWa?`<a class="btn wa${li.waSent?' sent':''}" href="${esc(liWa)}" target="_blank" rel="noopener" data-act="waSent" data-id="${esc(li.id)}">${li.waSent?'WhatsApp sent ✓ · send again':'WhatsApp their tables'}</a>`:'<span class="small muted">No phone number on this device</span>'}<button class="btn ghost sm" data-act="lastInClose">Done</button></div></div>`:''}
+  ${noPhones?`<div class="callout"><p><b>Phone numbers are not on this device yet</b>, so the WhatsApp button cannot appear. ${isVol()?'Ask the co-ordinator to allow phone numbers for volunteers, then tap':'Load the private data pack in Setup, or tap'} <button class="btn sm" data-act="volRefresh">Reload member data</button></p></div>`:''}
+  <div class="row" style="margin:0 0 10px"><div class="nowstat"><b>${inN}</b> / ${paid.length} checked in</div></div>
   <input type="search" class="bigsearch" placeholder="Name or company" data-filter="dq" value="${esc(UI.dq||'')}" aria-label="Find a member">
   ${q?`<p class="small muted">${L.length} found</p>`:`<div class="chips" role="group" aria-label="Show" style="margin:8px 0"><button type="button" class="fchip" data-act="doorView" data-v="wait" aria-pressed="${view==='wait'}">Arriving<span class="n">${paid.length-inN}</span></button><button type="button" class="fchip" data-act="doorView" data-v="in" aria-pressed="${view==='in'}">Checked in<span class="n">${inN}</span></button></div>`}
   <div class="doorlist">${L.map(m=>{ const ok=ATTEND_ST.includes(m.reg), wa=memberWaLink(m);
@@ -2553,7 +2560,7 @@ function vSetup(){
       <label class="f" for="s-key">Committee password</label><div class="pwbox"><input id="s-key" type="password" value="" autocomplete="off"><button type="button" class="pwshow" data-act="togglePw" data-for="s-key" aria-pressed="false">Show</button></div>
       <div class="row mt"><button class="btn pri" data-act="connect">Connect</button></div>`}
     ${on&&Sync.msg?`<div class="callout red"><p>${esc(Sync.msg)}</p></div>`:''}
-    <p class="small muted"><b>Committee</b> sees and edits everything. <b>Volunteer</b> sees only Event day (check-in and table ticks), with no money, contract or phone numbers.</p></div>
+    <p class="small muted"><b>Committee</b> sees and edits everything. <b>Volunteer</b> sees only Event day (check-in and table ticks), with no money or contract details. They see members’ phone numbers only to WhatsApp them their tables after check-in.</p></div>
   <div class="card"><h3>Set up or update the Google Sheet script</h3><ol class="steps">
     <li>Open the hub’s Google Sheet: <b>Extensions → Apps Script</b>. Delete everything and paste the script (button below).</li>
     <li>Change <code>CHANGE-ME-COMMITTEE</code> and <code>CHANGE-ME-VOLUNTEER</code> to two different passwords. Save.</li>
@@ -2942,7 +2949,7 @@ const ACT = {
   toggleStep:el=>{ const t=get('tasks',el.dataset.id); if(!t) return; const st=stepsOf(t).map(x=>({...x})), i=+el.dataset.i; if(!st[i]) return; st[i].d=st[i].d?0:1; const rec={id:t.id,steps:st}; if(t.status==='To do'&&st.some(x=>x.d)) rec.status='In progress'; put('tasks',rec); if(st.every(x=>x.d)&&t.status!=='Done') toast('All steps ticked. Mark the task done when it is confirmed.'); render(true); },
   takeTask:el=>{ const t=get('tasks',el.dataset.id); if(!S.local.user){ openForm('tasks',t.id); setTimeout(()=>$('#f-owner')?.focus(),0); toast('Type your name as the owner'); return; } put('tasks',{id:t.id,owner:S.local.user}); toast('Assigned to you'); render(true); },
   copyMsg:async el=>{ const t=get('tasks',el.dataset.id); const ok=await copyText(t.msg||''); toast(!ok?'Copy failed. Open Edit to copy it by hand.':/\[/.test(t.msg)?'Message copied. Fill in the [brackets] before sending.':'Message copied'); },
-  theme:()=>{ const de=document.documentElement, cur=de.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'), nx=cur==='dark'?'light':'dark'; de.dataset.theme=nx; try{localStorage.setItem('notc-theme',nx);}catch(e){} },
+  theme:()=>{ const de=document.documentElement, cur=de.dataset.theme==='dark'?'dark':'light', nx=cur==='dark'?'light':'dark'; de.dataset.theme=nx; try{localStorage.setItem('notc-theme2',nx);}catch(e){} },
   memberSponsor:el=>chooseSponsorship(el.dataset.id),
   teamPerson:el=>openTeamPerson(el.dataset.id,el.dataset.name||''),
   showRisks:()=>{ UI.showRisks=!UI.showRisks; render(true); },
@@ -2959,7 +2966,11 @@ const ACT = {
   cueDone:el=>{ const r=get('show',el.dataset.id); if(!r) return; put('show',{id:r.id,done:el.dataset.undo?'':nowHM()}); toast((el.dataset.undo?'Tick removed: ':'Done: ')+r.seg); render(true); },
   cueClear:el=>{ if(!UI.clearArm||Date.now()-UI.clearArm>6000){ UI.clearArm=Date.now(); render(true); setTimeout(()=>{ if(UI.clearArm&&Date.now()-UI.clearArm>=6000){ UI.clearArm=0; render(); } },6100); return; } UI.clearArm=0; batch(()=>all('show').forEach(r=>{ if(r.done) put('show',{id:r.id,done:''}); })); toast('All ticks cleared'); render(true); },
   waSent:el=>{ const m=get('members',el.dataset.id); if(m) setTimeout(()=>{ put('members',{id:m.id,waSent:nowHM()}); render(true); },300); },
-  checkin:el=>{ const m=get('members',el.dataset.id); put('members',{id:m.id,cin:el.dataset.undo?'':nowHM()}); toast((el.dataset.undo?'Check-in removed: ':'Checked in: ')+m.name); render(true); },
+  checkin:el=>{ const m=get('members',el.dataset.id); const undo=!!el.dataset.undo; put('members',{id:m.id,cin:undo?'':nowHM()}); toast((undo?'Check-in removed: ':'Checked in: ')+m.name);
+    if(!undo){ UI.lastIn=m.id; UI.dq=''; UI.dview='wait'; window.scrollTo(0,0); } else if(UI.lastIn===m.id) UI.lastIn='';
+    render(true); },
+  lastInClose:()=>{ UI.lastIn=''; render(true); },
+  volRefresh:()=>{ S.meta.lastPull=0; save(); toast('Fetching the full member list again…'); Sync.run(); },
   doorView:el=>{ UI.dview=el.dataset.v; render(true); },
   payView:el=>{ UI.payv=el.dataset.v; render(true); },
   copyPending:async()=>{ const L=all('members').filter(m=>m.reg==='Registered').map(m=>m.name).sort(); const ok=await copyText('Night of the Champions: payment pending\n'+L.map((n,i)=>(i+1)+'. '+n).join('\n')); toast(ok?'Pending list copied':'Copy failed'); },

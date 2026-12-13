@@ -266,7 +266,8 @@ button:focus-visible{outline:3px solid #4375bc;outline-offset:2px}
   .pr-t .o{font-size:8.5pt;color:#444;margin:1px 0 2px}
   .pr-t ol{margin:0;padding-left:18px}.pr-t li{font-size:10pt;line-height:1.25}
   .pr-tn{display:inline-block;background:#000;color:#fff;padding:0 6px;border-radius:3px;margin-right:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .pr-az{width:100%;border-collapse:collapse;font-size:9pt}.pr-az th{text-align:left;border-bottom:1.5px solid #000;padding:2px 4px}.pr-az td{border-bottom:1px solid #ccc;padding:1.5px 4px;line-height:1.2}
+  .pr-az{width:100%;border-collapse:collapse;font-size:9pt}.pr-az .c{text-align:center}.pr-az td.c b{font-size:11pt}
+  body.print-az .print-only>section:not(.pp-az){display:none!important}.pr-az th{text-align:left;border-bottom:1.5px solid #000;padding:2px 4px}.pr-az td{border-bottom:1px solid #ccc;padding:1.5px 4px;line-height:1.2}
   .pr-t li span{color:#444;font-size:9pt}
   .pp-r .pp-h{margin-bottom:8px;padding-bottom:5px}.pp-r .pp-h h1{font-size:22pt}
   main{padding:0!important}input.vh{display:none!important}
@@ -1009,7 +1010,7 @@ const LS_KEY = 'notc-hub-v1';
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbyojcmsmbH-eHWQeSIBV4z4AIZg5-j1kwUskD8wMynaAo_HZ3pmuebcArd5FfxlcGUKPw/exec';
 const COLLS = ['cfg','show','tasks','team','roles','digs','members','sponsors','budget','decisions','risks','venue'];
 const PLAN_V = 3;
-const HUB_BUILD = '13 Dec 2026 · 4:50 PM';
+const HUB_BUILD = '13 Dec 2026 · 4:55 PM';
 const ITIN = [['5:00–5:45 PM','Meet & Greet with the Dignitaries','Welcome, meet & greet and open networking, 5:00–5:40',17*60,17*60+45,'arrive'],['5:45–6:35 PM','Introductions','Opening address, sponsors, members, introduction to the panels',17*60+45,18*60+35,'stage'],['6:35–7:55 PM','The Champions’ Panels','Panel 1 6:35–7:05 · Panel 2 7:15–7:55',18*60+35,19*60+55,'panel'],['7:55–8:55 PM','Exclusive Roundtable Conversations','Round 1 7:55–8:25 · Round 2 8:25–8:55 · up to 7 members a table, about 3 minutes each',19*60+55,20*60+55,'tables'],['8:55 PM','Vote of thanks, then dinner','Vote of thanks 8:55–9:00; dinner, cocktails and open networking from 9:00',20*60+55,Infinity,'close']];
 const VGRP = ['Booking','Package & menu','Not included','Payments','Deadlines','House rules','Contacts'];
 const CL = {BE:'Built environment & fit-out',PF:'Professional & financial services',GB:'Gifting, branding & events',PS:'Personal & social occasions',IS:'Industrial & supply chain',HW:'Health & wellness'};
@@ -2307,7 +2308,7 @@ function vTables(){
     const any=mem.some(m=>m.r1||m.r2);
     const seated=(m,i)=>m['r'+i]&&tb.rc[i-1].some(d=>d.id===m['r'+i]);
     const none=mem.filter(m=>!seated(m,1)&&!seated(m,2));
-    board=`<div class="row mt no-print" style="margin-bottom:8px"><h3 style="margin:0">Who sits where</h3><span class="sp"></span>${tb.champs.some(d=>d.tn1||d.tn2)?'':'<button class="btn sm" data-act="tnFill">Number tables 1–10</button>'}<button class="btn sm" data-act="print">Print table lists</button><button class="btn sm danger" data-act="clearAlloc">Clear</button></div>
+    board=`<div class="row mt no-print" style="margin-bottom:8px"><h3 style="margin:0">Who sits where</h3><span class="sp"></span>${tb.champs.some(d=>d.tn1||d.tn2)?'':'<button class="btn sm" data-act="tnFill">Number tables 1–10</button>'}<button class="btn sm" data-act="print">Print table lists</button><button class="btn sm" data-act="printAZ">Members A–Z (PDF)</button><button class="btn sm danger" data-act="clearAlloc">Clear</button></div>
     <p class="small muted no-print" style="margin:-2px 0 8px">Tap a name to move them or send them to the peer table. “+ Add” seats someone at that table.</p>
     ${any?(none.length?`<div class="callout red"><p><b>No Champion turn (${none.length}):</b> ${none.map(m=>esc(m.name)).join(', ')}</p></div>`:'<p class="small" style="color:var(--green)">Every attending member has a Champion turn.</p>'):''}
     <div class="board">${tb.champs.map(d=>`<div class="card tcard"><h3>${esc(champLabel(d.id))}</h3><div class="small muted">${esc(d.org)}${d.host?' · invited by '+esc(d.host):''}${d.dayHost?' · host '+esc(d.dayHost):''}${d.topics?' · '+esc(d.topics):''}</div>${pick[d.id]?`<div class="small" style="margin-top:4px">${chip('First pick','c-gold')} ${esc(pick[d.id].join(', '))}</div>`:''}
@@ -2328,8 +2329,8 @@ function tablesPrint(){
   return `<div class="print-only">${R.map(x=>`<section class="pp pp-r"><header class="pp-h"><div class="pp-t">${esc(x.time)}</div><h1>Round ${x.i}</h1><p>Night of the Champions · Sunday 13 December · Sofitel BKC</p></header>
     <div class="pr-grid">${x.tables.map(t=>`<div class="pr-t"><h2>${t.tn?`<span class="pr-tn">Table ${esc(t.tn)}</span> `:''}${esc(champLabel(t.d.id))}</h2><div class="o">${esc(t.d.org||'')}${t.d.dayHost?' · host '+esc(t.d.dayHost):''}</div><ol>${t.list.map(li).join('')}</ol></div>`).join('')}
     ${x.peer.length?`<div class="pr-t"><h2>Peer table</h2><div class="o">Meeting their Champion in the other round</div><ol>${x.peer.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(li).join('')}</ol></div>`:''}</div></section>`).join('')}
-    <section class="pp pp-r"><header class="pp-h"><div class="pp-t">Door desk</div><h1>Members A–Z: where they sit</h1><p>Round 1 at ${fmtT(toMin(RT[0][0]))} · Round 2 at ${fmtT(toMin(RT[1][0]))} · Night of the Champions · Sunday 13 December</p></header>
-    <table class="pr-az"><thead><tr><th>Member</th><th>Round 1</th><th>Round 2</th></tr></thead><tbody>${attending().slice().sort((a,b)=>a.name.localeCompare(b.name)).map(m=>`<tr><td><b>${esc(m.name)}</b></td><td>${esc(seatLabel(m,1))}</td><td>${esc(seatLabel(m,2))}</td></tr>`).join('')}</tbody></table></section></div>`;
+    <section class="pp pp-r pp-az"><header class="pp-h"><div class="pp-t">Door desk</div><h1>Members A–Z: where they sit</h1><p>Round 1 at ${fmtT(toMin(RT[0][0]))} · Round 2 at ${fmtT(toMin(RT[1][0]))} · Night of the Champions · Sunday 13 December</p></header>
+    <table class="pr-az"><thead><tr><th>#</th><th>Member</th><th>Company</th><th class="c">R1 table</th><th>Round 1 Champion</th><th class="c">R2 table</th><th>Round 2 Champion</th></tr></thead><tbody>${attending().slice().sort((a,b)=>a.name.localeCompare(b.name)).map((m,k)=>`<tr><td>${k+1}</td><td><b>${esc(m.name)}</b></td><td>${esc(m.company||'')}</td><td class="c"><b>${esc(m.r1?tno(m.r1,1):'')||'—'}</b></td><td>${esc(m.r1?champLabel(m.r1):m.p1?'Peer table '+m.p1:'—')}</td><td class="c"><b>${esc(m.r2?tno(m.r2,2):'')||'—'}</b></td><td>${esc(m.r2?champLabel(m.r2):m.p2?'Peer table '+m.p2:'—')}</td></tr>`).join('')}</tbody></table></section></div>`;
 }
 // Move, add or remove one member's seats
 function openSeat(mid,addD,addR){
@@ -3006,6 +3007,7 @@ const ACT = {
   seatAdd:el=>openSeat(null,el.dataset.d,+el.dataset.r),
   clearAlloc:()=>{ if(!confirm('Clear every member’s table allocation?')) return; batch(()=>all('members').forEach(m=>{ if(m.r1||m.r2||m.r3||m.p1||m.p2) put('members',{id:m.id,r1:'',r2:'',r3:'',p1:'',p2:''}); })); render(true); },
   print:()=>{ window.print(); },
+  printAZ:()=>{ document.body.classList.add('print-az'); const off=()=>{ document.body.classList.remove('print-az'); window.removeEventListener('afterprint',off); }; window.addEventListener('afterprint',off); window.print(); setTimeout(off,60000); },
   importMembers:()=>$('#fileMembers').click(),
   exportMembers,
   payments:()=>openPayments(),

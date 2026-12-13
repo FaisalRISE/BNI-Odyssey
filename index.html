@@ -621,6 +621,8 @@ details.tk-donebox>summary::-webkit-details-marker{display:none}
 .track{border-left-width:1px}.track .track-dot{width:12px;height:12px;border-radius:50%;background:var(--muted);flex:0 0 auto}.track.ok .track-dot{background:var(--green)}.track.warn .track-dot{background:var(--amber)}.track.bad .track-dot{background:var(--red)}
 .track .track-st{font-size:18px}.track.ok .track-st{color:var(--green)}.track.warn .track-st{color:var(--amber)}.track.bad .track-st{color:var(--red)}.track .micro i{background:var(--green)}.track-next{border-top:1px solid var(--line);padding-top:8px}
 .ros tr.is-done td{opacity:.62}.ros tr.is-done td:nth-last-child(2){opacity:1}.done-at{color:var(--green);font-weight:700;font-variant-numeric:tabular-nums}
+.tn-grid{width:100%;border-collapse:collapse}.tn-grid th,.tn-grid td{padding:6px 4px;border-top:1px solid var(--line);text-align:left}.tn-grid th{font-size:12px;color:var(--muted)}.tn-in{width:70px;font-size:18px;font-weight:700;text-align:center;padding:6px}
+.tnums summary{cursor:pointer}.tn-big{font-size:20px;font-weight:800;margin:0 0 8px;color:var(--gold-ink)}
 .justin{display:flex;gap:12px;align-items:center;border:2px solid #1f8f4e;margin-bottom:12px}
 .btn.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff;text-decoration:none}.btn.wa:hover{background:#18763f}.btn.wa.sent{background:transparent;color:#1f8f4e}
 .change-row{padding:6px 0;border-top:1px solid var(--line);gap:10px;flex-wrap:nowrap}
@@ -704,7 +706,7 @@ const HEAD = ['collection', 'id', 'data', 'updatedAt', 'updatedBy', 'deleted'];
    Phone numbers are shared with volunteers only so the door can WhatsApp each member their tables. */
 const VOL_READ = {
   members: ['name', 'company', 'category', 'cluster', 'reg', 'r1', 'r2', 'p1', 'p2', 'cin', 'ans1', 'ans2', 'q', 'phone', 'waSent', 'say', 'sNo', 'slide'],
-  digs: ['name', 'org', 'status', 't1', 't2', 'tables', 'stay', 'host', 'dayHost', 'topics', 'panel'],
+  digs: ['name', 'org', 'status', 't1', 't2', 'tables', 'stay', 'host', 'dayHost', 'topics', 'panel', 'tn1', 'tn2'],
   show: null,
   cfg: ['price', 'target', 'seats', 'roundMins', 'overhead', 'rounds', 'tmMembers']
 };
@@ -1005,7 +1007,7 @@ const LS_KEY = 'notc-hub-v1';
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbyojcmsmbH-eHWQeSIBV4z4AIZg5-j1kwUskD8wMynaAo_HZ3pmuebcArd5FfxlcGUKPw/exec';
 const COLLS = ['cfg','show','tasks','team','roles','digs','members','sponsors','budget','decisions','risks','venue'];
 const PLAN_V = 3;
-const HUB_BUILD = '13 Dec 2026 · 4:10 PM';
+const HUB_BUILD = '13 Dec 2026 · 4:25 PM';
 const ITIN = [['5:00–5:45 PM','Meet & Greet with the Dignitaries','Welcome, meet & greet and open networking, 5:00–5:40',17*60,17*60+45,'arrive'],['5:45–6:35 PM','Introductions','Opening address, sponsors, members, introduction to the panels',17*60+45,18*60+35,'stage'],['6:35–7:55 PM','The Champions’ Panels','Panel 1 6:35–7:05 · Panel 2 7:15–7:55',18*60+35,19*60+55,'panel'],['7:55–8:55 PM','Exclusive Roundtable Conversations','Round 1 7:55–8:25 · Round 2 8:25–8:55 · up to 7 members a table, about 3 minutes each',19*60+55,20*60+55,'tables'],['8:55 PM','Vote of thanks, then dinner','Vote of thanks 8:55–9:00; dinner, cocktails and open networking from 9:00',20*60+55,Infinity,'close']];
 const VGRP = ['Booking','Package & menu','Not included','Payments','Deadlines','House rules','Contacts'];
 const CL = {BE:'Built environment & fit-out',PF:'Professional & financial services',GB:'Gifting, branding & events',PS:'Personal & social occasions',IS:'Industrial & supply chain',HW:'Health & wellness'};
@@ -1864,7 +1866,8 @@ function vDay(){
   const mode=UI.day||'now';
   return `<div class="row" style="margin:0 0 8px"><h2 style="margin:0">Event day</h2><span class="sp"></span>${isVol()?`<span class="small muted">${esc(S.local.user||'Volunteer')}</span><button class="btn sm" data-act="logout">Log out</button>`:''}</div>
   <div class="seg3 no-print">${[['now','Now'],['door','Door'],['tbl','Tables'],['script','Script']].map(([k,l])=>`<button class="btn ${mode===k?'pri':''}" data-act="dayMode" data-m="${k}"${mode===k?' aria-current="true"':''}>${l}</button>`).join('')}</div>
-  ${mode==='door'?dayDoor():mode==='tbl'?dayTables():mode==='script'?dayScript():dayNow()}`;
+  ${mode==='door'?dayDoor():mode==='tbl'?dayTables():mode==='script'?dayScript():dayNow()}
+  <p class="small muted no-print" style="text-align:center;margin-top:18px">Hub build ${esc(HUB_BUILD)}${isVol()?' · volunteer':''}</p>`;
 }
 /* ---- emcee script: the public parts live here; member lines arrive only with the private pack (member.say) ---- */
 const SCRIPT_PUB={"parts":[{"h":"Part 1","who":"John","lines":["Good evening, ladies and gentlemen!","I am Aditya Earnest John and along with me is Dipen Uchil.","and we will be your hosts for the evening.","Steve Jobs famously said, “The people who are crazy enough to think they can change the world are the ones who do.”","Tonight, we bring together ten exceptional personalities who have not merely achieved success, but have created benchmarks, built remarkable enterprises, transformed industries and inspired countless others along the way.","Here are","Founders who started with a few people and now lead teams of hundreds. Visionaries who turned an idea into an institution. Leaders whose decisions are felt far beyond these walls."]},{"h":"Part 2","who":"Dipen","lines":["Good evening, and welcome to Night of the Champions.","On behalf of BNI Odyssey and team PMK Sky, it is our privilege to welcome you for an evening that has been months in the making.","Tonight is a conversation: a rare evening where accomplished leaders from completely different worlds sit together and share the wins, the setbacks and the decisions that changed everything."]},{"h":"Part 3","who":"John","lines":["Our distinguished guests come from different industries but share one quality: they each built something that lasts. Over the next few hours, you will hear from them on stage in The Champions' Panel. You will then sit with them in our Exclusive Roundtable Conversations, close enough to ask the question you have always wanted to ask.","And we will close the evening the way all good conversations should end: over fine dining, good company and open networking."]},{"h":"Part 4","who":"Dipen","lines":["Before we begin,","A special word of appreciation to our entire Leadership Team","Our president- Priti Pase","Vice President - Mitali Shirodkar","Secretary-Treasurer - Karan Parekh and","Our Dynamic Director Consultant- Morley Patel","For their vision, commitment and relentless efforts, in bringing Night of the Champions to life.","Your dedication, teamwork and leadership have made this event possible. Thank you for going above and beyond.","A big round of applause for our Leadership Team!"]},{"h":"Part 5","who":"John","lines":["a word of gratitude for our sponsors This evening would not have been possible without our Title Sponsor,","RPAC – Rahul Pramod & Co., Chartered Accountants,","and our Co-Sponsors,","Bhavika Karwarkar from Mumbai Post House","Pavan Jain from Vibrant Auction.","Thank you for believing in this vision.","Lets have a loud round of applause for them","And to every BNI member here: you are the reason this room exists. BNI is built on one simple idea, Givers Gain. Tonight, our champions have come to give. All we ask is that you come ready to receive.","So settle in, switch your phones to silent, and keep your minds open.","Because one conversation can change a business.","One introduction can change a career.","And one evening can change everything.","Ladies and gentlemen… let the Night of the Champions begin!"]},{"h":"Part 6","who":"Dipen","lines":["Tonight the spotlight belongs to those who have led by example, broken barriers and set benchmarks.","And it gives me great pleasure to introduce our esteemed dignitaries on the panel.","Members, Lets keep the applause going for all our esteemed dignitaries…","Starting with",{"b":"Manan Shah"},"Managing Director","Man Infraconstruction Limited (MICL Group)",{"cue":"Alternate"},{"b":"Chattanathan Devarajan"},"Managing Director, Aryadhan Financial Solutions, and Co-Promoter,","Arya.ag",{"b":"Pritam Shah"},"Managing Director","Parag Milk Foods Limited",{"b":"Zuzer Lucknowala"},"Chairman and Managing Director","Party Cruisers Limited",{"b":"Nikhil Barshikar"},"Founder and CEO","Imarticus Learning",{"b":"Neil Patil"},"Co-Founder, COO and CTO","Veena World",{"b":"Chintan Shah"},"Director","MyPulse.IO Limited",{"b":"Shilpa Kabra"},"Co-founder and Principal Architect","The DesignBOX",{"b":"Dharmendra Doshi"},"Promoter and Whole-time Director","Yash Optics & Lens Limited",{"b":"Rohini Bagla"},"Founder and Principal Designer, Studio Rohini Bagla"]},{"h":"Part 7","who":"Dipen","lines":["While we have some remarkable champions amongst us tonight, we also have a room full of entrepreneurs who are scripting their own success stories.","It is now my privilege to invite our sponsors to the stage to introduce themselves","Starting with our title sponsor","Rahul Agrawal from RPAC Chartered Accountants. ……..","Our co-sponsor, Bhavika Karwarkar from Mumbai Post House","And our second co-sponsor, Pavan Jain from Vibrant Auction"]}],"opening":["It’s now time to meet the members of BNI Odyssey."],"closing":["Ladies and gentlemen, please give all sixty-five members of BNI Odyssey a big round of applause.","Next: introduction to the panel discussion, 6:30 PM"]};
@@ -1932,12 +1935,15 @@ function dayNow(){
 }
 function champLabel(id){ const d=id&&get('digs',id); return d?(d.name==='Attendee to be named'?d.org:d.name):''; }
 const ATTEND_ST=['Paid','Registered','Sponsor seat'];
+// table number of a Champion's table in round i (Round 2 falls back to Round 1: Champions stay, members move)
+function tno(id,i){ const d=id&&get('digs',id); if(!d) return ''; return String(d['tn'+i]||(i===2?d.tn1:'')||'').trim(); }
+function seatLabel(m,i){ const id=m['r'+i]; if(id){ const t=tno(id,i); return (t?'Table '+t+' · ':'')+champLabel(id); } return m['p'+i]?'Peer table '+m['p'+i]:'—'; }
 // WhatsApp link that sends a checked-in member their two round tables (phone numbers come from the private pack only)
 function waPhone(p){ let d=String(p||'').replace(/\D/g,''); if(d.length===11&&d[0]==='0') d=d.slice(1); if(d.length===10) d='91'+d; return d.length>=11&&d.length<=15?d:''; }
 function waText(m){
   const first=String(m.name||'').trim().split(/\s+/)[0]||'there';
-  const t=i=>{ const id=m['r'+i]; const who=id?champLabel(id):''; const peer=m['p'+i]; const when=fmtT(toMin(RT[i-1][0]))+'–'+fmtT(toMin(RT[i-1][1]));
-    return `*Round ${i} · ${when}*\n`+(who?`${who}’s table`:peer?`Peer table ${peer}`:'Table to be confirmed at the desk'); };
+  const t=i=>{ const id=m['r'+i]; const who=id?champLabel(id):''; const tn=id?tno(id,i):''; const peer=m['p'+i]; const when=fmtT(toMin(RT[i-1][0]))+'–'+fmtT(toMin(RT[i-1][1]));
+    return `*Round ${i} · ${when}*\n`+(who?(tn?`*Table ${tn}* · with ${who}`:`${who}’s table`):peer?`Peer table ${peer}`:'Table to be confirmed at the desk'); };
   return `Hi ${first}, welcome to *Night of the Champions*!\n\nYour round tables tonight:\n\n${t(1)}\n\n${t(2)}\n\nYou get about 3 minutes at each table to introduce your business. Our hosts will take you across when the bell rings.\n\nEnjoy the evening!\nTeam PMK Sky · BNI Odyssey`;
 }
 function memberWaLink(m){ const ph=waPhone(m.phone); return ph?'https://wa.me/'+ph+'?text='+encodeURIComponent(waText(m)):''; }
@@ -1948,7 +1954,7 @@ function dayDoor(){
   let L=q?M.filter(m=>[m.name,m.company].join(' ').toLowerCase().includes(q)):view==='in'?inL:paid.filter(m=>!m.cin);
   if(q||view!=='in') L=L.sort((a,b)=>slug(a.name).localeCompare(slug(b.name)));
   L=L.slice(0,q?12:300);
-  const rnd=(m,i)=>'R'+i+' · '+(m['r'+i]?champLabel(m['r'+i]):m['p'+i]?'Peer table '+m['p'+i]:'—');
+  const rnd=(m,i)=>'R'+i+' · '+seatLabel(m,i);
   const li=UI.lastIn&&get('members',UI.lastIn), liWa=li&&li.cin?memberWaLink(li):'';
   const noPhones=paid.length&&!paid.some(m=>m.phone);
   return `${li&&li.cin?`<div class="card justin"><div style="flex:1;min-width:0"><div class="small muted">Just checked in · ${fmtT(toMin(li.cin))}</div><b>${esc(li.name)}</b><div class="row" style="margin-top:4px">${chip(rnd(li,1))}${chip(rnd(li,2))}</div></div><div class="door-in">${liWa?`<a class="btn wa${li.waSent?' sent':''}" href="${esc(liWa)}" target="_blank" rel="noopener" data-act="waSent" data-id="${esc(li.id)}">${li.waSent?'WhatsApp sent ✓ · send again':'WhatsApp their tables'}</a>`:'<span class="small muted">No phone number on this device</span>'}<button class="btn ghost sm" data-act="lastInClose">Done</button></div></div>`:''}
@@ -1961,6 +1967,15 @@ function dayDoor(){
     return `<div class="card door"><div style="flex:1;min-width:0"><b>${esc(m.name)}</b><div class="small muted">${esc(m.company||'')}</div><div class="row" style="margin-top:4px">${ok?st+chip(rnd(m,1))+chip(rnd(m,2)):chip('Not on tonight’s list','c-red')}</div></div>
       ${ok?(m.cin?`<div class="door-in"><span class="small">In at ${fmtT(toMin(m.cin))}${m.by?' by '+esc(m.by):''}</span>${wa?`<a class="btn sm wa${m.waSent?' sent':''}" href="${esc(wa)}" target="_blank" rel="noopener" data-act="waSent" data-id="${esc(m.id)}">${m.waSent?'WhatsApp sent ✓ · send again':'WhatsApp their tables'}</a>`:'<span class="small muted">No phone number on file</span>'}<button class="btn ghost sm" data-act="checkin" data-id="${esc(m.id)}" data-undo="1">Undo check-in</button></div>`:`<button class="btn pri" data-act="checkin" data-id="${esc(m.id)}">Check in</button>`):'<span class="small pri-High">Registration desk</span>'}</div>`; }).join('')||`<p class="muted">${q?'Nobody matches.':view==='in'?'Nobody checked in yet.':'Everyone is in.'}</p>`}</div>`;
 }
+function tableNumbersCard(){
+  const ch=tableChamps(), ro=isVol(), none=!ch.some(d=>d.tn1||d.tn2);
+  const order=CH_ORDER.map(n=>ch.find(d=>d.name===n)).filter(Boolean).concat(ch.filter(d=>!CH_ORDER.includes(d.name)));
+  return `<details class="card mt tnums"${!ro?' open':''}><summary><b>Table numbers</b> <span class="small muted">${none?'not set yet':'Round 1 · Round 2'}</span></summary>
+  <p class="small muted" style="margin:6px 0">${ro?'Set by the committee. They appear on the door list and in the WhatsApp message.':'Type each Champion’s table number for each round. Round 2 uses the Round 1 number unless you change it. They appear on the door list, here and in the WhatsApp message.'}</p>
+  <table class="tn-grid"><thead><tr><th>Champion</th><th>Round 1</th><th>Round 2</th></tr></thead><tbody>${order.map(d=>`<tr><td>${esc(champLabel(d.id))}</td>${[1,2].map(i=>`<td>${ro?`<b>${esc(tno(d.id,i)||'—')}</b>`:`<input class="tn-in" inputmode="numeric" maxlength="4" data-tn="${i}" data-id="${esc(d.id)}" value="${esc(d['tn'+i]||'')}" placeholder="${i===2&&d.tn1?esc(d.tn1):'—'}" aria-label="${esc(champLabel(d.id))} table, round ${i}">`}</td>`).join('')}</tr>`).join('')}</tbody></table>
+  ${!ro&&none?`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="tnFill">Number them 1–${order.length} in this order (same table both rounds)</button></div>`:''}</details>`;
+}
+const CH_ORDER=['Chattanathan Devarajan','Zuzer Lucknowala','Manan Shah','Shilpa Kabra','Dharmendra Doshi','Pritam Shah','Neil Patil','Nikhil Barshikar','Chintan Shah','Rohini Bagla'];
 function dayTables(){
   const tb=tableMaths(), mem=attending(), r=UI.dr==='2'?2:1, k='ans'+r;
   const champs=tb.rc[r-1], cid=champs.some(d=>d.id===UI.dc)?UI.dc:(champs[0]?champs[0].id:'');
@@ -1968,10 +1983,12 @@ function dayTables(){
   const allR=mem.filter(m=>m['r'+r]), answered=allR.filter(m=>m[k]==='yes').length, missed=allR.filter(m=>m[k]==='missed').length;
   const owed=mem.filter(m=>m.ans1!=='yes'&&m.ans2!=='yes'&&((!m.r1&&!m.r2)||m.ans1==='missed'||m.ans2==='missed'));
   return `<div class="row" style="margin:0 0 10px"><select data-ui="dr" aria-label="Round" style="flex:1 1 140px"><option value="1"${r===1?' selected':''}>Round 1 · 7:55</option><option value="2"${r===2?' selected':''}>Round 2 · 8:25</option></select>
-    <select data-ui="dc" aria-label="Champion’s table" style="flex:2 1 180px">${champs.map(d=>`<option value="${esc(d.id)}"${d.id===cid?' selected':''}>${esc(champLabel(d.id))}</option>`).join('')||'<option value="">No table this round</option>'}</select></div>
+    <select data-ui="dc" aria-label="Champion’s table" style="flex:2 1 180px">${champs.map(d=>`<option value="${esc(d.id)}"${d.id===cid?' selected':''}>${tno(d.id,r)?'Table '+esc(tno(d.id,r))+' · ':''}${esc(champLabel(d.id))}</option>`).join('')||'<option value="">No table this round</option>'}</select></div>
+  ${cid&&tno(cid,r)?`<div class="tn-big">Table ${esc(tno(cid,r))} · ${esc(champLabel(cid))}</div>`:''}
   <div class="row" style="margin:0 0 10px"><div class="nowstat"><b>${answered}</b> / ${allR.length} answered this round</div>${missed?chip(missed+' missed','c-red'):''}</div>
   <div class="doorlist">${cid?(list.map((m,i)=>`<div class="card door"><div style="flex:1;min-width:0"><b>${i+1}. ${esc(m.name)}</b><div class="small muted">${esc(m.company||m.category||'')}</div>${m.q?`<div class="small" style="margin-top:2px">${esc(m.q)}</div>`:''}</div>
       <div class="row"><button class="btn ${m[k]==='yes'?'pri':''}" data-act="ans" data-id="${esc(m.id)}" data-k="${k}" data-v="yes">${m[k]==='yes'?'Answered ✓':'Answered'}</button><button class="btn ${m[k]==='missed'?'danger':'ghost'}" data-act="ans" data-id="${esc(m.id)}" data-k="${k}" data-v="missed">${m[k]==='missed'?'Missed ✕':'Missed'}</button></div></div>`).join('')||'<p class="muted">Nobody at this table in this round. Allocate in Tables.</p>'):'<p class="muted">No Champion has said yes to this round yet.</p>'}</div>
+  ${tableNumbersCard()}
   <div class="card mt"><h3>Owed a turn (${owed.length})</h3>${owed.length?`<p class="small" style="margin:0">${owed.map(m=>esc(m.name)).join(', ')}</p><p class="small muted">Floor captain: name a Champion and a time before they leave.</p>`:'<p class="small" style="margin:0;color:var(--green)">Nobody.</p>'}</div>`;
 }
 
@@ -2969,6 +2986,7 @@ const ACT = {
   checkin:el=>{ const m=get('members',el.dataset.id); const undo=!!el.dataset.undo; put('members',{id:m.id,cin:undo?'':nowHM()}); toast((undo?'Check-in removed: ':'Checked in: ')+m.name);
     if(!undo){ UI.lastIn=m.id; UI.dq=''; UI.dview='wait'; window.scrollTo(0,0); } else if(UI.lastIn===m.id) UI.lastIn='';
     render(true); },
+  tnFill:()=>{ const ch=tableChamps(); const order=CH_ORDER.map(n=>ch.find(d=>d.name===n)).filter(Boolean).concat(ch.filter(d=>!CH_ORDER.includes(d.name))); batch(()=>order.forEach((d,i)=>put('digs',{id:d.id,tn1:String(i+1),tn2:String(i+1)}))); toast('Tables numbered 1–'+order.length); render(true); },
   lastInClose:()=>{ UI.lastIn=''; render(true); },
   volRefresh:()=>{ S.meta.lastPull=0; save(); toast('Fetching the full member list again…'); Sync.run(); },
   doorView:el=>{ UI.dview=el.dataset.v; render(true); },
@@ -3120,6 +3138,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{ undoable(()=>onChange(e)); });
 function onChange(e){
   const el=e.target;
+  if(el.dataset&&el.dataset.tn){ const v=el.value.trim().replace(/[^\w-]/g,'').slice(0,4); put('digs',{id:el.dataset.id,['tn'+el.dataset.tn]:v}); toast('Table '+(v||'cleared')+' · '+champLabel(el.dataset.id)+', Round '+el.dataset.tn); render(true); return; }
   if(el.id==='f-tier'&&FORM.c==='sponsors'){
     el.form.querySelector('#deliverable-fields').hidden=el.value==='In-kind';
     return;

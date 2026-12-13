@@ -610,7 +610,11 @@ details.tk-donebox>summary::-webkit-details-marker{display:none}
 .toast-undo{border:0;background:none;color:var(--gold2);font:inherit;font-weight:700;padding:6px 4px;cursor:pointer;min-height:32px}
 :root[data-theme=dark] .toast-undo{color:#14162d}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .toast-undo{color:#14162d}}
-.door-in{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.door-in{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
+.track{border-left-width:1px}.track .track-dot{width:12px;height:12px;border-radius:50%;background:var(--muted);flex:0 0 auto}.track.ok .track-dot{background:var(--green)}.track.warn .track-dot{background:var(--amber)}.track.bad .track-dot{background:var(--red)}
+.track .track-st{font-size:18px}.track.ok .track-st{color:var(--green)}.track.warn .track-st{color:var(--amber)}.track.bad .track-st{color:var(--red)}.track .micro i{background:var(--green)}.track-next{border-top:1px solid var(--line);padding-top:8px}
+.ros tr.is-done td{opacity:.62}.ros tr.is-done td:nth-last-child(2){opacity:1}.done-at{color:var(--green);font-weight:700;font-variant-numeric:tabular-nums}
+.btn.wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff;text-decoration:none}.btn.wa:hover{background:#18763f}.btn.wa.sent{background:transparent;color:#1f8f4e}
 .change-row{padding:6px 0;border-top:1px solid var(--line);gap:10px;flex-wrap:nowrap}
 .change-row:first-of-type{border-top:0}
 a.btn{text-decoration:none;display:inline-flex;align-items:center}
@@ -992,7 +996,7 @@ const LS_KEY = 'notc-hub-v1';
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbyojcmsmbH-eHWQeSIBV4z4AIZg5-j1kwUskD8wMynaAo_HZ3pmuebcArd5FfxlcGUKPw/exec';
 const COLLS = ['cfg','show','tasks','team','roles','digs','members','sponsors','budget','decisions','risks','venue'];
 const PLAN_V = 3;
-const HUB_BUILD = '12 Dec 2026 · 11:15 PM';
+const HUB_BUILD = '13 Dec 2026 · 3:30 PM';
 const ITIN = [['5:00–5:45 PM','Meet & Greet with the Dignitaries','Welcome, meet & greet and open networking, 5:00–5:40',17*60,17*60+45,'arrive'],['5:45–6:35 PM','Introductions','Opening address, sponsors, members, introduction to the panels',17*60+45,18*60+35,'stage'],['6:35–7:55 PM','The Champions’ Panels','Panel 1 6:35–7:05 · Panel 2 7:15–7:55',18*60+35,19*60+55,'panel'],['7:55–8:55 PM','Exclusive Roundtable Conversations','Round 1 7:55–8:25 · Round 2 8:25–8:55 · up to 7 members a table, about 3 minutes each',19*60+55,20*60+55,'tables'],['8:55 PM','Vote of thanks, then dinner','Vote of thanks 8:55–9:00; dinner, cocktails and open networking from 9:00',20*60+55,Infinity,'close']];
 const VGRP = ['Booking','Package & menu','Not included','Payments','Deadlines','House rules','Contacts'];
 const CL = {BE:'Built environment & fit-out',PF:'Professional & financial services',GB:'Gifting, branding & events',PS:'Personal & social occasions',IS:'Industrial & supply chain',HW:'Health & wellness'};
@@ -1050,9 +1054,9 @@ const SEED = (()=>{
     {seg:'Sponsor introductions',fixed:'18:00',dur:10,ph:'stage',who:'RPAC (title); Mumbai Post House and Vibrant Auction (co-sponsors)',detail:'About 3 minutes each, host tone, not a pitch.',screen:'Sponsor slides',owner:'Sponsors lead'},
     {seg:'Member introductions',fixed:'18:10',dur:20,ph:'stage',who:'Every attending member',detail:'One slide each, in alphabetical order, about 19 seconds each. The emcees read from the member script.',screen:'Member slides',owner:'Programme lead'},
     {seg:'Introduction to the panel discussion',fixed:'18:30',dur:5,ph:'stage',who:'Emcee',detail:'',screen:'Panel 1 title',owner:'Programme lead'},
-    {seg:'Panel 1 — Building India',fixed:'18:35',dur:30,ph:'panel',who:'5 Champions + moderator',detail:'Intro 3 · discussion 17 · member questions 5, credited by name · one lesson each 5 (a minute per Champion).',screen:'Panel title + names',owner:'Moderator 1'},
+    {seg:'Panel 1 — Building India',fixed:'18:35',dur:30,ph:'panel',who:'Chattanathan Devarajan, Zuzer Lucknowala, Manan Shah, Shilpa Kabra, Dharmendra Doshi + moderator',detail:'Intro 3 · discussion 17 · member questions 5, credited by name · one lesson each 5 (a minute per Champion).',screen:'Panel title + names',owner:'Moderator 1'},
     {seg:'Changeover',dur:10,ph:'panel',who:'Stage manager',detail:'Panel 1 walks off; Panel 2 is seated.',screen:'Panel 2 title',owner:'Stage manager'},
-    {seg:'Panel 2 — Building brands & businesses',fixed:'19:15',dur:40,ph:'panel',who:'5 Champions + moderator',detail:'Intro 3 · discussion 24 · member questions 8 · one lesson each 5. Hosts walk Champions to their tables as it ends.',screen:'Panel title + names',owner:'Moderator 2'},
+    {seg:'Panel 2 — Building brands & businesses',fixed:'19:15',dur:40,ph:'panel',who:'Pritam Shah, Neil Patil, Nikhil Barshikar, Chintan Shah, Rohini Bagla + moderator',detail:'Intro 3 · discussion 24 · member questions 8 · one lesson each 5. Hosts walk Champions to their tables as it ends.',screen:'Panel title + names',owner:'Moderator 2'},
     {seg:'Round tables — Round 1',fixed:'19:55',dur:30,ph:'tables',who:'Up to 7 members per Champion',detail:'About 3 minutes each; the bell marks each change. The host ticks each answered turn.',screen:'Countdown',owner:'Floor captain'},
     {seg:'Round tables — Round 2',fixed:'20:25',dur:30,ph:'tables',who:'Members move; Champions stay',detail:'Members move, then the same shape. Floor captain counts answered turns at 8:25 and 8:55.',screen:'Countdown',owner:'Floor captain'},
     {seg:'Vote of thanks · formal closing',fixed:'20:55',dur:5,ph:'close',who:'Co-ordinator',detail:'Names every Champion and sponsor. Group photo.',screen:'Thank-you slide',owner:'Event co-ordinator'},
@@ -1137,7 +1141,7 @@ const SEED = (()=>{
     {name:'Dr Nandita Palshetkar',org:'IVF and fertility specialist',title:'Confirm preferred title',status:'Earlier lead',host:'Abhinav Walia',clusters:[CL.HW]},
     {name:'Arnav Mehta',org:'Blue Star Diamonds',title:'',status:'Earlier lead',host:'John',clusters:[CL.GB,CL.PS]},
     {name:'Neil Patil',org:'Veena World',title:'Co-founder, COO & CTO',status:'Confirmed',panel:'Panel 2',host:'Anosh',dayHost:'Ameet Talreja',tables:'Yes',clusters:[CL.PS,CL.PF]},
-    {name:'Samar Singh',org:'Indkal Technologies (Wobble)',title:'Co-founder & Whole-time Director',status:'Confirmed',panel:'Panel 2',ach:'Not in either PD questions file (12 Dec); placed in Panel 2. Confirm.',host:'Aniket',dayHost:'Srinivas V',tables:'Yes',clusters:[CL.PF,CL.IS]},
+    {name:'Chintan Shah',org:'Pulse (MyPulse.IO Limited)',title:'Director',status:'Confirmed',panel:'Panel 2',ach:'Replaces Samar Singh, who withdrew on 13 Dec. Pulse: SME data and lending platform, UK and India.',host:'',dayHost:'Srinivas V',tables:'Yes',clusters:[CL.PF]},
     {name:'Shivshankar Lature',org:'Suyog Telematics',title:'',status:'Earlier lead',ach:'Not on the 12 Dec list; Dharmendra Doshi takes his round tables.',host:'Aniket',dayHost:'',tables:'No',clusters:[CL.BE,CL.PF]},
     {name:'Avnish Chhabria',org:'Wellbeing Nutrition',title:'Founder',status:'Earlier lead',host:'Firdaus',clusters:[CL.HW,CL.GB]},
     {name:'Amit Raj',org:'EatClub Brands (Mojo Pizza, BOX8)',title:'Co-founder',status:'Earlier lead',host:'Priti',clusters:[CL.GB,CL.IS,CL.BE]},
@@ -1317,7 +1321,7 @@ const PLAYBOOK = [
       ['Brand, technology and succession',['How did you build trust in your brand before anyone knew you?','Where is technology or AI actually saving your company money today?','How do you bring the next generation into the business without breaking what works?']]]}]},
   {id:'panels',t:'Panels and the emcee',b:[
     {p:'Questions for each Champion are in the Panel Question Bank doc. Panel 1, 30 minutes: introductions 3, discussion 17, member questions 5, one lesson from each Champion 5. Panel 2, 40 minutes: introductions 3, discussion 24, member questions 8, one lesson 5. Member questions are sent in advance and credited by name and business. Ask for a decision or a lesson, never for what they plan to buy. Trophies are presented in the 6–7 PM recognition.'},
-    {h:'Line-ups (12 Dec, from the PD 1 and PD 2 question files)'},{ul:['Panel 1 — Building India: Chattanathan Devarajan (Arya.ag), Zuzer Lucknowala (Party Cruisers), Manan Shah (MICL), Shilpa Kabra (The DesignBOX), Dharmendra Doshi (Yash Optics & Lens)','Panel 2 — Building brands & businesses: Neil Patil (Veena World), Pritam Shah (Parag Milk Foods), Nikhil Barshikar (Imarticus Learning), Rohini Bagla (Studio Rohini Bagla); Samar Singh (Wobble) to confirm, in neither file']},
+    {h:'Line-ups (13 Dec)'},{ul:['Panel 1 — Building India: Chattanathan Devarajan (Arya.ag), Zuzer Lucknowala (Party Cruisers), Manan Shah (MICL), Shilpa Kabra (The DesignBOX), Dharmendra Doshi (Yash Optics & Lens)','Panel 2 — Building brands & businesses: Pritam Shah (Parag Milk Foods), Neil Patil (Veena World), Nikhil Barshikar (Imarticus Learning), Chintan Shah (Pulse), Rohini Bagla (Studio Rohini Bagla). Chintan Shah replaces Samar Singh (13 Dec)']},
      {h:'Questions for Manan Shah (Man Infraconstruction)'},{ul:['Insight: “Around 2013 the group moved from infrastructure contracts, including ports, to building homes. What changed when your customer became the homebuyer?”','Insight: “You’ve said that if Mumbai has to grow, it has to grow inward. In Ghatkopar you brought ten buildings together into one project. What does it take to win that many housing societies’ trust?”','Build: “Tardeo, Pali Hill, even Miami: where is MICL building next?”','Partner: “A tower needs hundreds of vendors: lifts, tiles, electrical, fire, security. What gets a vendor onto your approved list, and what gets them removed?”']},
     {h:'Moderator rules'},{ul:['Send Champions their questions 5–7 days ahead','Introduce each Champion in 20 seconds; the screen carries the rest','Keep answers to about 90 seconds and interrupt politely','Never quote turnover or valuation figures on stage','Stay off IPO timing, fundraising, competitors by name, politics, personal wealth and family disputes']},
     {h:'Cut list if the programme runs late'},{ol:['Co-sponsors: video only','One member question per panel, not two','Panel changeover down to 5 minutes','Never cut: every Champion on a panel, Round 1 at 7:55, Round 2 at 8:25, the vote of thanks at 8:55']}]},
@@ -1654,6 +1658,39 @@ function rosCompute(){
   rows.forEach(r=>{ let start; if(r.fixed){ start=toMin(r.fixed); if(t!==null) out.push({slack:start-t,before:r}); } else start = t===null?toMin('17:00'):t; const end=start+num(r.dur); out.push({r,start,end}); t=end; });
   return out;
 }
+/* ---- live tracking: tick cues done; compare with the plan ---- */
+function liveMin(){ const c=eventClock(); return c.date<EVENT_DAY?-1:c.date>EVENT_DAY?1440:Math.floor(c.seconds/60); }
+function rosTrack(rows,nowM){
+  const cues=rows.filter(x=>x.r), total=cues.length; let li=-1;
+  cues.forEach((x,i)=>{ if(x.r.done) li=i; });
+  const doneN=cues.filter(x=>x.r.done).length, skipped=cues.slice(0,li+1).filter(x=>!x.r.done);
+  const next=cues.slice(li+1).find(x=>!x.r.done)||null, live=nowM>=0&&nowM<1440;
+  let late=null;
+  if(li>=0) late=toMin(cues[li].r.done)-cues[li].end;
+  if(next&&live&&nowM>next.end) late=Math.max(late===null?-1e9:late,nowM-next.end);
+  const started=li>=0||(live&&cues.length&&nowM>=cues[0].start);
+  // projection: the cue after the last tick began when it was ticked; nothing ends before now; fixed anchors never move earlier
+  const proj=[]; if(next){ let t=li>=0?toMin(cues[li].r.done):next.start, first=true;
+    cues.slice(cues.indexOf(next)).forEach(x=>{ if(x.r.done) return; let st=x.r.fixed?Math.max(toMin(x.r.fixed),t):t; let en=st+num(x.r.dur); if(first&&live) en=Math.max(en,nowM); first=false; if(x.r.fixed) proj.push({x,planned:toMin(x.r.fixed),at:st}); t=en; });
+    if(cues.length) proj.end=t; }
+  return {cues,total,doneN,last:li>=0?cues[li]:null,next,late,skipped,started,proj};
+}
+function lateLabel(late){ return late===null?'':Math.abs(late)<=2?'On track':late>0?`Running ${late} min behind`:`${-late} min ahead`; }
+function trackCard(rows,nowM,where){
+  const T=rosTrack(rows,nowM), L=T.late;
+  const cls=!T.started?'':L===null||L<=2?'ok':L<=5?'warn':'bad';
+  const label=!T.started?(T.next?`Not started · first cue at ${fmtT(T.next.start)}`:'Not started'):T.next?(L===null?'On track':lateLabel(L)):'Every cue done';
+  const pct=T.total?Math.round(T.doneN*100/T.total):0;
+  const anchors=T.proj.filter(p=>p.at-p.planned>0||p===T.proj[0]).slice(0,3);
+  return `<div class="card track ${cls}"><div class="row"><span class="track-dot" aria-hidden="true"></span><b class="track-st">${esc(label)}</b><span class="sp"></span><span class="small muted">${T.doneN} of ${T.total} cues done</span></div>
+  <span class="micro" style="margin:8px 0 10px"><i style="width:${pct}%"></i></span>
+  ${T.next?`<div class="row track-next"><div style="flex:1;min-width:0"><div class="small muted">Next to tick · planned ${fmtT(T.next.start)}–${fmtT(T.next.end)}${T.next.r.owner?' · '+esc(T.next.r.owner):''}</div><b>${esc(T.next.r.seg)}</b></div><button class="btn pri" data-act="cueDone" data-id="${esc(T.next.r.id)}">Mark done</button></div>`:''}
+  ${T.last?`<p class="small" style="margin:8px 0 0">Last done: <b>${esc(T.last.r.seg)}</b> at ${fmtT(toMin(T.last.r.done))} (planned ${fmtT(T.last.end)}) <button class="btn ghost sm" data-act="cueDone" data-id="${esc(T.last.r.id)}" data-undo="1">Undo</button></p>`:''}
+  ${T.started&&anchors.length?`<p class="small" style="margin:6px 0 0">At this pace: ${anchors.map(p=>`${esc(p.x.r.seg.replace(/ —.*/,''))} <b>${fmtT(p.at)}</b>${p.at-p.planned>0?` <span class="pri-High">(+${p.at-p.planned})</span>`:' (on time)'}`).join(' · ')}</p>`:''}
+  ${T.skipped.length?`<p class="small muted" style="margin:6px 0 0">Not ticked: ${T.skipped.map(x=>esc(x.r.seg)).join(', ')}</p>`:''}
+  ${L!==null&&L>5&&where==='day'?'<p class="small pri-High" style="margin:6px 0 0">More than 5 minutes behind: use the cut list below.</p>':L!==null&&L>5?'<p class="small pri-High" style="margin:6px 0 0">More than 5 minutes behind: see the cut list in Event day → Now.</p>':''}
+  ${where==='show'&&T.doneN?`<div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn ghost sm" data-act="cueClear">${UI.clearArm?'Tap again to clear every tick':'Clear all ticks'}</button></div>`:''}</div>`;
+}
 const RT = [['19:55','20:25'],['20:25','20:55']];
 function tAns(d,i){ const v=d['t'+i]; if(v) return v; return d.tables==='Yes'?'Yes':d.tables==='No'?'No':'Ask'; }
 function roundChamps(i){ return all('digs').filter(d=>d.status==='Confirmed' && tAns(d,i)==='Yes' && !(d.stay && d.stay<RT[i-1][1])).sort((a,b)=>a.name.localeCompare(b.name)); }
@@ -1778,7 +1815,7 @@ function vToday(){
   const open=openAll.filter(t=>!me||t.owner===me).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||(b.mb?1:0)-(a.mb?1:0)||(a.pri==='High'?-1:1));
   const overdue=openAll.filter(t=>t.due&&t.due<today).length;
   const noOwner=openAll.filter(t=>!t.owner&&t.due&&daysBetween(today,t.due)<=3).length;
-  const M=all('members'), paid=M.filter(m=>m.reg==='Paid'), inN=M.filter(m=>IN_ROOM.includes(m.reg)&&m.cin).length, inAll=M.filter(m=>IN_ROOM.includes(m.reg)).length;
+  const M=all('members'), paid=M.filter(m=>m.reg==='Paid'), inN=attending().filter(m=>m.cin).length, inAll=attending().length;
   const decs=all('decisions').filter(d=>d.status!=='Decided').sort((a,b)=>(a.due||'').localeCompare(b.due||''));
   const severity={High:3,Medium:2,Low:1};
   const risks=all('risks').filter(r=>r.status!=='Closed'&&r.impact==='High').sort((a,b)=>(severity[b.likely]||0)-(severity[a.likely]||0));
@@ -1858,14 +1895,25 @@ function dayNow(){
   const card=(lab,x,big)=>x?`<div class="card nowc${big?' big':''}"><div class="l">${lab} · ${fmtT(x.start)}–${fmtT(x.end)}</div><div class="nv">${esc(x.r.seg)}</div><div class="row">${x.r.owner?chip(x.r.owner,'c-gold'):''}${x.r.screen?chip('Screen: '+x.r.screen):''}</div>${big?`<div class="cue-clock"><b id="cue-timer" data-start="${x.start}" data-end="${x.end}"></b><span class="micro"><i id="cue-fill"></i></span></div>`:''}${big&&x.r.detail?`<p class="small" style="margin:8px 0 0">${esc(x.r.detail)}</p>`:''}</div>`:'';
   return `<div class="preview-control" data-clock-minute="${Math.floor(clock.seconds/60)}" data-clock-date="${clock.date}"><label for="dayT">Preview a time</label><input id="dayT" type="time" data-filter="dayT" value="${esc(UI.dayT||'')}" aria-label="Preview a time in Mumbai"><span class="small muted">Mumbai time</span></div>
   ${preview?`<div class="preview-banner"><strong>Preview mode · Simulating ${esc(UI.dayT)}</strong><button class="btn sm" data-act="returnLive">Return to Live</button></div>`:''}
+  ${trackCard(rows.map(x=>x),nowM,'day')}
   ${cur?card('Now',cur,true):`<div class="card nowc big"><div class="l">Now</div><div class="nv">${next.length?'Before the next cue':'The evening is over'}</div></div>`}
   ${card('Next',next[0])}
   ${next.length>1?`<div class="card"><h3>Then</h3>${next.slice(1,4).map(x=>`<div class="row" style="padding:5px 0;border-top:1px solid var(--line)"><b style="font-variant-numeric:tabular-nums">${fmtT(x.start)}</b><span style="flex:1;min-width:0">${esc(x.r.seg)}</span><span class="small muted">${esc(x.r.owner||'')}</span></div>`).join('')}</div>`:''}
   ${cutBoard()}`;
 }
 function champLabel(id){ const d=id&&get('digs',id); return d?(d.name==='Attendee to be named'?d.org:d.name):''; }
+const ATTEND_ST=['Paid','Registered','Sponsor seat'];
+// WhatsApp link that sends a checked-in member their two round tables (phone numbers come from the private pack only)
+function waPhone(p){ let d=String(p||'').replace(/\D/g,''); if(d.length===11&&d[0]==='0') d=d.slice(1); if(d.length===10) d='91'+d; return d.length>=11&&d.length<=15?d:''; }
+function waText(m){
+  const first=String(m.name||'').trim().split(/\s+/)[0]||'there';
+  const t=i=>{ const id=m['r'+i]; const who=id?champLabel(id):''; const peer=m['p'+i]; const when=fmtT(toMin(RT[i-1][0]))+'–'+fmtT(toMin(RT[i-1][1]));
+    return `*Round ${i} · ${when}*\n`+(who?`${who}’s table`:peer?`Peer table ${peer}`:'Table to be confirmed at the desk'); };
+  return `Hi ${first}, welcome to *Night of the Champions*!\n\nYour round tables tonight:\n\n${t(1)}\n\n${t(2)}\n\nYou get about 3 minutes at each table to introduce your business. Our hosts will take you across when the bell rings.\n\nEnjoy the evening!\nTeam PMK Sky · BNI Odyssey`;
+}
+function memberWaLink(m){ const ph=waPhone(m.phone); return ph?'https://wa.me/'+ph+'?text='+encodeURIComponent(waText(m)):''; }
 function dayDoor(){
-  const M=all('members'), paid=M.filter(m=>IN_ROOM.includes(m.reg)), inN=paid.filter(m=>m.cin).length;
+  const M=all('members'), paid=attending(), inN=paid.filter(m=>m.cin).length;
   const q=(UI.dq||'').toLowerCase().trim(), view=UI.dview==='in'?'in':'wait';
   const inL=paid.filter(m=>m.cin).sort((a,b)=>String(b.cin).localeCompare(String(a.cin)));
   let L=q?M.filter(m=>[m.name,m.company].join(' ').toLowerCase().includes(q)):view==='in'?inL:paid.filter(m=>!m.cin);
@@ -1875,9 +1923,10 @@ function dayDoor(){
   return `<div class="row" style="margin:0 0 10px"><div class="nowstat"><b>${inN}</b> / ${paid.length} checked in</div></div>
   <input type="search" class="bigsearch" placeholder="Name or company" data-filter="dq" value="${esc(UI.dq||'')}" aria-label="Find a member">
   ${q?`<p class="small muted">${L.length} found</p>`:`<div class="chips" role="group" aria-label="Show" style="margin:8px 0"><button type="button" class="fchip" data-act="doorView" data-v="wait" aria-pressed="${view==='wait'}">Arriving<span class="n">${paid.length-inN}</span></button><button type="button" class="fchip" data-act="doorView" data-v="in" aria-pressed="${view==='in'}">Checked in<span class="n">${inN}</span></button></div>`}
-  <div class="doorlist">${L.map(m=>{ const ok=IN_ROOM.includes(m.reg);
-    return `<div class="card door"><div style="flex:1;min-width:0"><b>${esc(m.name)}</b><div class="small muted">${esc(m.company||'')}</div><div class="row" style="margin-top:4px">${ok?chip(m.reg==='Sponsor seat'?'Sponsor seat':'Paid',m.reg==='Sponsor seat'?'c-gold':'c-green')+chip(rnd(m,1))+chip(rnd(m,2)):chip(m.reg==='Registered'?'Not paid':'Not registered','c-red')}</div></div>
-      ${ok?(m.cin?`<div class="door-in"><span class="small">In at ${fmtT(toMin(m.cin))}${m.by?' by '+esc(m.by):''}</span><button class="btn sm" data-act="checkin" data-id="${esc(m.id)}" data-undo="1">Undo check-in</button></div>`:`<button class="btn pri" data-act="checkin" data-id="${esc(m.id)}">Check in</button>`):'<span class="small pri-High">Payments desk</span>'}</div>`; }).join('')||`<p class="muted">${q?'Nobody matches.':view==='in'?'Nobody checked in yet.':'Everyone is in.'}</p>`}</div>`;
+  <div class="doorlist">${L.map(m=>{ const ok=ATTEND_ST.includes(m.reg), wa=memberWaLink(m);
+    const st=m.reg==='Sponsor seat'?chip('Sponsor seat','c-gold'):m.reg==='Paid'?chip('Paid','c-green'):chip('Payment not recorded','c-amber');
+    return `<div class="card door"><div style="flex:1;min-width:0"><b>${esc(m.name)}</b><div class="small muted">${esc(m.company||'')}</div><div class="row" style="margin-top:4px">${ok?st+chip(rnd(m,1))+chip(rnd(m,2)):chip('Not on tonight’s list','c-red')}</div></div>
+      ${ok?(m.cin?`<div class="door-in"><span class="small">In at ${fmtT(toMin(m.cin))}${m.by?' by '+esc(m.by):''}</span>${wa?`<a class="btn sm wa${m.waSent?' sent':''}" href="${esc(wa)}" target="_blank" rel="noopener" data-act="waSent" data-id="${esc(m.id)}">${m.waSent?'WhatsApp sent ✓ · send again':'WhatsApp their tables'}</a>`:'<span class="small muted">No phone number on file</span>'}<button class="btn ghost sm" data-act="checkin" data-id="${esc(m.id)}" data-undo="1">Undo check-in</button></div>`:`<button class="btn pri" data-act="checkin" data-id="${esc(m.id)}">Check in</button>`):'<span class="small pri-High">Registration desk</span>'}</div>`; }).join('')||`<p class="muted">${q?'Nobody matches.':view==='in'?'Nobody checked in yet.':'Everyone is in.'}</p>`}</div>`;
 }
 function dayTables(){
   const tb=tableMaths(), mem=attending(), r=UI.dr==='2'?2:1, k='ans'+r;
@@ -1915,14 +1964,17 @@ function vShow(){
   }).join('')}</div>
   <div class="row no-print" style="margin-bottom:8px"><button class="btn pri" data-act="add" data-c="show">Add segment</button><button class="btn" data-act="showDetail">${UI.showDetail?'Hide details':'Show all details'}</button><button class="btn" data-act="print">Print</button><span class="sp"></span>
   <span class="small muted">On stage and at tables: <b>${prog} min</b>${buf.length?' · buffers: '+buf.map(x=>`<b class="${x.slack<0?'pri-High':''}">${x.slack} min</b> before ${fmtT(toMin(x.before.fixed))}`).join(', '):''}</span></div>
-  <div class="tw"><table class="ros"><thead><tr><th>Time</th><th>Cue</th><th class="num">Min</th><th class="no-print"></th></tr></thead><tbody>
+  ${trackCard(rows,liveMin(),'show')}
+  <div class="tw"><table class="ros"><thead><tr><th>Time</th><th>Cue</th><th class="num">Min</th><th class="no-print">Done</th><th class="no-print"></th></tr></thead><tbody>
   ${rows.map(x=>{
-    if(x.slack!==undefined){ const s=x.slack; if(s===0) return ''; return `<tr class="slack"><td></td><td colspan="3">${s<0?`<b class="pri-High">Over by ${-s} min</b> before ${fmtT(toMin(x.before.fixed))}`:`<b>${s} min</b> buffer before ${fmtT(toMin(x.before.fixed))}`}</td></tr>`; }
-    const r=x.r; const head=r.ph!==ph?`<tr class="blk"><td colspan="4">${esc(PHASES[r.ph]||r.ph)}</td></tr>`:''; ph=r.ph;
+    if(x.slack!==undefined){ const s=x.slack; if(s===0) return ''; return `<tr class="slack"><td></td><td colspan="4">${s<0?`<b class="pri-High">Over by ${-s} min</b> before ${fmtT(toMin(x.before.fixed))}`:`<b>${s} min</b> buffer before ${fmtT(toMin(x.before.fixed))}`}</td></tr>`; }
+    const r=x.r; const head=r.ph!==ph?`<tr class="blk"><td colspan="5">${esc(PHASES[r.ph]||r.ph)}</td></tr>`:''; ph=r.ph;
 
-    return head+`<tr class="ph-${esc(r.ph)}" id="cue-${esc(r.id)}"><td class="time">${fmtT(x.start)}</td>
+    const dd=r.done?toMin(r.done)-x.end:0;
+    return head+`<tr class="ph-${esc(r.ph)}${r.done?' is-done':''}" id="cue-${esc(r.id)}"><td class="time">${fmtT(x.start)}</td>
       <td><details${UI.showDetail?' open':''}><summary><b>${esc(r.seg)}</b> ${r.owner?chip(r.owner):''}${r.fixed?chip('fixed','c-gold'):''}</summary><div class="cue-detail">${r.detail?`<p>${esc(r.detail)}</p>`:''}${r.who?chip('Who: '+r.who):''} ${r.screen?chip('Screen: '+r.screen,'c-gold'):''}</div></details></td>
       <td class="num">${quick('show',r,'dur','Edit minutes','duration')}</td>
+      <td class="no-print nowrap">${r.done?`<span class="done-at">✓ ${fmtT(toMin(r.done))}</span> ${Math.abs(dd)<=2?chip('on time','c-green'):dd>0?chip('+'+dd+' min','c-red'):chip(dd+' min','c-blue')} <button class="btn ghost sm" data-act="cueDone" data-id="${esc(r.id)}" data-undo="1" aria-label="Undo done">Undo</button>`:`<button class="btn sm" data-act="cueDone" data-id="${esc(r.id)}">Done</button>`}</td>
       <td class="no-print nowrap"><button class="btn ghost sm" data-act="mv" data-d="-1" data-id="${esc(r.id)}" aria-label="Move up">↑</button><button class="btn ghost sm" data-act="mv" data-d="1" data-id="${esc(r.id)}" aria-label="Move down">↓</button><button class="btn ghost sm" data-act="edit" data-c="show" data-id="${esc(r.id)}">Edit</button></td></tr>`;
   }).join('')}</tbody></table></div></div>${rosPrint(rows)}`;
 }
@@ -2871,6 +2923,9 @@ const ACT = {
   alloc:el=>allocate(el.dataset.mode),
   dayMode:el=>{ UI.day=el.dataset.m; render(true); },
   showDetail:()=>{ UI.showDetail=!UI.showDetail; render(true); },
+  cueDone:el=>{ const r=get('show',el.dataset.id); if(!r) return; put('show',{id:r.id,done:el.dataset.undo?'':nowHM()}); toast((el.dataset.undo?'Tick removed: ':'Done: ')+r.seg); render(true); },
+  cueClear:el=>{ if(!UI.clearArm||Date.now()-UI.clearArm>6000){ UI.clearArm=Date.now(); render(true); setTimeout(()=>{ if(UI.clearArm&&Date.now()-UI.clearArm>=6000){ UI.clearArm=0; render(); } },6100); return; } UI.clearArm=0; batch(()=>all('show').forEach(r=>{ if(r.done) put('show',{id:r.id,done:''}); })); toast('All ticks cleared'); render(true); },
+  waSent:el=>{ const m=get('members',el.dataset.id); if(m) setTimeout(()=>{ put('members',{id:m.id,waSent:nowHM()}); render(true); },300); },
   checkin:el=>{ const m=get('members',el.dataset.id); put('members',{id:m.id,cin:el.dataset.undo?'':nowHM()}); toast((el.dataset.undo?'Check-in removed: ':'Checked in: ')+m.name); render(true); },
   doorView:el=>{ UI.dview=el.dataset.v; render(true); },
   payView:el=>{ UI.payv=el.dataset.v; render(true); },
@@ -3064,7 +3119,7 @@ load();
 readJoin();
 if(!Sync.on()&&S.meta.seeded&&!needsUpgrade()) migrateTasks();
 setInterval(tickCue,1000);
-countdown(); setInterval(()=>{ countdown(); if(TAB==='day'&&(UI.day||'now')==='now'&&!isTyping()) render(); },30000);
+countdown(); setInterval(()=>{ countdown(); if(TAB==='day'&&(UI.day||'now')==='now'&&!isTyping()) render(); else if(TAB==='show'&&!isTyping()&&!document.querySelector('.ros details[open]')&&!UI.showDetail) render(); },30000);
 render(true);
 Sync.start();
 </script>

@@ -748,6 +748,7 @@ td .chip{white-space:nowrap}
 .brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.brow .lmain{display:grid;gap:1px;justify-items:start}.brow .bact .btn{min-width:78px}
 .fig{font-size:14px;font-variant-numeric:tabular-nums;color:var(--muted)}.fig>b{color:var(--ink)}.fig>b.pos{color:var(--green)}.fig .quick.money{min-width:0;min-height:30px;padding:2px 7px;border-color:var(--line);font-size:14px;color:var(--ink)}.fig .quick.missing{min-width:44px}
 .bign{font-size:22px}.miss{color:var(--amber)}
+.amtw{display:grid;justify-items:end;flex:none}
 
 </style>
 </head>
@@ -1181,7 +1182,7 @@ const THEME_KEY = 'bni-cricket-hub-theme';
 /* Optional: paste the Web app URL (ends in /exec) here to build it into the page. Leave empty to share a team link from Setup instead. */
 const SYNC_URL = '';
 const COLLS = ['cfg','members','pics','teams','sponsors','money','budget','tasks','plan'];
-const HUB_BUILD = '23 Dec 2026, 8:16 PM IST';
+const HUB_BUILD = '23 Dec 2026, 8:37 PM IST';
 const MARK = '<svg viewBox="0 0 24 24" width="21" height="21"><path d="M13.6 3.2 20.8 10.4 11 20.2a2.4 2.4 0 0 1-3.4 0L3.8 16.4a2.4 2.4 0 0 1 0-3.4Z" transform="translate(-1.2 1)" fill="currentColor"/><path d="m17.6 6.4 3.2-3.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="19" cy="18.5" r="2.7" fill="currentColor"/></svg>';
 
 const TASK_ST = ['To do','In progress','Blocked','Done'];
@@ -1510,8 +1511,8 @@ function loadXLSX(){ return new Promise((res,rej)=>{ if(window.XLSX) return res(
    move = handed over           acct → to. Never income, never spending.
    back = refund                acct = who paid it back; takes the amount off what that person had paid */
 function books(){
-  const B={in:0,out:0,back:0,moved:0,member:{},team:{},sponsor:{},line:{},src:{},hold:{},loose:0,n:0};
-  const add=(o,k,v)=>{ o[k]=(o[k]||0)+v; };
+  const B={in:0,out:0,back:0,moved:0,member:{},team:{},sponsor:{},line:{},src:{},hold:{},hin:{},hout:{},loose:0,n:0};
+  const add=(o,k,v)=>{ o[k]=(o[k]||0)+v; if(o===B.hold) add(v<0?B.hout:B.hin,k,Math.abs(v)); };
   all('money').forEach(e=>{
     const a=num(e.amount); if(!(a>0)) return; B.n++;
     if(e.kind==='move'){ B.moved+=a; add(B.hold,e.acct,-a); add(B.hold,e.to,a); return; }
@@ -1540,6 +1541,12 @@ function feeOf(m,B){
   else if(m.utr&&!paid) st='To confirm';
   else st=paid>0?'Part paid':'Not paid';
   return {paid,due,bal,st};
+}
+/* Owners pay separately, an equal share each. Money not tied to one owner counts for both. */
+function ownerPaid(t){
+  const own=[t.o1,t.o2].map(i=>i&&get('members',i)).filter(m=>m&&!m.del), paid={}, fee=num(CF().teamFee), share=own.length?fee/own.length:fee; let rest=0, got=0; own.forEach(m=>paid[m.id]=0);
+  all('money').forEach(e=>{ if(e.src!=='team'||e.tid!==t.id||!['in','back'].includes(e.kind)) return; const a=(e.kind==='back'?-1:1)*num(e.amount), o=own.find(m=>e.oid?e.oid===m.id:slug(m.name)===slug(e.who||'')); got+=a; if(o) paid[o.id]+=a; else rest+=a; });
+  const left={}; own.forEach(m=>{ paid[m.id]+=rest/own.length; left[m.id]=Math.round(Math.max(0,Math.min(share-paid[m.id],fee-got))); }); return {own,paid,left,fee,due:Math.max(0,fee-got)};
 }
 const sponsorDue = s => s.status==='Agreed'&&s.kind!=='Yes'?num(s.amount):0;
 /* what a budget line will cost: the final bill, else the quote, else the budget; never less than what is already paid */
@@ -1581,26 +1588,31 @@ function vMoney(){
     <div class="card kpi"><div class="l">Still to pay</div><div class="v">${inr(F.left)}</div><div class="n">${F.noPrice?count(F.noPrice,'budget line')+' without a price':'Every line has a price'}</div></div>
   </div>
   ${conf.length?`<div class="card mt"><h3>Payments to confirm <small>${conf.length}</small></h3><p class="small muted">These members typed a payment reference on the form. Check it in your bank or UPI app, then confirm.</p>${conf.map(m=>`<div class="lrow"><span class="lmain"><b>${esc(m.name)}</b><span class="small muted">Ref ${esc(m.utr)}</span></span><button class="btn sm" data-act="payMember" data-id="${esc(m.id)}">Confirm</button></div>`).join('')}</div>`:''}
-  <div class="card mt"><h3>Who is holding money</h3>${H.length?`<div class="holds">${H.map(([n,v])=>`<button type="button" class="hold${h===n?' on':''}" data-act="ui" data-k="moh" data-v="${h===n?'':esc(n)}" aria-pressed="${h===n}"><span>${esc(n)}</span><b class="${v<0?'neg':''}">${inr(v)}</b>${v<0?'<span class="small">paid from own pocket, owed back</span>':''}</button>`).join('')}</div>`:'<p class="muted">No money recorded yet.</p>'}</div>
+  <div class="card mt"><h3>Who is holding money</h3>${H.length?`<div class="holds">${H.map(([n,v])=>`<button type="button" class="hold${h===n?' on':''}" data-act="ui" data-k="moh" data-v="${h===n?'':esc(n)}" aria-pressed="${h===n}"><span>${esc(n)}</span><b class="${v<0?'neg':''}">${inr(v)}</b><span class="small">In ${inr(B.hin[n]||0)} · Out ${inr(B.hout[n]||0)}</span>${v<0?'<span class="small">paid from own pocket, owed back</span>':''}</button>`).join('')}</div>`:'<p class="muted">No money recorded yet.</p>'}</div>
   <div class="tk-tools mt no-print"><input type="search" data-filter="moq" value="${esc(UI.moq||'')}" placeholder="Search entries" aria-label="Search entries"><button class="btn" data-act="moneyCsv">Download CSV</button><button class="btn" data-act="copyAccounts">Copy accounts summary</button></div>
   <div class="chips mt no-print" role="group" aria-label="Type of entry">${chipB('all','All')}${chipB('in','Income')}${chipB('out','Expenses')}${chipB('move','Moved')}${chipB('back','Refunds')}</div>
-  ${L.length?`<p class="small muted">${L.length} ${L.length===1?'entry':'entries'}${h?' for '+esc(h):''}</p><div class="card list">${L.map(entryRow).join('')}</div>`:`<div class="empty">${all('money').length?'No entry matches.':'No entries yet. Start with Add income.'}</div>`}`;
+  ${L.length?`<p class="small muted">${L.length} ${L.length===1?'entry':'entries'}${h?' for '+esc(h):''}</p><div class="card list">${(bal=>L.map(e=>entryRow(e,bal.get(e.id))).join(''))(balances())}</div>`:`<div class="empty">${all('money').length?'No entry matches.':'No entries yet. Start with Add income.'}</div>`}`;
 }
 
 /* ---- entry form ---- */
 let MON=null;
 function openMoney(kind,preset,id){
   const ex=id&&get('money',id);
-  MON=Object.assign({kind,id:id||'',dt:todayStr(),src:'',mode:'UPI',amount:'',acct:'',to:'',mid:'',tid:'',sid:'',bid:'',who:'',ref:'',note:''},ex?clean(ex):{},preset||{}); if(id) MON.id=id;
+  MON=Object.assign({kind,id:id||'',dt:todayStr(),src:'',mode:'UPI',amount:'',acct:'',to:'',mid:'',tid:'',sid:'',oid:'',bid:'',who:'',ref:'',note:''},ex?clean(ex):{},preset||{}); if(id) MON.id=id;
+  if(MON.src==='team'&&MON.tid&&!MON.oid) MON.oid=id?ownerOf(MON):nextOwner(MON.tid);
   if(!MON.acct&&kind!=='move') MON.acct=S.local.lastAcct&&holders().includes(S.local.lastAcct)?S.local.lastAcct:holders().length===1?holders()[0]:'';
-  if(!id) MON.amount=MON.amount||suggestAmount();
+  if(!id&&!MON.amount) MON.amount=MON.sug=suggestAmount();
   drawMoney(); $('#dlg').showModal();
 }
+/* an entry made before owners were a choice: find the owner by the name typed then */
+const ownerOf = e => { const t=get('teams',e.tid), o=t&&ownerPaid(t).own.find(m=>slug(m.name)===slug(e.who||'')); return o?o.id:e.who==='Both owners'?'both':e.who?'keep':''; };
+/* the only owner, or the only one who still has to pay */
+const nextOwner = tid => { const t=get('teams',tid); if(!t) return ''; const O=ownerPaid(t), L=O.own.filter(m=>O.left[m.id]>0); return O.own.length===1?O.own[0].id:L.length===1?L[0].id:''; };
 function suggestAmount(){
   const B=books(), c=CF();
   if(MON.kind!=='in') return '';
   if(MON.src==='player') return MON.mid?(feeOf(get('members',MON.mid),B).bal||''):(num(c.playerFee)||'');
-  if(MON.src==='team') return num(c.teamFee)?(MON.tid?Math.max(0,num(c.teamFee)-(B.team[MON.tid]||0)):num(c.teamFee))||'':'';
+  if(MON.src==='team'&&MON.tid){ const O=ownerPaid(get('teams',MON.tid)); return (O.own.length>1&&!MON.oid?'':O.left[MON.oid]??O.due)||''; }
   if(MON.src==='sponsor'&&MON.sid){ const s=get('sponsors',MON.sid); return Math.max(0,(s.kind==='Yes'?0:num(s.amount))-(B.sponsor[MON.sid]||0))||''; }
   return '';
 }
@@ -1617,23 +1629,24 @@ function drawMoney(){
     who+=f('line',k==='in'?'What is it for':'Refund of',`<select id="mn-line" name="line"><option value="|">Choose</option>${grp('Team owners',L.filter(x=>x.k==='team'))}${grp('Sponsors',L.filter(x=>x.k==='sponsor').sort((a,b)=>(a.open?1:0)-(b.open?1:0)))}${m.src==='player'&&!L.some(x=>x.k==='player')?opt('player|',SRC.player,cur):''}${grp('Other',L.filter(x=>!['team','sponsor'].includes(x.k)))}</select>`);
     if(m.src==='player') who+=f('mid','Member',`<select id="mn-mid" name="mid"><option value="">Choose</option>${byName('members').map(x=>opt(x.id,x.name+(x.company?' · '+x.company:''),m.mid)).join('')}</select>`);
     if(m.src==='sponsor'&&k==='in'&&m.sid&&!get('sponsors',m.sid).name) who+=f('who','Sponsor name',inp('who','text',m.who,'list="people" autocomplete="off"'));
-    if(['chapter','stall','other'].includes(m.src)) who+=f('who',k==='in'?'Received from':'Paid back to',inp('who','text',m.who,'list="people" autocomplete="off"'));
+    if(m.src==='team'&&m.tid){ const O=ownerPaid(get('teams',m.tid)); who+=O.own.length?f('oid',k==='in'?'Paid by':'Paid back to',`<select id="mn-oid" name="oid"><option value="">Choose the owner</option>${O.own.map(x=>opt(x.id,x.name+(k==='in'&&O.fee?' · '+(O.left[x.id]?inr(O.left[x.id])+' left':'paid'):''),m.oid)).join('')}${O.own.length>1?opt('both','Both owners together',m.oid):''}${m.oid==='keep'?opt('keep',m.who,'keep'):''}</select>`):f('who','Paid by',inp('who','text',m.who,'autocomplete="off"')+'<p class="field-hint">This team has no owners yet. Add them in Teams, then choose them here.</p>'); }
+    if(['chapter','stall','other'].includes(m.src)) who+=f('who',k==='in'?'Received from':'Paid back to',inp('who','text',m.who,'autocomplete="off"'));
   }
   if(k==='out') who+=f('bid','What was it for',`<select id="mn-bid" name="bid"><option value="">Not in the budget</option>${BUD_CATS.map(c=>{ const L=all('budget').filter(b=>b.cat===c); return L.length?`<optgroup label="${esc(c)}">${L.map(b=>opt(b.id,b.item,m.bid)).join('')}</optgroup>`:''; }).join('')}</select>`)+f('who','Paid to (optional)',inp('who','text',m.who,'autocomplete="off"'));
   const hold=k==='move'?holdSel('acct','From',m.acct)+holdSel('to','To',m.to):holdSel('acct',k==='in'?'Who has the money':'Paid from (who had the money)',m.acct);
   $('#dlg').innerHTML=`<form id="monfrm" novalidate><div class="dlg-h"><h3>${m.id?'Edit: ':''}${KIND[k]==='Moved'?'Move money':KIND[k]}</h3><button type="button" class="btn ghost sm" data-x>Close</button></div>
   <div class="dlg-b">${k==='move'?'<p class="small muted">For cash handed over, or UPI changed to cash. This never counts as an expense.</p>':''}
     <p class="callout red" id="mn-err" role="alert" hidden></p>
-    ${who}${f('amount','Amount (₹)',inp('amount','number',m.amount,'min="1" step="1" inputmode="numeric"'))}${hold}
+    ${who}${f('amount','Amount (₹)',inp('amount','number',m.amount,'min="1" step="1" inputmode="numeric"')+(k==='in'&&m.src==='team'&&!num(CF().teamFee)?'<p class="field-hint">No owner fee is set. Add it in Settings and the amount fills in by itself.</p>':''))}${hold}
     <div class="two">${f('dt','Date',inp('dt','date',m.dt))}${k==='move'?'':f('mode','How',`<select id="mn-mode" name="mode">${MODES.map(x=>opt(x,x,m.mode)).join('')}</select>`)}</div>
-    <details class="dq mt8" id="mn-more"${m.more||m.ref||m.note||(m.src==='team'&&m.who)?' open':''}><summary>More details</summary>${m.src==='team'?f('who','Paid by (owner)',inp('who','text',m.who,'list="people" autocomplete="off"')):''}${k==='move'?'':f('ref',k==='out'?'Bill or payment reference':'Payment reference',inp('ref','text',m.ref))}${f('note','Note',inp('note','text',m.note))}</details>
+    <details class="dq mt8" id="mn-more"${m.more||m.ref||m.note?' open':''}><summary>More details</summary>${k==='move'?'':f('ref',k==='out'?'Bill or payment reference':'Payment reference',inp('ref','text',m.ref))}${f('note','Note',inp('note','text',m.note))}</details>
   </div><div class="dlg-f">${m.id?'<button type="button" class="btn danger sm" data-mdel>Delete</button>':''}<span class="sp"></span>${m.id?'<button type="button" class="btn" data-x>Cancel</button>':'<button type="submit" class="btn" data-again>Save, add next</button>'}<button type="submit" class="btn pri">Save</button></div></form>`;
 }
 function readMoney(){ const f=$('#monfrm'); if(!f) return; MON.more=!!($('#mn-more')||{}).open; new FormData(f).forEach((v,k)=>{ MON[k]=String(v); }); }
 document.addEventListener('change',e=>{
   const el=e.target; if(!MON||!el.closest||!el.closest('#monfrm')) return;
   if(el.value==='+new'){ const n=(prompt('Name of the person holding the money')||'').trim(); readMoney(); const same=holders().find(h=>h.toLowerCase()===n.toLowerCase()); MON[el.name]=n?(same||n.slice(0,40)):''; drawMoney(); $('#mn-'+el.name).focus(); return; }
-  if(['line','mid'].includes(el.name)){ readMoney(); if(el.name==='line'){ const [a,b]=el.value.split('|'); Object.assign(MON,{src:a,tid:a==='team'?b:'',sid:a==='sponsor'?b:'',mid:'',who:''}); } if(!MON.id) MON.amount=suggestAmount()||''; drawMoney(); $('#mn-'+el.name).focus(); }
+  if(['line','mid','oid'].includes(el.name)){ readMoney(); if(el.name==='line'){ const [a,b]=el.value.split('|'); Object.assign(MON,{src:a,tid:a==='team'?b:'',sid:a==='sponsor'?b:'',mid:'',who:'',oid:a==='team'&&b?nextOwner(b):''}); } if(!MON.id){ const s=suggestAmount()||''; if(!MON.amount||String(MON.amount)===String(MON.sug||'')) MON.amount=s; MON.sug=s; } drawMoney(); $('#mn-'+el.name).focus(); }
 });
 function saveMoney(again){
   readMoney(); const m=MON, k=m.kind, bad=t=>{ const x=$('#mn-err'); x.textContent=t; x.hidden=false; x.scrollIntoView({block:'nearest'}); };
@@ -1645,6 +1658,7 @@ function saveMoney(again){
     if(!m.src) return bad('Choose what it is for.');
     if(m.src==='player'&&!m.mid) return bad('Choose the member.');
     if(m.src==='team'&&!m.tid) return bad('Choose the team.');
+    if(m.src==='team'&&ownerPaid(get('teams',m.tid)).own.length){ if(!m.oid) return bad('Choose which owner paid.'); if(m.oid==='both') m.who='Both owners'; else if(m.oid!=='keep') m.who=get('members',m.oid).name; }
     if(m.src==='sponsor'&&!m.sid) return bad('Choose the sponsor.');
     if(k==='in'&&m.src==='sponsor'&&!get('sponsors',m.sid).name&&!(m.who||'').trim()) return bad('Enter the sponsor’s name.');
   }
@@ -1663,7 +1677,7 @@ function saveMoney(again){
   else {
     Object.assign(rec,{mode:m.mode,ref:(m.ref||'').trim(),who:(m.who||'').trim()});
     if(k==='out'){ rec.bid=m.bid; const b=m.bid&&get('budget',m.bid); rec.nm=b?b.item:''; }
-    else { Object.assign(rec,{src:m.src,mid:m.src==='player'?m.mid:'',tid:m.src==='team'?m.tid:'',sid:m.src==='sponsor'?m.sid:''}); const r=rec.mid?get('members',rec.mid):rec.tid?get('teams',rec.tid):rec.sid?get('sponsors',rec.sid):null; rec.nm=r?(r.name||r.type||''):''; }
+    else { Object.assign(rec,{src:m.src,mid:m.src==='player'?m.mid:'',tid:m.src==='team'?m.tid:'',oid:m.src==='team'&&!['both','keep'].includes(m.oid)?m.oid||'':'',sid:m.src==='sponsor'?m.sid:''}); const r=rec.mid?get('members',rec.mid):rec.tid?get('teams',rec.tid):rec.sid?get('sponsors',rec.sid):null; rec.nm=r?(r.name||r.type||''):''; }
   }
   S.local.lastAcct=m.acct;
   undoable(()=>{ batch(()=>{ put('money',rec); if(k==='in'&&rec.mid){ const x=get('members',rec.mid); if(!x.play) put('members',{id:x.id,play:'Yes'}); }
@@ -1737,7 +1751,7 @@ function sponsorCsv(){ const B=books(); download(slug(CF().name)+'-sponsors-PRIV
 /* Expected income, line by line, the way the committee's own sheet lists it. "sure" = there is a name against it, or money has come. */
 function incomeLines(B){
   const c=CF(), fee=num(c.teamFee), T=all('teams').sort((a,b)=>num(a.ord)-num(b.ord)), L=[];
-  T.forEach(t=>{ const own=[t.o1,t.o2].map(i=>(get('members',i)||{}).name).filter(Boolean), got=B.team[t.id]||0; L.push({k:'team',id:t.id,name:t.name,sub:own.join(' and ')||'Owners not decided',exp:fee,got,sure:!!own.length||got>0,open:!own.length}); });
+  T.forEach(t=>{ const own=[t.o1,t.o2].map(i=>(get('members',i)||{}).name).filter(Boolean), got=B.team[t.id]||0; L.push({k:'team',id:t.id,name:t.name,sub:(O=>got>0&&O.due>0&&O.own.length>1?O.own.map(m=>m.name+(O.left[m.id]?', '+inr(O.left[m.id])+' left':', paid')).join(' · '):own.join(' and ')||'Owners not decided')(ownerPaid(t)),exp:fee,got,sure:!!own.length||got>0,open:!own.length}); });
   for(let i=T.length+1;i<=num(c.teams);i++) L.push({k:'team',id:'',name:'Team '+i,sub:'Not added yet',exp:fee,got:0,sure:false,open:true});
   all('sponsors').filter(s=>s.status!=='Declined'||B.sponsor[s.id]).sort(bySlot).forEach(s=>{ const m=spMember(s), got=B.sponsor[s.id]||0, goods=s.kind==='Yes'; L.push({k:'sponsor',id:s.id,rec:s,name:slotName(s),sub:[s.name,m&&m.name!==s.name?m.name:''].filter(Boolean).join(' · ')||'No sponsor yet',exp:goods?0:num(s.amount),got,sure:s.status==='Agreed'||got>0,open:!s.name&&!m,goods,st:s.status}); });
   if(feesOn()||B.src.player) L.push({k:'player',id:'',name:SRC.player,sub:feesOn()?count(players().filter(m=>m.nofee!=='Yes').length,'player')+' × '+inr(c.playerFee):'Player fees are switched off',exp:feesOn()?players().filter(m=>m.nofee!=='Yes').length*num(c.playerFee):0,got:B.src.player||0,sure:true});
@@ -1748,7 +1762,9 @@ function incomeLines(B){
 }
 const IN_GROUPS=[['Team owners',['team']],['Sponsors',['sponsor']],['Players',['player']],['Chapter and other',['chapter','stall','other']]];
 const barPct = (v,t,c='') => `<span class="bbar ${c}" aria-hidden="true"><i style="width:${t>0?Math.min(100,Math.max(0,100*v/t)):0}%"></i></span>`;
-function entryRow(e){ const s=e.kind==='in'?'+':e.kind==='move'?'':'−'; return `<button type="button" class="lrow lbtn" data-act="editMoney" data-id="${esc(e.id)}"><span class="lmain"><b>${esc(entryName(e))}</b><span class="small muted">${esc([dLabel(e.dt),entryWhat(e),e.mode,e.kind==='move'?'':(e.kind==='in'?'with ':'from ')+e.acct,e.ref&&'ref '+e.ref,e.note].filter(Boolean).join(' · '))}</span></span><b class="amt ${e.kind==='in'?'pos':e.kind==='move'?'muted':'neg'}">${s}${inr(e.amount)}</b></button>`; }
+/* money in hand after each entry, oldest first; moving money between people does not change it */
+function balances(){ let b=0; const M=new Map(); all('money').sort((x,y)=>-byNewest(x,y)).forEach(e=>{ b+=e.kind==='in'?num(e.amount):e.kind==='move'?0:-num(e.amount); M.set(e.id,b); }); return M; }
+function entryRow(e,bal){ const s=e.kind==='in'?'+':e.kind==='move'?'':'−'; return `<button type="button" class="lrow lbtn" data-act="editMoney" data-id="${esc(e.id)}"><span class="lmain"><b>${esc(entryName(e))}</b><span class="small muted">${esc([dLabel(e.dt),entryWhat(e),e.mode,e.kind==='move'?'':(e.kind==='in'?'with ':'from ')+e.acct,e.ref&&'ref '+e.ref,e.note].filter(Boolean).join(' · '))}</span></span><span class="amtw"><b class="amt ${e.kind==='in'?'pos':e.kind==='move'?'muted':'neg'}">${s}${inr(e.amount)}</b>${typeof bal==='number'?`<span class="small muted amt">Balance ${inr(bal)}</span>`:''}</span></button>`; }
 const byNewest = (a,b)=>String(b.dt).localeCompare(String(a.dt))||(b.u||0)-(a.u||0);
 function vBudget(){
   const B=books(), F=forecast(B), L=incomeLines(B), v=UI.bv==='out'?'out':'in', plan=CF().budPlan, recent=all('money').sort(byNewest).slice(0,5);
@@ -1771,20 +1787,27 @@ function vBudget(){
   <div class="seg3 mt no-print"><button class="btn${v==='in'?' pri':''}" data-act="ui" data-k="bv" data-v="in" aria-pressed="${v==='in'}">Income</button><button class="btn${v==='out'?' pri':''}" data-act="ui" data-k="bv" data-v="out" aria-pressed="${v==='out'}">Expenses</button></div>
   ${v==='in'?`<div class="card list">${IN_GROUPS.map(([t,ks])=>{ const A=L.filter(x=>ks.includes(x.k)); return A.length?head(t,sum(A,'got'),A.reduce((a,x)=>a+Math.max(x.exp,x.got),0))+A.map(inRow).join(''):''; }).join('')}</div><div class="row mt8 no-print"><button class="btn" data-act="add" data-c="sponsors">Add a sponsor slot</button></div>`
   :`${!F.est&&Array.isArray(plan)&&plan.length?`<div class="callout"><p><b>No expense budget yet.</b> Your OPL 12 sheet still has the OSL amounts, ${inr(sum(plan,'est'))} without the pickleball lines. Use them as a start, then change each one?</p><button class="btn sm" data-act="usePlan">Use these amounts</button></div>`:''}<div class="card list">${cats2.map(c=>{ const A=all('budget').filter(b=>b.cat===c); return A.length?head(c||'Other',A.reduce((a,b)=>a+(B.line[b.id]||0),0),sum(A,'est'))+A.map(outRow).join(''):''; }).join('')}${B.loose?`<div class="bhead"><h3>Not in the budget</h3><span class="small">${inr(B.loose)}</span></div><div class="brow"><div class="lmain"><span class="small muted">Open these entries and choose a line for each.</span></div><div class="bact"><button class="btn sm" data-tab="money">Entries</button></div></div>`:''}</div><div class="row mt8 no-print"><button class="btn" data-act="add" data-c="budget">Add a line</button></div>`}
-  <div class="card mt"><h3>Latest entries</h3>${recent.map(entryRow).join('')||'<p class="muted">Nothing recorded yet.</p>'}<div class="row mt8 no-print"><button class="btn sm" data-tab="money">All entries</button><button class="btn sm" data-act="accountsXlsx">Download Excel</button><button class="btn sm" data-act="copyAccounts">Copy summary</button></div></div>`;
+  <div class="card mt"><h3>Latest entries</h3>${recent.map(e=>entryRow(e)).join('')||'<p class="muted">Nothing recorded yet.</p>'}<div class="row mt8 no-print"><button class="btn sm" data-tab="money">All entries</button><button class="btn sm" data-act="accountsXlsx">Download Excel</button><button class="btn sm" data-act="copyAccounts">Copy summary</button></div></div>`;
 }
 /* one tap fills the budget from the amounts in the private file; only empty lines change */
 function usePlan(){ let n=0; batch(()=>(CF().budPlan||[]).forEach(p=>{ const b=get('budget',p.id); if(b&&!b.del){ if(!num(b.est)){ put('budget',{id:b.id,est:num(p.est),...(p.notes&&!b.notes?{notes:p.notes}:{})}); n++; } } else if(p.item){ put('budget',{id:p.id,cat:p.cat||'Other',item:p.item,est:num(p.est),quote:0,act:0,vendor:'',due:'',notes:p.notes||'',del:false}); n++; } })); toast(count(n,'amount')+' filled in'); render(true); }
 
-/* Excel with the same three sheets as the committee's workbook. Money moved between people has its own column, so it never counts as spending. */
+/* Excel with the same three sheets as the committee's workbook. */
 function accountSheets(){
   const B=books(), L=incomeLines(B), T={team:'Team Entry',sponsor:'Sponsorship',player:'Players',chapter:'BNI',stall:'Sponsorship',other:'Other'};
   const inc=[['#','Type','Description','Member Names','Expected (₹)','Received (₹)','Balance (₹)','Status'],...L.map((x,i)=>[i+1,T[x.k],x.name,x.open?'':x.sub,x.exp,x.got,x.exp-x.got,x.got>0&&x.got>=x.exp?'Received':x.got>0?'Part received':x.exp?'Pending':''])];
   inc.push(['TOTALS','','','',...['exp','got'].map(k=>L.reduce((a,x)=>a+x[k],0)),L.reduce((a,x)=>a+x.exp-x.got,0),'']);
   const E=BUD_CATS.concat([...new Set(all('budget').map(b=>b.cat))].filter(c=>!BUD_CATS.includes(c))).flatMap(c=>all('budget').filter(b=>b.cat===c)), exp=[['#','Category','Description','Budgeted (₹)','Actual (₹)','Variance (₹)','Final bill or quote (₹)','Vendor','Remarks'],...E.map((b,i)=>{ const p=B.line[b.id]||0; return [i+1,b.cat,b.item,num(b.est),p,num(b.est)-p,num(b.act)||num(b.quote)||'',b.vendor||'',b.notes||'']; })];
   if(B.loose) exp.push(['','','Not in the budget',0,B.loose,-B.loose,'','','']); const est=E.reduce((a,b)=>a+num(b.est),0); exp.push(['TOTALS','','',est,B.out,est-B.out,'','','']);
-  let bal=0; const log=[['Date','Ref #','For','Type','Remarks','Paid To / Rec From','Mode','In (₹)','Out (₹)','Balance (₹)','Account','Moved to','Moved (₹)'],...all('money').sort((a,b)=>-byNewest(a,b)).map(e=>{ const a=num(e.amount), i=e.kind==='in'?a:'', o=e.kind==='out'||e.kind==='back'?a:''; bal+=(i||0)-(o||0); return [e.dt,e.ref||'',entryName(e),e.kind==='in'?'Income':e.kind==='out'?'Expense':e.kind==='back'?'Refund':'Moved',e.note||'',e.who||'',e.mode||'',i,o,bal,e.acct,e.to||'',e.kind==='move'?a:'']; })];
-  return [['Income Tracker',inc,[5,13,28,34,13,13,13,14]],['Expense Tracker',exp,[5,18,30,13,13,13,20,24,30]],['Accounts Log',log,[11,14,34,10,24,22,10,12,12,13,14,14,12]]];
+  /* Accounts Log, laid out like the committee's own: the account table on top, then one row for each entry with a running balance.
+     Money moved between people is two rows marked N/A, and the totals leave it out. */
+  let bal=0; const log=[['Account','IN','OUT','BALANCE'],...Object.keys(B.hold).map(n=>[n,B.hin[n]||0,B.hout[n]||0,B.hold[n]]),['Total without transfers',B.in,B.out+B.back,B.hand],[],['Date','Ref #','Sub-Category','Category','Type','Description / Remarks','Paid To / Rec From','Mode','In (₹)','Out (₹)','Balance (₹)','Account']];
+  all('money').sort((a,b)=>-byNewest(a,b)).forEach(e=>{ const a=num(e.amount), d=[e.dt,e.ref||''];
+    if(e.kind==='move'){ log.push([...d,'Internal Transfer','Misc','N/A',e.note||'Internal transfer',e.to,e.mode||'','',a,bal-a,e.acct],[...d,'Internal Transfer','Misc','N/A',e.note||'Internal transfer',e.acct,e.mode||'',a,'',bal,e.to]); return; }
+    const out=e.kind==='out', line=out?get('budget',e.bid):e.src==='team'?get('teams',e.tid):e.src==='sponsor'?get('sponsors',e.sid):null, sm=e.src==='sponsor'&&line?spMember(line):null, back=e.kind==='back'; bal+=out||back?-a:a;
+    log.push([...d,out?(line?line.item:'Not in the budget'):e.src==='team'&&line?line.name:e.src==='sponsor'&&line?slotName(line):SRC[e.src]||'',out?(line?line.cat:'Misc'):T[e.src]||'Other',out?'Expense':back?'Refund':'Income',e.note||(e.src==='team'&&!out?'Team ownership payment':''),e.who||(sm?sm.name:line&&e.src==='sponsor'?line.name:e.src==='player'?(get('members',e.mid)||{}).name:'')||'',e.mode||'',out||back?'':a,out||back?a:'',bal,e.acct]); });
+  log.push(['TOTALS','','','','','Without transfers','','',B.in,B.out+B.back,B.hand,'']);
+  return [['Income Tracker',inc,[5,13,28,34,13,13,13,14]],['Expense Tracker',exp,[5,18,30,13,13,13,20,24,30]],['Accounts Log',log,[24,14,28,16,14,30,24,12,12,12,13,14]]];
 }
 async function accountsXlsx(){
   try{ await loadXLSX(); const wb=XLSX.utils.book_new(); accountSheets().forEach(([n,rows,w])=>{ const s=XLSX.utils.aoa_to_sheet(rows); s['!cols']=w.map(x=>({wch:x})); XLSX.utils.book_append_sheet(wb,s,n); });
@@ -1901,26 +1924,30 @@ async function importMembers(file){
 }
 /* the private starter file: members, sponsors, team owners and fees. It fills gaps and never replaces something the committee typed. */
 function loadPack(j){
-  let add=0,upd=0,sp=0,tm=0; const used=new Set(), mid=n=>{ const m=n&&get('members','m-'+slug(n)); return m&&!m.del?m.id:''; };
+  let add=0,upd=0,sp=0,tm=0,out=0; const kept=[], used=new Set(), mid=n=>{ const m=n&&get('members','m-'+slug(n)); return m&&!m.del?m.id:''; };
   batch(()=>{
     (j.members||[]).forEach(r=>{ if(!r||!r.name) return; const id='m-'+slug(r.name), ex=get('members',id), live=ex&&!ex.del, rec={id};
       ['name','company','category','phone','email','gender','last','notes'].forEach(k=>{ if(r[k]&&(!live||!ex[k])) rec[k]=r[k]; });
       if(!live) Object.assign(rec,{play:'',del:false}); if(Object.keys(rec).length>1){ live?upd++:add++; put('members',rec); } });
+    /* the chapter roster: newer mobile numbers, and members who are no longer in it. Anyone with a part in the tournament stays. */
+    (j.phones||[]).forEach(p=>{ const m=get('members',mid(p.name)); if(!m) return; const d=digits10(m.phone); if(d&&d!==digits10(p.was)) return; put('members',{id:m.id,phone:p.now,...(p.was&&!String(m.notes||'').includes(p.was)?{notes:[m.notes,'Earlier mobile: '+p.was].filter(Boolean).join('. ')}:{})}); upd++; });
+    (j.gone||[]).forEach(n=>{ const m=get('members',mid(n)); if(!m) return; const part=teamOfOwner(m.id)||m.team||plays(m)||m.formAt||m.fa||all('sponsors').some(s=>s.memberId===m.id)||all('money').some(e=>e.mid===m.id||e.oid===m.id); if(part) kept.push(m.name); else { remove('members',m.id); out++; } });
     /* sponsors: a slot still free, or already with the same person, takes the sheet's amount and name */
     (j.sponsors||[]).forEach((r,i)=>{ if(!r||!r.type) return; const L=all('sponsors').filter(s=>s.type===r.type&&!used.has(s.id)), s=L.find(x=>r.who&&x.memberId===mid(r.who))||L.find(freeSlot)||L[0], id=s?s.id:'sp-pk-'+(i+1), rec={id}; used.add(id);
       if(!s){ if(get('sponsors',id)) return; Object.assign(rec,{type:r.type,name:'',status:'Open slot',kind:'No',memberId:'',owner:'',notes:'',del:false}); }
       const free=!s||freeSlot(s), same=s&&r.who&&s.memberId===mid(r.who)&&s.status!=='Agreed', start=s&&s.last?num(s.last.paid)||num(s.last.plan):0;
-      if(r.last&&!(s&&s.last)) rec.last=r.last;
       if('amount' in r&&(!s||!num(s.amount)||((free||same)&&num(s.amount)===start))&&num(r.amount)!==num(s&&s.amount)) rec.amount=num(r.amount);
       if(r.who&&(free||same)){ const m=get('members',mid(r.who)); Object.assign(rec,{status:'Agreed',memberId:m?m.id:'',name:(s&&s.name)||(m&&(m.company||m.name))||r.who}); }
       if(Object.keys(rec).length>1){ sp++; put('sponsors',rec); } });
-    if(j.past) all('sponsors').forEach(s=>{ if((!SP_TYPES.includes(s.type)||(s.type==='Other'&&s.last))&&freeSlot(s)){ remove('sponsors',s.id); sp++; } });
-    if(!all('teams').length) (j.teams||[]).forEach((t,i)=>{ const o1=mid(t.o1), o2=mid(t.o2); put('teams',{id:'tm-'+(i+1),name:t.name,color:TEAM_COLS[i%TEAM_COLS.length],o1,o2,ord:i+1,del:false}); tm++; [o1,o2].filter(Boolean).forEach(o=>{ if(!get('members',o).play) put('members',{id:o,play:'Yes'}); }); });
+    if(j.v>=2) all('sponsors').forEach(s=>{ if((!SP_TYPES.includes(s.type)||(s.type==='Other'&&s.last)||(/^sp-(pk|osl)-/.test(s.id)&&!used.has(s.id)))&&freeSlot(s)){ remove('sponsors',s.id); sp++; } });
+    S.data.sponsors.forEach(s=>{ if(s.last) put('sponsors',{id:s.id,last:''}); }); // OSL history from earlier files
+    (j.teams||[]).forEach((t,i)=>{ const o1=mid(t.o1), o2=mid(t.o2), T=all('teams'), same=T.find(x=>slug(x.name)===slug(t.name)); if(T.some(x=>x!==same&&[x.o1,x.o2].some(o=>o&&(o===o1||o===o2)))) return;
+      if(same){ if(!same.o1&&!same.o2&&(o1||o2)){ put('teams',{id:same.id,o1,o2}); tm++; } else return; } else { if(T.length>=num(CF().teams)) return; const id=get('teams','tm-'+(i+1))?uid('tm'):'tm-'+(i+1); put('teams',{id,name:t.name,color:TEAM_COLS.find(c=>!T.some(x=>x.color===c))||TEAM_COLS[0],o1,o2,ord:i+1,del:false}); tm++; } [o1,o2].filter(Boolean).forEach(o=>{ if(!get('members',o).play) put('members',{id:o,play:'Yes'}); }); });
     const c=CF(), rec={id:'cfg-main'}, J=j.cfg||{};
     if(num(J.teamFee)&&!num(c.teamFee)) rec.teamFee=num(J.teamFee); if(Array.isArray(J.holders)&&(c.holders||[]).join()===CFG_DEFAULT.holders.join()) rec.holders=J.holders;
-    ['past','budPlan'].forEach(k=>{ if(Array.isArray(j[k])&&JSON.stringify(j[k])!==JSON.stringify(c[k])) rec[k]=j[k]; }); if(Object.keys(rec).length>1) put('cfg',rec);
+    if(Array.isArray(c.past)&&c.past.length) rec.past=[]; if(Array.isArray(j.budPlan)&&JSON.stringify(j.budPlan)!==JSON.stringify(c.budPlan)) rec.budPlan=j.budPlan; if(Object.keys(rec).length>1) put('cfg',rec);
   });
-  toast([`Members: ${add} added, ${upd} updated`,tm&&count(tm,'team')+' added',sp&&count(sp,'sponsor slot')+' updated'].filter(Boolean).join('. ')); render(true);
+  toast([`Members: ${add} added, ${upd} updated${out?`, ${out} removed`:''}`,kept.length&&'Kept, though not in the roster: '+kept.join(', '),tm&&count(tm,'team')+' added',sp&&count(sp,'sponsor slot')+' updated'].filter(Boolean).join('. ')); render(true);
 }
 
 /* ================= paste a list of people who paid ================= */

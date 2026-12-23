@@ -1181,7 +1181,7 @@ const THEME_KEY = 'bni-cricket-hub-theme';
 /* Optional: paste the Web app URL (ends in /exec) here to build it into the page. Leave empty to share a team link from Setup instead. */
 const SYNC_URL = '';
 const COLLS = ['cfg','members','pics','teams','sponsors','money','budget','tasks','plan'];
-const HUB_BUILD = '23 Dec 2026, 7:52 PM IST';
+const HUB_BUILD = '23 Dec 2026, 8:16 PM IST';
 const MARK = '<svg viewBox="0 0 24 24" width="21" height="21"><path d="M13.6 3.2 20.8 10.4 11 20.2a2.4 2.4 0 0 1-3.4 0L3.8 16.4a2.4 2.4 0 0 1 0-3.4Z" transform="translate(-1.2 1)" fill="currentColor"/><path d="m17.6 6.4 3.2-3.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="19" cy="18.5" r="2.7" fill="currentColor"/></svg>';
 
 const TASK_ST = ['To do','In progress','Blocked','Done'];
@@ -1692,39 +1692,35 @@ function accountsText(){
 }
 
 /* ================= sponsors ================= */
-const slotName = s => s.type==='Other'?(s.last&&s.last.was?'Extra slot (was '+s.last.was+')':'Other sponsor'):s.type==='Co-sponsor'||s.type==='Stall'?s.type:s.type+' sponsor';
+const slotName = s => s.type==='Other'?'Other sponsor':s.type==='Co-sponsor'||s.type==='Stall'?s.type:s.type+' sponsor';
 const spMember = s => { const m=s.memberId&&get('members',s.memberId); return m&&!m.del?m:null; };
-const lastMember = s => { const m=s.last&&s.last.who&&get('members','m-'+slug(s.last.who)); return m&&!m.del?m:null; };
 const offerOf = s => s.offer||SP_OFFER[s.type]||'';
 /* nobody and nothing on it yet */
 const freeSlot = s => s.status==='Open slot'&&!s.name&&!s.memberId&&!all('money').some(e=>e.sid===s.id);
 const isOpen = s => ['Open slot','Prospect','Talking'].includes(s.status);
 const low1 = t => t.charAt(0).toLowerCase()+t.slice(1);
-function askText(s,m){ const c=CF(), again=s.last&&lastMember(s)&&lastMember(s).id===m.id; return 'Hi '+first(m.name)+', '+(again?'thank you for sponsoring '+s.last.ev+'. ':'')+'We are planning '+c.name+(c.matchDay?' on '+dLabel(c.matchDay):'')+(s.type==='Other'?' and have a sponsor slot open':' and the '+slotName(s)+' slot is open')+(num(s.amount)?' at '+inr(s.amount):'')+(offerOf(s)?' ('+low1(offerOf(s))+')':'')+'. Would you like to take it'+(again?' again':'')+'?'; }
+function askText(s,m){ const c=CF(); return 'Hi '+first(m.name)+', '+'we are planning '+c.name+(c.matchDay?' on '+dLabel(c.matchDay):'')+(s.type==='Other'?' and have a sponsor slot open':' and the '+slotName(s)+' slot is open')+(num(s.amount)?' at '+inr(s.amount):'')+(offerOf(s)?' ('+low1(offerOf(s))+')':'')+'. Would you like to take it?'; }
 const bySlot = (a,b) => SP_TYPES.indexOf(a.type)-SP_TYPES.indexOf(b.type);
-/* the same columns as the OSL sheet: description, member, budget, confirmed, difference, remarks */
+/* one line for each slot */
 function spTable(L,B){
-  const T={p:0,c:0,r:0,l:0}, rows=L.filter(s=>s.status!=='Declined').sort(bySlot).map(s=>{ const m=spMember(s), kind=s.kind==='Yes', p=kind?0:num(s.amount), c=sponsorDue(s), r=B.sponsor[s.id]||0, l=num((s.last||{}).paid); T.p+=p; T.c+=c; T.r+=r; T.l+=l;
-    return `<tr><td><button type="button" class="linkish" data-act="edit" data-c="sponsors" data-id="${esc(s.id)}">${esc(slotName(s))}</button><div class="small muted">${esc(s.name||(m&&m.name)||'Nobody yet')}</div>${stChip(s.status)}</td><td class="num">${kind?'Goods':quick('sponsors',s,'amount','Price of '+slotName(s))}</td><td class="num">${c?inr(c):'—'}</td><td class="num">${r?inr(r):'—'}</td><td class="num">${c>r?inr(c-r):c?'Nil':'—'}</td><td class="num">${l?inr(l):'—'}<div class="small muted">${esc((s.last||{}).who||'')}</div></td></tr>`; });
-  const ev=(L.find(s=>s.last)||{last:{}}).last.ev||'Last time';
-  return `<div class="tw mt"><table><thead><tr><th>Slot</th><th class="num">Price</th><th class="num">Agreed</th><th class="num">Received</th><th class="num">Balance</th><th class="num">${esc(ev)}</th></tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="num"><b>${inr(T.p)}</b></td><td class="num"><b>${inr(T.c)}</b></td><td class="num"><b>${inr(T.r)}</b></td><td class="num"><b>${inr(Math.max(0,T.c-T.r))}</b></td><td class="num"><b>${inr(T.l)}</b></td></tr></tfoot></table></div>`;
+  const T={p:0,c:0,r:0}, rows=L.filter(s=>s.status!=='Declined').sort(bySlot).map(s=>{ const m=spMember(s), kind=s.kind==='Yes', p=kind?0:num(s.amount), c=sponsorDue(s), r=B.sponsor[s.id]||0; T.p+=p; T.c+=c; T.r+=r;
+    return `<tr><td><button type="button" class="linkish" data-act="edit" data-c="sponsors" data-id="${esc(s.id)}">${esc(slotName(s))}</button><div class="small muted">${esc(s.name||(m&&m.name)||'Nobody yet')}</div>${stChip(s.status)}</td><td class="num">${kind?'Goods':quick('sponsors',s,'amount','Price of '+slotName(s))}</td><td class="num">${c?inr(c):'—'}</td><td class="num">${r?inr(r):'—'}</td><td class="num">${c>r?inr(c-r):c?'Nil':'—'}</td></tr>`; });
+  return `<div class="tw mt"><table><thead><tr><th>Slot</th><th class="num">Price</th><th class="num">Agreed</th><th class="num">Received</th><th class="num">Balance</th></tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="num"><b>${inr(T.p)}</b></td><td class="num"><b>${inr(T.c)}</b></td><td class="num"><b>${inr(T.r)}</b></td><td class="num"><b>${inr(Math.max(0,T.c-T.r))}</b></td></tr></tfoot></table></div>`;
 }
 function vSponsors(){
   const B=books(), L=all('sponsors'), agreed=L.filter(s=>s.status==='Agreed'), due=agreed.reduce((a,s)=>a+sponsorDue(s),0), got=B.src.sponsor||0, open=L.filter(isOpen), tab=UI.spv==='t';
-  const rank={'Agreed':0,'Talking':1,'Prospect':2,'Open slot':3,'Declined':4}, prev=L.filter(s=>s.last), ev=prev.length?prev[0].last.ev:'', past=Array.isArray(CF().past)?CF().past:[], prevGot=prev.reduce((a,s)=>a+num(s.last.paid),0)+past.reduce((a,x)=>a+num(x.paid),0);
+  const rank={'Agreed':0,'Talking':1,'Prospect':2,'Open slot':3,'Declined':4};
   const line=(l,v,c='')=>v===''||v===undefined||v===null?'':`<div class="lrow"><span class="muted">${esc(l)}</span><b class="${c}">${v}</b></div>`;
-  const card=s=>{ const r=B.sponsor[s.id]||0, d=sponsorDue(s), on=s.status==='Agreed', pic=picOf(s.id), m=spMember(s), lm=lastMember(s), kind=s.kind==='Yes', late=on&&s.due&&d>r&&s.due<todayStr(), who=m||(s.status==='Open slot'?lm:null), ph=s.phone||(who&&who.phone)||'';
+  const card=s=>{ const r=B.sponsor[s.id]||0, d=sponsorDue(s), on=s.status==='Agreed', pic=picOf(s.id), m=spMember(s), kind=s.kind==='Yes', late=on&&s.due&&d>r&&s.due<todayStr(), who=m, ph=s.phone||(who&&who.phone)||'';
     return `<article class="card spc"><div class="row nowrapr">${pic?`<img class="slogo" src="${pic}" alt="">`:''}<div class="lmain"><b class="tname">${esc(slotName(s))}</b><span class="small muted">${esc([s.name,m&&m.name!==s.name?m.name:''].filter(Boolean).join(' · ')||'Nobody yet')}</span></div>${pickOne('sponsors',s.id,'status',SP_ST.map(x=>[x,x]),s.status,'Status of '+slotName(s))}</div>
     ${kind?line('Gives',esc(s.gives||'Goods or service')):line(on?'Promised':'Price',num(s.amount)?inr(s.amount):'Not set')}
     ${on&&!(kind&&!r)?line('Received',inr(r),d&&r>=d?'pos':'')+(d>r?line('Balance',inr(d-r),'neg'):''):''}
     ${on&&s.due&&d>r?line('Money expected by',esc(dLabel(s.due))+(late?' (late)':''),late?'neg':''):''}
     ${line('Sponsor gets',esc(offerOf(s)))}${line('Mobile',s.phone||(m&&m.phone)?esc(s.phone||m.phone):'')}${line('Website or Instagram',esc(s.link||''))}${line('Managed by',esc(s.owner||''))}
     ${s.notes?`<p class="small spnote">${esc(s.notes)}</p>`:''}
-    ${s.last?`<div class="last"><b>${esc(s.last.ev)}${s.last.was&&s.last.was.toLowerCase()!==slotName(s).toLowerCase()&&s.type!=='Other'?', '+esc(s.last.was):''}</b><span>${s.last.who?esc(s.last.who)+(lm&&lm.company?', '+esc(lm.company):''):'Not sold'}</span><span>${num(s.last.paid)?inr(s.last.paid)+' received'+(s.last.on?', '+esc(dParse(s.last.on).toLocaleDateString('en-GB',{day:'numeric',month:'short'})):''):s.last.who?'No money recorded':''}${num(s.last.plan)&&num(s.last.plan)!==num(s.last.paid)?(num(s.last.paid)||s.last.who?', ':'')+inr(s.last.plan)+' was the first price':''}</span>${s.last.note?`<span class="muted">${esc(s.last.note)}</span>`:''}</div>`:''}
     ${on?`<div class="ckrow">${SP_CHECKS.map(([k,l])=>`<button type="button" class="ck${s[k]?' on':''}" data-act="spTick" data-id="${esc(s.id)}" data-k="${k}" aria-pressed="${!!s[k]}">${s[k]?'✓ ':''}${esc(l)}</button>`).join('')}</div>`:''}
-    <div class="row mt8 no-print"><button class="btn sm" data-act="edit" data-c="sponsors" data-id="${esc(s.id)}">Edit</button>${on?`<button class="btn sm" data-act="pic" data-id="${esc(s.id)}" data-type="logo">${pic?'Change logo':'Add logo'}</button>`:''}${on&&d>r?`<button class="btn sm pri" data-act="paySponsor" data-id="${esc(s.id)}">Record payment</button>`:''}${s.status==='Open slot'&&lm&&!m?`<button class="btn sm" data-act="spAgain" data-id="${esc(s.id)}">Use ${esc(first(lm.name))} again</button>`:''}${isOpen(s)&&who&&ph?`<a class="btn wa sm" href="${esc(waLink(ph,askText(s,who)))}" target="_blank" rel="noopener">Ask ${esc(first(who.name))}</a>`:''}</div></article>`; };
+    <div class="row mt8 no-print"><button class="btn sm" data-act="edit" data-c="sponsors" data-id="${esc(s.id)}">Edit</button>${on?`<button class="btn sm" data-act="pic" data-id="${esc(s.id)}" data-type="logo">${pic?'Change logo':'Add logo'}</button>`:''}${on&&d>r?`<button class="btn sm pri" data-act="paySponsor" data-id="${esc(s.id)}">Record payment</button>`:''}${isOpen(s)&&who&&ph?`<a class="btn wa sm" href="${esc(waLink(ph,askText(s,who)))}" target="_blank" rel="noopener">Ask ${esc(first(who.name))}</a>`:''}</div></article>`; };
   return `<header class="plan-heading"><h2>Sponsors</h2><button class="btn pri no-print" data-act="add" data-c="sponsors">Add sponsor</button></header>
-  ${prev.length?`<p class="sub">${esc(ev)} brought in ${inr(prevGot)} from ${count(prev.filter(s=>num(s.last.paid)).length+past.length,'sponsor')}. Each slot shows who took it.</p>`:'<div class="callout"><p><b>The OSL sponsors are not loaded yet.</b> Load the new private starter file in <a href="#setup" data-tab="setup">Setup</a> to see who took each slot and what they paid.</p></div>'}
   <div class="grid kpis4">
     <div class="card kpi"><div class="l">Agreed</div><div class="v">${agreed.length}<small class="muted"> of ${L.filter(s=>s.status!=='Declined').length}</small></div><div class="n">${count(open.length,'slot')} not closed yet</div></div>
     <div class="card kpi"><div class="l">Promised</div><div class="v">${inr(due)}</div><div class="n">Agreed sponsors, cash only</div></div>
@@ -1732,11 +1728,10 @@ function vSponsors(){
     <div class="card kpi"><div class="l">If every slot is sold</div><div class="v">${inr(due+open.filter(s=>s.kind!=='Yes').reduce((a,s)=>a+num(s.amount),0))}</div><div class="n">${count(open.filter(s=>s.kind!=='Yes'&&!num(s.amount)).length,'open slot')} without a price</div></div>
   </div>
   <div class="row mt8 no-print"><button class="btn" data-act="ui" data-k="spv" data-v="${tab?'':'t'}">${tab?'Show as cards':'Show as a table'}</button><button class="btn" data-act="copySlots">Copy open slots</button><button class="btn" data-act="sponsorCsv">Download CSV</button></div>
-  ${tab?spTable(L,B):`<div class="grid g3 mt">${L.sort((a,b)=>(rank[a.status]??5)-(rank[b.status]??5)||bySlot(a,b)).map(card).join('')}</div>`}
-  ${past.length?`<div class="card mt"><h3>Also sponsored ${esc(ev)}</h3><p class="small muted">Their slots are not in this list. They may like one that is open.</p>${past.map(x=>{ const m=get('members','m-'+slug(x.who)); return `<div class="lrow"><span class="lmain"><b>${esc(x.who)}</b><span class="small muted">${esc(x.was)} · ${inr(x.paid)}</span></span>${m&&m.phone?`<a class="btn wa sm no-print" href="${esc(waLink(m.phone,'Hi '+first(m.name)+', thank you for sponsoring '+ev+'. '+slotsText()))}" target="_blank" rel="noopener">Ask ${esc(first(m.name))}</a>`:''}</div>`; }).join('')}</div>`:''}`;
+  ${tab?spTable(L,B):`<div class="grid g3 mt">${L.sort((a,b)=>(rank[a.status]??5)-(rank[b.status]??5)||bySlot(a,b)).map(card).join('')}</div>`}`;
 }
 function slotsText(){ const c=CF(), L=all('sponsors').filter(isOpen).sort(bySlot); return c.name+' sponsor slots'+(c.matchDay?', '+dLabel(c.matchDay):'')+'\n\n'+L.filter(s=>s.type!=='Other').map(s=>'• '+slotName(s)+(num(s.amount)?': '+inr(s.amount):'')+(offerOf(s)?' ('+low1(offerOf(s))+')':'')).join('\n')+'\n\nReply here if you would like one.'; }
-function sponsorCsv(){ const B=books(); download(slug(CF().name)+'-sponsors-PRIVATE.csv',toCsv([['Slot','Sponsor','Member','Mobile','Status','Gives','Price','Received','Balance','Sponsor gets','Money expected by','Managed by','Last event','Last sponsor','Last paid','Notes'],...all('sponsors').sort(bySlot).map(s=>{ const m=spMember(s), r=B.sponsor[s.id]||0, l=s.last||{}; return [slotName(s),s.name,m&&m.name,s.phone||(m&&m.phone),s.status,s.kind==='Yes'?(s.gives||'Goods or service'):'Money',num(s.amount)||'',r||'',Math.max(0,sponsorDue(s)-r)||'',offerOf(s),s.due,s.owner,l.ev,l.who,num(l.paid)||'',s.notes]; })]),'text/csv'); }
+function sponsorCsv(){ const B=books(); download(slug(CF().name)+'-sponsors-PRIVATE.csv',toCsv([['Slot','Sponsor','Member','Mobile','Status','Gives','Price','Received','Balance','Sponsor gets','Money expected by','Managed by','Notes'],...all('sponsors').sort(bySlot).map(s=>{ const m=spMember(s), r=B.sponsor[s.id]||0; return [slotName(s),s.name,m&&m.name,s.phone||(m&&m.phone),s.status,s.kind==='Yes'?(s.gives||'Goods or service'):'Money',num(s.amount)||'',r||'',Math.max(0,sponsorDue(s)-r)||'',offerOf(s),s.due,s.owner,s.notes]; })]),'text/csv'); }
 
 /* ================= budget: every line of income and spending on one page ================= */
 /* Expected income, line by line, the way the committee's own sheet lists it. "sure" = there is a name against it, or money has come. */
@@ -2518,7 +2513,6 @@ const ACT={
   copyTeamLink:()=>copied(teamLink(),'Team link copied. Send the password separately.'),
   copyForm:()=>copied(formLink(),'Form link copied'), copyQuestions:()=>copied(formQuestions(),'Questions copied'), pickForm:()=>$('#fileForm').click(),
   copySlots:()=>copied(slotsText(),'Open slots copied'), sponsorCsv,
-  spAgain:el=>{ const s=get('sponsors',el.dataset.id), m=lastMember(s); if(!m) return; put('sponsors',{id:s.id,memberId:m.id,name:m.company||m.name,status:'Prospect'}); toast(slotName(s)+': '+m.name+' is now a prospect'); render(true); },
   feeSwitch:()=>{ const on=!feesOn(); put('cfg',{id:'cfg-main',feeOn:on?'Yes':'No'}); toast(on?'Player fees are on. Enter the amount.':'Player fees are off'); render(true); },
   copyGs:()=>copied($('#gsCode').textContent,'Script copied'),
   theme:()=>{ const d=document.documentElement, n=d.dataset.theme==='dark'?'light':'dark'; d.dataset.theme=n; try{ localStorage.setItem(THEME_KEY,n); }catch(e){} }

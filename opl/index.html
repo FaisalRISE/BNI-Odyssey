@@ -731,6 +731,15 @@ td .chip{white-space:nowrap}
 @media (max-width:760px){.tabs-in{max-width:none;padding-inline:6px}}
 :root{--faint:#666a83;--green:#17704a}
 :root[data-theme=dark]{--faint:#9094b3;--green:#4cc38a}
+.last{display:flex;flex-direction:column;gap:1px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin-top:8px;font-size:13px}
+.spnote{margin:8px 0 0;white-space:pre-line}
+.spc .inl{border:1px solid var(--line);border-radius:9px;min-height:36px;padding:4px 8px;font-size:13.5px;flex:none;max-width:120px;background:var(--card)}
+.swrow{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:4px 0 8px}
+.sw{appearance:none;-webkit-appearance:none;width:52px;height:30px;min-height:30px;border-radius:999px;border:0;background:#767a92;position:relative;cursor:pointer;flex:none;padding:0;transition:background .15s}
+.sw::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;left:3px;top:3px;transition:left .15s}
+.sw[aria-checked=true]{background:var(--green)}.sw[aria-checked=true]::after{left:25px}
+.ckline{display:flex;gap:10px;align-items:flex-start;padding:10px 0}.ckline input{width:22px;height:22px;flex:none;margin:0}
+.prow select{max-width:100%;min-width:0;width:100%}.prow>div{min-width:0;overflow-wrap:anywhere}
 
 </style>
 </head>
@@ -749,6 +758,7 @@ td .chip{white-space:nowrap}
 <input type="file" id="fileMembers" class="vh" tabindex="-1" aria-label="Member file" accept=".json,.csv,.xlsx,.xls">
 <input type="file" id="fileJson" class="vh" tabindex="-1" aria-label="Backup file" accept=".json">
 <input type="file" id="fileRes" class="vh" tabindex="-1" aria-label="Auction results file" accept=".json,.csv">
+<input type="file" id="fileForm" class="vh" tabindex="-1" aria-label="Form answers file" accept=".csv,.xlsx,.xls">
 <input type="file" id="filePic" class="vh" tabindex="-1" aria-label="Picture" accept="image/*">
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="text/plain" id="gsCode">/**
@@ -964,6 +974,20 @@ function driveId_(url) {
   return m ? (m[1] || m[2]) : '';
 }
 
+/* A photo uploaded to Jotform. Only Jotform's own upload links are opened, and only pictures come back. */
+function jotformPhoto_(url) {
+  try {
+    const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    const blob = res.getBlob();
+    if (res.getResponseCode() !== 200 || !/^image\//.test(blob.getContentType())) return { error: 'Jotform wants a sign-in for this photo: see the Jotform steps in Setup' };
+    const bytes = blob.getBytes();
+    if (bytes.length > 9000000) return { error: 'The photo is too big, over 9 MB' };
+    return { data: 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(bytes) };
+  } catch (err) {
+    return { error: 'Could not open the photo' };
+  }
+}
+
 /* Small copies of members' own form photos. Asks by member, never by file, so this cannot be used to read other files. */
 function thumbs_(ids) {
   const want = {};
@@ -971,6 +995,7 @@ function thumbs_(ids) {
   const out = {};
   members_(sheet_()).forEach(function (m) {
     if (!want[m.id]) return;
+    if (/^https:\/\/([\w-]+\.)*jotform(eu)?\.com\/uploads\/\S+$/i.test(String(m.data.photo || ''))) { out[m.id] = jotformPhoto_(m.data.photo); return; }
     const fid = driveId_(m.data.photo);
     if (!fid) { out[m.id] = { error: 'No photo link' }; return; }
     try {
@@ -1023,7 +1048,7 @@ function buildMemberForm() {
   const sh = sheet_(), c = cfg_(sh);
   const M = members_(sh).map(function (m) { return m.data.name; }).sort(function (a, b) { return a.localeCompare(b); });
   if (!M.length) throw new Error('No members in the hub yet. Load the member list in the hub (More → Setup), then run this again.');
-  const fee = Number(c.playerFee) || 0;
+  const fee = (c.feeOn ? c.feeOn === 'Yes' : true) ? Number(c.playerFee) || 0 : 0; // 0 = players do not pay
   const form = FormApp.create((c.name || 'Cricket tournament') + ' · your details');
   form.setDescription((c.chapter ? c.chapter + '\n' : '') + (c.matchDay ? 'Match day: ' + c.matchDay + '\n' : '') + (c.venue ? 'Ground: ' + c.venue + '\n' : '') +
     (fee ? 'Player fee: ₹' + fee.toLocaleString('en-IN') + (c.upi ? ' · ' + c.upi : '') + '\n' : '') +
@@ -1042,7 +1067,7 @@ function buildMemberForm() {
   form.addTextItem().setTitle(FQ.jname).setHelpText('Spelt exactly as you want it printed.');
   form.addTextItem().setTitle(FQ.jno).setHelpText('0 to 999. Two players in one team may pick the same number; we will call you if so.');
   form.addListItem().setTitle(FQ.jsize).setChoiceValues(SIZES);
-  form.addTextItem().setTitle(FQ.utr).setHelpText('From GPay, PhonePe or your bank. Leave blank if you have not paid yet.');
+  if (fee) form.addTextItem().setTitle(FQ.utr).setHelpText('From GPay, PhonePe or your bank. Leave blank if you have not paid yet.');
   form.addMultipleChoiceItem().setTitle(FQ.consent).setChoiceValues(['Yes', 'No']).setRequired(true);
   form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
   const props = PropertiesService.getScriptProperties();
@@ -1163,7 +1188,7 @@ const THEME_KEY = 'bni-cricket-hub-theme';
 /* Optional: paste the Web app URL (ends in /exec) here to build it into the page. Leave empty to share a team link from Setup instead. */
 const SYNC_URL = '';
 const COLLS = ['cfg','members','pics','teams','sponsors','money','budget','tasks','plan'];
-const HUB_BUILD = '23 Dec 2026, 6:40 PM IST';
+const HUB_BUILD = '23 Dec 2026, 7:23 PM IST';
 const MARK = '<svg viewBox="0 0 24 24" width="21" height="21"><path d="M13.6 3.2 20.8 10.4 11 20.2a2.4 2.4 0 0 1-3.4 0L3.8 16.4a2.4 2.4 0 0 1 0-3.4Z" transform="translate(-1.2 1)" fill="currentColor"/><path d="m17.6 6.4 3.2-3.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="19" cy="18.5" r="2.7" fill="currentColor"/></svg>';
 
 const TASK_ST = ['To do','In progress','Blocked','Done'];
@@ -1173,7 +1198,8 @@ const SIZES = ['XS','S','M','L','XL','XXL','3XL','4XL'];
 const MODES = ['UPI','Cash','Bank transfer','Cheque','Other'];
 const SRC = {player:'Player fee',team:'Team owner fee',sponsor:'Sponsor',chapter:'Chapter contribution',stall:'Stall',other:'Other income'};
 const KIND = {in:'Money in',out:'Money out',move:'Moved',back:'Refund'};
-const SP_TYPES = ['Title','Co-sponsor','Jersey','Ground','Ball & kit','Food & drinks','Trophies','Umpires','Photography','Stall','Other'];
+const SP_TYPES = ['Title','Co-sponsor','Jersey','Ground','Ball & kit','Food & drinks','Trophies','Health & nutrition','Marketing','Umpires','Photography','Stall','Other'];
+const SP_OFFER = {Title:'Naming rights for the tournament',Jersey:'Logo on the playing jerseys',Ground:'Branding at the ground','Ball & kit':'Name on the balls and kit','Food & drinks':'Food stall and branding',Stall:'One stall at the ground'};
 const SP_ST = ['Open slot','Prospect','Talking','Agreed','Declined'];
 const SP_CHECKS = [['dLogo','Logo received'],['dScreen','On the auction screen'],['dJersey','On the jersey'],['dBanner','On banners'],['dPost','Social media post'],['dStage','Thanked at the presentation']];
 const BUD_CATS = ['Ground','Auction','Kit & jerseys','Umpires & scoring','Food & drinks','Ground set-up','Prizes','People','Other'];
@@ -1192,7 +1218,7 @@ const CATS = [
   {id:'gb',name:'Men General B',  short:'General B',    g:'M',mq:0,color:'#60a5fa',base:40000, inc:5000, min:4,max:5,rule:'1.5x',match:100000,again:40000},
   {id:'gw',name:'Women General',  short:'General Women',g:'F',mq:0,color:'#2dd4bf',base:20000, inc:2000, min:1,max:2,rule:'base',match:50000, again:20000}
 ];
-const CFG_DEFAULT = {name:'OPL XII',chapter:'BNI Odyssey',auctionDay:'',matchDay:'',startTime:'',venue:'',teams:7,squad:13,purse:3000000,playerFee:0,teamFee:0,upi:'',holders:['Treasurer'],cats:CATS};
+const CFG_DEFAULT = {name:'OPL XII',chapter:'BNI Odyssey',auctionDay:'',matchDay:'',startTime:'',venue:'',teams:7,squad:13,purse:3000000,feeOn:'',playerFee:0,teamFee:0,upi:'',formUrl:'',holders:['Treasurer'],cats:CATS};
 
 /* ================= starter plan (no names and no amounts: this page is public) ================= */
 const SEED = (()=>{
@@ -1201,7 +1227,7 @@ const SEED = (()=>{
     ['Core team','Fix the auction date, match day and ground','m',-60,1,'Shortlist two dates|Check they miss chapter events and holidays|Tell the chapter','Dates and ground are entered in Settings.'],
     ['Core team','Form the committee and give each area one owner','m',-58,1,'Name one person for each area in this list|Share the committee password with them','Every task here has an owner.'],
     ['Core team','Agree the format','a',-35,1,'Number of teams and players in a squad|Women in the playing eleven|Matches for each team and how the final is reached|Overs, power ball and other house rules','The rules are written down and shared.'],
-    ['Money','Decide the player fee and the owner fee','a',-35,1,'Draft the budget|Set the player fee and owner fee in Settings','Both fees are in Settings.'],
+    ['Money','Decide the owner fee, and whether players pay','a',-35,1,'Draft the budget|Set the owner fee in Settings|Switch on the player fee only if players will pay','The owner fee is in Settings.'],
     ['Money','Choose who can hold money','a',-32,0,'Keep it to two or three people|Add their names in Settings','Every payment goes to one of these people.'],
     ['Players','Load the member list and send the details form','a',-28,1,'Load the member file in Setup|Build the form|Post the link in the chapter group','The form link is in the chapter group.'],
     ['Players','Chase members who have not answered','a',-14,0,'Open Members → Not answered|Use the WhatsApp button beside each name','Every member says yes or no.'],
@@ -1253,7 +1279,7 @@ const SEED = (()=>{
     ['People','First aid'],['People','Photos and video'],['People','Housekeeping and security'],
     ['Other','Valet parking'],['Other','Printing'],['Other','Permissions and insurance'],['Other','Contingency']
   ].map((x,i)=>({id:id('bg1',i),cat:x[0],item:x[1],est:0,quote:0,act:0,vendor:'',due:'',notes:''}));
-  const sponsors=['Title','Co-sponsor','Jersey','Ground','Ball & kit','Food & drinks','Trophies','Umpires','Photography'].map((x,i)=>({id:id('sp1',i),type:x,name:'',status:'Open slot',amount:0,kind:'No',memberId:'',owner:'',notes:''}));
+  const sponsors=['Title','Co-sponsor','Jersey','Ground','Ball & kit','Food & drinks','Trophies','Umpires','Photography','Health & nutrition','Marketing','Stall'].map((x,i)=>({id:id('sp1',i),type:x,name:'',status:'Open slot',amount:0,kind:'No',memberId:'',owner:'',notes:''}));
   const plan=[['Set-up team at the ground: nets, stumps, banners, sound','Ground'],['Jerseys and water ready, first-aid point set','Kit & jerseys'],['Players report to their captain; mark arrivals','Volunteers'],['Captains’ meeting: rules, schedule, umpires','Umpires'],['Opening and thanks to sponsors','Host'],['First match','Umpires'],['Food break','Food & drinks'],['Final','Umpires'],['Presentation: trophies, awards, sponsor photos','Host'],['Clear the ground; collect kit and banners','Set-up team']].map((x,i)=>({id:id('pl1',i),ord:i+1,time:'',what:x[0],who:x[1],done:''}));
   return {cfg:[Object.assign({id:'cfg-main'},JSON.parse(JSON.stringify(CFG_DEFAULT)))],tasks,budget,sponsors,plan,teams:[],members:[],money:[],pics:[]};
 })();
@@ -1261,6 +1287,9 @@ const SEED = (()=>{
 /* ================= dates that follow the auction and match day ================= */
 const CF = () => Object.assign({},CFG_DEFAULT,cfg());
 const cats = () => { const c=CF().cats; return Array.isArray(c)&&c.length?c:CATS; };
+/* Player fees are a switch in Settings, off unless someone turns it on (or had already set a fee). */
+const feesOn = () => { const c=CF(); return c.feeOn?c.feeOn==='Yes':num(c.playerFee)>0; };
+const formLink = () => { const u=String(CF().formUrl||'').trim(); return /^https:\/\/\S+$/.test(u)?u:(S.meta.formUrl||''); };
 const catOf = id => cats().find(c=>c.id===id);
 const anchorDay = a => a==='a'?CF().auctionDay:CF().matchDay;
 function addDays(s,n){ const d=dParse(s); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -1319,6 +1348,8 @@ function load(){
   try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const p=JSON.parse(raw); Object.assign(S.data,p.data||{}); Object.assign(S.local,p.local||{}); Object.assign(S.meta,p.meta||{}); } }catch(e){}
   COLLS.forEach(c=>{ if(!Array.isArray(S.data[c])) S.data[c]=[]; });
   if(!S.meta.seeded){ seed(false); S.meta.seeded=true; save(); }
+  if(!Sync.on()) SEED.sponsors.forEach(r=>{ if(!get('sponsors',r.id)) S.data.sponsors.push(Object.assign({},r,{u:0})); });
+  const old=get('tasks','tk1-04'); if(old&&!old.del&&old.title==='Decide the player fee and the owner fee'&&old.status==='To do'){ const n=SEED.tasks.find(t=>t.id==='tk1-04'); put('tasks',{id:old.id,title:n.title,steps:n.steps.map(x=>({...x})),done:n.done}); }
 }
 function save(){ if(BATCH) return; try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){ toast('This browser could not save. Export a backup from Setup.'); } }
 function batch(fn){ BATCH=true; try{ fn(); } finally { BATCH=false; save(); Sync.soon(); } }
@@ -1504,7 +1535,8 @@ const plays = m => m.play==='Yes';
 const players = () => all('members').filter(plays);
 /* A fee is paid only when a money entry says so; a reference typed on the form is "To confirm". */
 function feeOf(m,B){
-  const paid=(B||books()).member[m.id]||0, due=plays(m)&&m.nofee!=='Yes'?num(CF().playerFee):0, bal=Math.max(0,due-paid);
+  const paid=(B||books()).member[m.id]||0; if(!feesOn()) return {paid,due:0,bal:0,st:paid>0?'Paid':''};
+  const due=plays(m)&&m.nofee!=='Yes'?num(CF().playerFee):0, bal=Math.max(0,due-paid);
   let st='';
   if(plays(m)&&m.nofee==='Yes') st='No fee';
   else if(plays(m)&&!num(CF().playerFee)) st=paid>0?'Paid':'Fee not set';
@@ -1522,7 +1554,7 @@ function forecast(B){
   const F={est:0,cost:0,left:0,noPrice:0};
   all('budget').forEach(b=>{ const k=lineCost(b,B), p=B.line[b.id]||0; F.est+=num(b.est); F.cost+=k; F.left+=k-p; if(!k) F.noPrice++; });
   F.cost+=B.loose;
-  F.exp={player:P.length*num(c.playerFee),team:all('teams').length*num(c.teamFee),sponsor:all('sponsors').reduce((a,s)=>a+sponsorDue(s),0)};
+  F.exp={player:feesOn()?P.length*num(c.playerFee):0,team:all('teams').length*num(c.teamFee),sponsor:all('sponsors').reduce((a,s)=>a+sponsorDue(s),0)};
   /* expected income: what is promised, or what has already come in if that is more */
   F.income=['player','team','sponsor'].reduce((a,k)=>a+Math.max(F.exp[k],B.src[k]||0),0)+['chapter','stall','other'].reduce((a,k)=>a+(B.src[k]||0),0);
   F.result=F.income-F.cost;
@@ -1545,7 +1577,7 @@ function vMoney(){
     .sort((a,b)=>String(b.dt).localeCompare(String(a.dt))||(b.u||0)-(a.u||0));
   const chipB=(v,l)=>`<button type="button" class="fchip" data-act="ui" data-k="mok" data-v="${v}" aria-pressed="${k===v}">${l}</button>`;
   return `<header class="plan-heading"><h2>Money</h2></header>
-  <div class="bigacts no-print"><button class="btn pri" data-act="money" data-kind="in">Money in</button><button class="btn" data-act="money" data-kind="out">Money out</button><button class="btn" data-act="money" data-kind="move">Move money</button><button class="btn" data-act="money" data-kind="back">Refund</button><button class="btn" data-act="payments">Paste names who paid</button></div>
+  <div class="bigacts no-print"><button class="btn pri" data-act="money" data-kind="in">Money in</button><button class="btn" data-act="money" data-kind="out">Money out</button><button class="btn" data-act="money" data-kind="move">Move money</button><button class="btn" data-act="money" data-kind="back">Refund</button>${feesOn()?'<button class="btn" data-act="payments">Paste names who paid</button>':''}</div>
   <div class="grid kpis4">
     <div class="card kpi"><div class="l">Received</div><div class="v">${inr(B.net)}</div><div class="n">${B.back?inr(B.back)+' refunded already taken off':'of '+inr(F.income)+' expected'}</div></div>
     <div class="card kpi"><div class="l">Spent</div><div class="v">${inr(B.out)}</div><div class="n">${inr(F.left)} still to pay</div></div>
@@ -1563,7 +1595,7 @@ function vMoney(){
 let MON=null;
 function openMoney(kind,preset,id){
   const ex=id&&get('money',id);
-  MON=Object.assign({kind,id:id||'',dt:todayStr(),src:'player',mode:'UPI',amount:'',acct:'',to:'',mid:'',tid:'',sid:'',bid:'',who:'',ref:'',note:''},ex?clean(ex):{},preset||{}); if(id) MON.id=id;
+  MON=Object.assign({kind,id:id||'',dt:todayStr(),src:feesOn()?'player':'sponsor',mode:'UPI',amount:'',acct:'',to:'',mid:'',tid:'',sid:'',bid:'',who:'',ref:'',note:''},ex?clean(ex):{},preset||{}); if(id) MON.id=id;
   if(!MON.acct&&kind!=='move') MON.acct=S.local.lastAcct&&holders().includes(S.local.lastAcct)?S.local.lastAcct:'';
   if(!id) MON.amount=MON.amount||suggestAmount();
   drawMoney(); $('#dlg').showModal();
@@ -1585,7 +1617,7 @@ function drawMoney(){
   const byName=c=>all(c).sort((a,b)=>String(a.name||a.type).localeCompare(String(b.name||b.type)));
   let who='';
   if(inOrBack){
-    who+=f('src',k==='in'?'What is it for':'Refund of',`<select id="mn-src" name="src">${Object.entries(SRC).map(([v,l])=>opt(v,l,m.src)).join('')}</select>`);
+    who+=f('src',k==='in'?'What is it for':'Refund of',`<select id="mn-src" name="src">${Object.entries(SRC).filter(([v])=>v!=='player'||feesOn()||m.src==='player').map(([v,l])=>opt(v,l,m.src)).join('')}</select>`);
     if(m.src==='player') who+=f('mid','Member',`<select id="mn-mid" name="mid"><option value="">Choose</option>${byName('members').map(x=>opt(x.id,x.name+(x.company?' · '+x.company:''),m.mid)).join('')}</select>`);
     if(m.src==='team') who+=f('tid','Team',`<select id="mn-tid" name="tid"><option value="">Choose</option>${byName('teams').map(x=>opt(x.id,x.name,m.tid)).join('')}</select>`)+f('who','Paid by (owner)',inp('who','text',m.who,'list="people" autocomplete="off"'));
     if(m.src==='sponsor') who+=f('sid','Sponsor',`<select id="mn-sid" name="sid"><option value="">Choose</option>${byName('sponsors').filter(x=>x.status!=='Declined'||x.id===m.sid).map(x=>opt(x.id,(x.name||'Open slot')+' · '+x.type,m.sid)).join('')}</select>`);
@@ -1670,33 +1702,59 @@ function vBudget(){
   <div class="grid kpis4">
     <div class="card kpi"><div class="l">Budget</div><div class="v">${inr(F.est)}</div><div class="n">What we planned to spend</div></div>
     <div class="card kpi"><div class="l">Likely cost</div><div class="v${F.est&&F.cost>F.est?' neg':''}">${inr(F.cost)}</div><div class="n">${F.est&&F.cost>F.est?inr(F.cost-F.est)+' over budget':'Final bill, or quote, or budget'}</div></div>
-    <div class="card kpi"><div class="l">Expected income</div><div class="v">${inr(F.income)}</div><div class="n">Fees, sponsors and other income</div></div>
-    <div class="card kpi"><div class="l">Expected at the end</div><div class="v ${F.result<0?'neg':'pos'}">${inr(F.result)}</div><div class="n">${F.noPrice?F.noPrice+' lines have no price yet':F.result<0?'More sponsors or a higher fee needed':'Every line has a price'}</div></div>
+    <div class="card kpi"><div class="l">Expected income</div><div class="v">${inr(F.income)}</div><div class="n">${feesOn()?'Fees, sponsors':'Owner fees, sponsors'} and other income</div></div>
+    <div class="card kpi"><div class="l">Expected at the end</div><div class="v ${F.result<0?'neg':'pos'}">${inr(F.result)}</div><div class="n">${F.noPrice?F.noPrice+' lines have no price yet':F.result<0?'More sponsors or a lower cost needed':'Every line has a price'}</div></div>
   </div>
   <div class="tw mt"><table><thead><tr><th>Item</th><th class="num">Budget</th><th class="num">Quote</th><th class="num">Final bill</th><th class="num">Paid</th><th class="num">Left to pay</th></tr></thead><tbody>
   ${BUD_CATS.concat([...new Set(all('budget').map(b=>b.cat))].filter(c=>!BUD_CATS.includes(c))).map(c=>{ const L=all('budget').filter(b=>b.cat===c); return L.length?`<tr class="catrow"><td colspan="6">${esc(c||'Other')}</td></tr>${L.map(row).join('')}`:''; }).join('')}
   ${B.loose?`<tr><td><b>Paid but not in the budget</b><div class="small muted">Open these in Money and choose a line</div></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">${inr(B.loose)}</td><td class="num">Nil</td></tr>`:''}
   </tbody><tfoot><tr><td><b>Total</b></td><td class="num"><b>${inr(F.est)}</b></td><td></td><td></td><td class="num"><b>${inr(B.out)}</b></td><td class="num"><b>${inr(F.left)}</b></td></tr></tfoot></table></div>
-  <div class="card mt"><h3>Expected income</h3>${[['player',players().filter(m=>m.nofee!=='Yes').length+' players × '+inr(CF().playerFee)],['team',all('teams').length+' teams × '+inr(CF().teamFee)],['sponsor','Sponsors who have agreed']].map(([k,l])=>`<div class="lrow"><span class="lmain"><b>${SRC[k]}</b><span class="small muted">${esc(l)}</span></span><span class="amt"><b>${inr(B.src[k]||0)}</b> <span class="muted small">of ${inr(F.exp[k])}</span></span></div>`).join('')}${['chapter','stall','other'].filter(k=>B.src[k]).map(k=>`<div class="lrow"><span class="lmain"><b>${SRC[k]}</b></span><b class="amt">${inr(B.src[k])}</b></div>`).join('')}</div>`;
+  <div class="card mt"><h3>Expected income</h3>${[...(feesOn()||B.src.player?[['player',feesOn()?players().filter(m=>m.nofee!=='Yes').length+' players × '+inr(CF().playerFee):'Player fees are switched off']]:[]),['team',all('teams').length+' teams × '+inr(CF().teamFee)],['sponsor','Sponsors who have agreed']].map(([k,l])=>`<div class="lrow"><span class="lmain"><b>${SRC[k]}</b><span class="small muted">${esc(l)}</span></span><span class="amt"><b>${inr(B.src[k]||0)}</b> <span class="muted small">of ${inr(F.exp[k])}</span></span></div>`).join('')}${['chapter','stall','other'].filter(k=>B.src[k]).map(k=>`<div class="lrow"><span class="lmain"><b>${SRC[k]}</b></span><b class="amt">${inr(B.src[k])}</b></div>`).join('')}</div>`;
 }
 
 /* ================= sponsors ================= */
-function vSponsors(){
-  const B=books(), L=all('sponsors'), agreed=L.filter(s=>s.status==='Agreed'), due=agreed.reduce((a,s)=>a+sponsorDue(s),0), got=B.src.sponsor||0;
-  const rank={'Agreed':0,'Talking':1,'Prospect':2,'Open slot':3,'Declined':4};
-  return `<header class="plan-heading"><h2>Sponsors</h2><button class="btn pri no-print" data-act="add" data-c="sponsors">Add sponsor</button></header>
-  <div class="grid kpis4">
-    <div class="card kpi"><div class="l">Agreed</div><div class="v">${agreed.length}<small class="muted"> of ${L.filter(s=>s.status!=='Declined').length}</small></div><div class="n">${L.filter(s=>s.status==='Open slot').length} slots still open</div></div>
-    <div class="card kpi"><div class="l">Promised</div><div class="v">${inr(due)}</div><div class="n">Agreed sponsors, cash only</div></div>
-    <div class="card kpi"><div class="l">Received</div><div class="v pos">${inr(got)}</div><div class="n">From Money entries</div></div>
-    <div class="card kpi"><div class="l">Still to come</div><div class="v">${inr(agreed.reduce((a,s)=>a+Math.max(0,sponsorDue(s)-(B.sponsor[s.id]||0)),0))}</div><div class="n">Agreed but not received</div></div>
-  </div>
-  <div class="grid g3 mt">${L.sort((a,b)=>(rank[a.status]??5)-(rank[b.status]??5)).map(s=>{ const got=B.sponsor[s.id]||0, d=sponsorDue(s), pic=picOf(s.id), mem=s.memberId&&get('members',s.memberId), on=s.status==='Agreed';
-    return `<article class="card spc"><div class="row nowrapr">${pic?`<img class="slogo" src="${pic}" alt="">`:''}<div class="lmain"><b>${esc(s.name||s.type+' sponsor')}</b><span class="small muted">${esc([s.name?s.type:'',mem&&mem.name].filter(Boolean).join(' · '))}</span></div>${stChip(s.status)}</div>
-    ${on?`<div class="lrow"><span>${s.kind==='Yes'?'In kind':'Promised'}</span><b>${s.kind==='Yes'?esc(s.gives||'Goods or service'):inr(d)}</b></div>${s.kind==='Yes'&&!got?'':`<div class="lrow"><span>Received</span><b class="${got>=d&&d?'pos':''}">${inr(got)}</b></div>`}
-    <div class="ckrow">${SP_CHECKS.map(([k,l])=>`<button type="button" class="ck${s[k]?' on':''}" data-act="spTick" data-id="${esc(s.id)}" data-k="${k}" aria-pressed="${!!s[k]}">${s[k]?'✓ ':''}${esc(l)}</button>`).join('')}</div>`:num(s.amount)?`<p class="small muted">Slot price ${inr(s.amount)}</p>`:''}
-    <div class="row mt8 no-print"><button class="btn sm" data-act="edit" data-c="sponsors" data-id="${esc(s.id)}">Edit</button>${on?`<button class="btn sm" data-act="pic" data-id="${esc(s.id)}" data-type="logo">${pic?'Change logo':'Add logo'}</button>`:''}${on&&d>got?`<button class="btn sm pri" data-act="paySponsor" data-id="${esc(s.id)}">Record payment</button>`:''}</div></article>`; }).join('')}</div>`;
+const slotName = s => s.type==='Other'?(s.last&&s.last.was?'Extra slot (was '+s.last.was+')':'Other sponsor'):s.type==='Co-sponsor'||s.type==='Stall'?s.type:s.type+' sponsor';
+const spMember = s => { const m=s.memberId&&get('members',s.memberId); return m&&!m.del?m:null; };
+const lastMember = s => { const m=s.last&&s.last.who&&get('members','m-'+slug(s.last.who)); return m&&!m.del?m:null; };
+const offerOf = s => s.offer||SP_OFFER[s.type]||'';
+const isOpen = s => ['Open slot','Prospect','Talking'].includes(s.status);
+const low1 = t => t.charAt(0).toLowerCase()+t.slice(1);
+function askText(s,m){ const c=CF(), again=s.last&&lastMember(s)&&lastMember(s).id===m.id; return 'Hi '+first(m.name)+', '+(again?'thank you for sponsoring '+s.last.ev+'. ':'')+'We are planning '+c.name+(c.matchDay?' on '+dLabel(c.matchDay):'')+(s.type==='Other'?' and have a sponsor slot open':' and the '+slotName(s)+' slot is open')+(num(s.amount)?' at '+inr(s.amount):'')+(offerOf(s)?' ('+low1(offerOf(s))+')':'')+'. Would you like to take it'+(again?' again':'')+'?'; }
+const bySlot = (a,b) => SP_TYPES.indexOf(a.type)-SP_TYPES.indexOf(b.type);
+/* the same columns as the OSL sheet: description, member, budget, confirmed, difference, remarks */
+function spTable(L,B){
+  const T={p:0,c:0,r:0,l:0}, rows=L.filter(s=>s.status!=='Declined').sort(bySlot).map(s=>{ const m=spMember(s), kind=s.kind==='Yes', p=kind?0:num(s.amount), c=sponsorDue(s), r=B.sponsor[s.id]||0, l=num((s.last||{}).paid); T.p+=p; T.c+=c; T.r+=r; T.l+=l;
+    return `<tr><td><button type="button" class="linkish" data-act="edit" data-c="sponsors" data-id="${esc(s.id)}">${esc(slotName(s))}</button><div class="small muted">${esc(s.name||(m&&m.name)||'Nobody yet')}</div>${stChip(s.status)}</td><td class="num">${kind?'Goods':quick('sponsors',s,'amount','Price of '+slotName(s))}</td><td class="num">${c?inr(c):'—'}</td><td class="num">${r?inr(r):'—'}</td><td class="num">${c>r?inr(c-r):c?'Nil':'—'}</td><td class="num">${l?inr(l):'—'}<div class="small muted">${esc((s.last||{}).who||'')}</div></td></tr>`; });
+  const ev=(L.find(s=>s.last)||{last:{}}).last.ev||'Last time';
+  return `<div class="tw mt"><table><thead><tr><th>Slot</th><th class="num">Price</th><th class="num">Agreed</th><th class="num">Received</th><th class="num">Balance</th><th class="num">${esc(ev)}</th></tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="num"><b>${inr(T.p)}</b></td><td class="num"><b>${inr(T.c)}</b></td><td class="num"><b>${inr(T.r)}</b></td><td class="num"><b>${inr(Math.max(0,T.c-T.r))}</b></td><td class="num"><b>${inr(T.l)}</b></td></tr></tfoot></table></div>`;
 }
+function vSponsors(){
+  const B=books(), L=all('sponsors'), agreed=L.filter(s=>s.status==='Agreed'), due=agreed.reduce((a,s)=>a+sponsorDue(s),0), got=B.src.sponsor||0, open=L.filter(isOpen), tab=UI.spv==='t';
+  const rank={'Agreed':0,'Talking':1,'Prospect':2,'Open slot':3,'Declined':4}, prev=L.filter(s=>s.last), ev=prev.length?prev[0].last.ev:'', prevGot=prev.reduce((a,s)=>a+num(s.last.paid),0);
+  const line=(l,v,c='')=>v===''||v===undefined||v===null?'':`<div class="lrow"><span class="muted">${esc(l)}</span><b class="${c}">${v}</b></div>`;
+  const card=s=>{ const r=B.sponsor[s.id]||0, d=sponsorDue(s), on=s.status==='Agreed', pic=picOf(s.id), m=spMember(s), lm=lastMember(s), kind=s.kind==='Yes', late=on&&s.due&&d>r&&s.due<todayStr(), who=m||(s.status==='Open slot'?lm:null), ph=s.phone||(who&&who.phone)||'';
+    return `<article class="card spc"><div class="row nowrapr">${pic?`<img class="slogo" src="${pic}" alt="">`:''}<div class="lmain"><b class="tname">${esc(slotName(s))}</b><span class="small muted">${esc([s.name,m&&m.name!==s.name?m.name:''].filter(Boolean).join(' · ')||'Nobody yet')}</span></div>${pickOne('sponsors',s.id,'status',SP_ST.map(x=>[x,x]),s.status,'Status of '+slotName(s))}</div>
+    ${kind?line('Gives',esc(s.gives||'Goods or service')):line(on?'Promised':'Price',num(s.amount)?inr(s.amount):'Not set')}
+    ${on&&!(kind&&!r)?line('Received',inr(r),d&&r>=d?'pos':'')+(d>r?line('Balance',inr(d-r),'neg'):''):''}
+    ${on&&s.due&&d>r?line('Money expected by',esc(dLabel(s.due))+(late?' (late)':''),late?'neg':''):''}
+    ${line('Sponsor gets',esc(offerOf(s)))}${line('Mobile',s.phone||(m&&m.phone)?esc(s.phone||m.phone):'')}${line('Website or Instagram',esc(s.link||''))}${line('Managed by',esc(s.owner||''))}
+    ${s.notes?`<p class="small spnote">${esc(s.notes)}</p>`:''}
+    ${s.last?`<div class="last"><b>${esc(s.last.ev)}${s.last.was&&s.last.was.toLowerCase()!==slotName(s).toLowerCase()&&s.type!=='Other'?', '+esc(s.last.was):''}</b><span>${s.last.who?esc(s.last.who)+(lm&&lm.company?', '+esc(lm.company):''):'Not sold'}</span><span>${num(s.last.paid)?inr(s.last.paid)+' received'+(s.last.on?', '+esc(dParse(s.last.on).toLocaleDateString('en-GB',{day:'numeric',month:'short'})):''):s.last.who?'No money recorded':''}${num(s.last.plan)&&num(s.last.plan)!==num(s.last.paid)?(num(s.last.paid)||s.last.who?', ':'')+inr(s.last.plan)+' was the first price':''}</span>${s.last.note?`<span class="muted">${esc(s.last.note)}</span>`:''}</div>`:''}
+    ${on?`<div class="ckrow">${SP_CHECKS.map(([k,l])=>`<button type="button" class="ck${s[k]?' on':''}" data-act="spTick" data-id="${esc(s.id)}" data-k="${k}" aria-pressed="${!!s[k]}">${s[k]?'✓ ':''}${esc(l)}</button>`).join('')}</div>`:''}
+    <div class="row mt8 no-print"><button class="btn sm" data-act="edit" data-c="sponsors" data-id="${esc(s.id)}">Edit</button>${on?`<button class="btn sm" data-act="pic" data-id="${esc(s.id)}" data-type="logo">${pic?'Change logo':'Add logo'}</button>`:''}${on&&d>r?`<button class="btn sm pri" data-act="paySponsor" data-id="${esc(s.id)}">Record payment</button>`:''}${s.status==='Open slot'&&lm&&!m?`<button class="btn sm" data-act="spAgain" data-id="${esc(s.id)}">Use ${esc(first(lm.name))} again</button>`:''}${isOpen(s)&&who&&ph?`<a class="btn wa sm" href="${esc(waLink(ph,askText(s,who)))}" target="_blank" rel="noopener">Ask ${esc(first(who.name))}</a>`:''}</div></article>`; };
+  return `<header class="plan-heading"><h2>Sponsors</h2><button class="btn pri no-print" data-act="add" data-c="sponsors">Add sponsor</button></header>
+  ${prev.length?`<p class="sub">${esc(ev)} brought in ${inr(prevGot)} from ${count(prev.filter(s=>num(s.last.paid)).length,'sponsor')}. Each slot shows who took it.</p>`:'<div class="callout"><p><b>The OSL sponsors are not loaded yet.</b> Load the new private starter file in <a href="#setup" data-tab="setup">Setup</a> to see who took each slot and what they paid.</p></div>'}
+  <div class="grid kpis4">
+    <div class="card kpi"><div class="l">Agreed</div><div class="v">${agreed.length}<small class="muted"> of ${L.filter(s=>s.status!=='Declined').length}</small></div><div class="n">${count(open.length,'slot')} not closed yet</div></div>
+    <div class="card kpi"><div class="l">Promised</div><div class="v">${inr(due)}</div><div class="n">Agreed sponsors, cash only</div></div>
+    <div class="card kpi"><div class="l">Received</div><div class="v pos">${inr(got)}</div><div class="n">${inr(agreed.reduce((a,s)=>a+Math.max(0,sponsorDue(s)-(B.sponsor[s.id]||0)),0))} still to come</div></div>
+    <div class="card kpi"><div class="l">If every slot is sold</div><div class="v">${inr(due+open.filter(s=>s.kind!=='Yes').reduce((a,s)=>a+num(s.amount),0))}</div><div class="n">${count(open.filter(s=>s.kind!=='Yes'&&!num(s.amount)).length,'open slot')} without a price</div></div>
+  </div>
+  <div class="row mt8 no-print"><button class="btn" data-act="ui" data-k="spv" data-v="${tab?'':'t'}">${tab?'Show as cards':'Show as a table'}</button><button class="btn" data-act="copySlots">Copy open slots</button><button class="btn" data-act="sponsorCsv">Download CSV</button></div>
+  ${tab?spTable(L,B):`<div class="grid g3 mt">${L.sort((a,b)=>(rank[a.status]??5)-(rank[b.status]??5)||bySlot(a,b)).map(card).join('')}</div>`}`;
+}
+function slotsText(){ const c=CF(), L=all('sponsors').filter(isOpen).sort(bySlot); return c.name+' sponsor slots'+(c.matchDay?', '+dLabel(c.matchDay):'')+'\n\n'+L.filter(s=>s.type!=='Other').map(s=>'• '+slotName(s)+(num(s.amount)?': '+inr(s.amount):'')+(offerOf(s)?' ('+low1(offerOf(s))+')':'')).join('\n')+'\n\nReply here if you would like one.'; }
+function sponsorCsv(){ const B=books(); download(slug(CF().name)+'-sponsors-PRIVATE.csv',toCsv([['Slot','Sponsor','Member','Mobile','Status','Gives','Price','Received','Balance','Sponsor gets','Money expected by','Managed by','Last event','Last sponsor','Last paid','Notes'],...all('sponsors').sort(bySlot).map(s=>{ const m=spMember(s), r=B.sponsor[s.id]||0, l=s.last||{}; return [slotName(s),s.name,m&&m.name,s.phone||(m&&m.phone),s.status,s.kind==='Yes'?(s.gives||'Goods or service'):'Money',num(s.amount)||'',r||'',Math.max(0,sponsorDue(s)-r)||'',offerOf(s),s.due,s.owner,l.ev,l.who,num(l.paid)||'',s.notes]; })]),'text/csv'); }
 
 /* ================= pictures: small copies kept beside the record they belong to ================= */
 const PIC_OK = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -1718,18 +1776,19 @@ async function savePic(file){
   try{ const d=await shrink(url,t.logo); undoable(()=>{ put('pics',{id:'p-'+t.id,d,del:false}); if(!t.logo&&get('members',t.id)) put('members',{id:t.id,photoNew:''}); if(get('sponsors',t.id)) put('sponsors',{id:t.id,dLogo:true}); toast(t.logo?'Logo saved':'Photo saved'); }); render(true); }
   catch(e){ toast(e.message); } finally{ URL.revokeObjectURL(url); }
 }
-/* Photos that arrived through the Google Form: the sheet's script sends small copies, a few at a time. */
+/* Photos that arrived through a form: the sheet's script sends copies, a few at a time (Jotform sends full-size ones, so fewer). */
 const photoWaiting = () => all('members').filter(m=>m.photo&&(m.photoNew==='Yes'||!picOf(m.id)));
 async function fetchPhotos(){
   if(!Sync.on()){ toast('Connect the hub to the Google Sheet first'); return; }
   const L=photoWaiting(); if(!L.length){ toast('No new form photos'); return; }
   let ok=0; const bad=[]; UI.fetching=true; render(true);
   try{
-    for(let i=0;i<L.length;i+=6){
+    const step=L.some(m=>/jotform/i.test(m.photo))?2:6;
+    for(let i=0;i<L.length;i+=step){
       toast(`Fetching photos: ${i} of ${L.length}`);
-      const part=L.slice(i,i+6), j=await Sync.call({action:'thumbs',members:part.map(m=>m.id)});
+      const part=L.slice(i,i+step), j=await Sync.call({action:'thumbs',members:part.map(m=>m.id)});
       for(const m of part){ const r=(j.thumbs||{})[m.id];
-        try{ if(!r||!r.data||!PIC_OK.test(r.data)) throw new Error((r&&r.error)||'No answer'); const d=await shrink(r.data,false); batch(()=>{ put('pics',{id:'p-'+m.id,d,del:false}); put('members',{id:m.id,photoNew:''}); }); ok++; }
+        try{ if(!r||!r.data||!PIC_OK.test(r.data)) throw new Error((r&&r.error)||(r&&r.data?'this kind of picture does not open here, ask for a JPG':'No answer')); const d=await shrink(r.data,false); batch(()=>{ put('pics',{id:'p-'+m.id,d,del:false}); put('members',{id:m.id,photoNew:''}); }); ok++; }
         catch(e){ bad.push(m.name+' ('+e.message+')'); } }
     }
     toast(`${ok} ${ok===1?'photo':'photos'} added`+(bad.length?`. Not added: ${bad.slice(0,3).join(', ')}${bad.length>3?' and '+(bad.length-3)+' more':''}`:''));
@@ -1744,7 +1803,7 @@ const face = m => { const p=picOf(m.id); return p?`<img class="face" src="${p}" 
 const missingBits = m => [!m.gender&&'group',!m.role&&'role',!picOf(m.id)&&!m.photo&&'photo',!m.jsize&&'jersey size',!m.jname&&'jersey name'].filter(Boolean);
 function waLink(phone,text){ let d=String(phone||'').replace(/\D/g,''); if(d.length===10) d='91'+d; if(d.length===11&&d[0]==='0') d='91'+d.slice(1); return 'https://wa.me/'+(d.length>=11&&d.length<=15?d:'')+'?text='+encodeURIComponent(text); }
 function nudge(m,B){
-  const c=CF(), f=feeOf(m,B), hi='Hi '+first(m.name)+', ', form=S.meta.formUrl||'[form link]';
+  const c=CF(), f=feeOf(m,B), hi='Hi '+first(m.name)+', ', form=formLink()||'[form link]';
   if(!m.play) return hi+c.name+' is coming up'+(c.auctionDay?' (auction on '+dLabel(c.auctionDay)+')':'')+'. Are you playing? Please tell us here, it takes two minutes: '+form;
   if(!plays(m)) return '';
   const miss=missingBits(m), need=[];
@@ -1757,7 +1816,9 @@ const MF = {
   unpaid:['Fee due',(m,B)=>feeOf(m,B).bal>0], conf:['To confirm',(m,B)=>feeOf(m,B).st==='To confirm'],
   nocat:['No category',m=>plays(m)&&!catOf(m.cat)], nopic:['No photo',m=>plays(m)&&!picOf(m.id)], own:['Owners',m=>!!teamOfOwner(m.id)]
 };
-function memberList(B){ const f=MF[UI.mf]||MF.all, q=(UI.mq||'').toLowerCase(); return all('members').filter(m=>f[1](m,B)&&(!q||[m.name,m.company,m.category,m.phone,m.jname,(catOf(m.cat)||{}).name,(get('teams',m.team)||{}).name].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name))); }
+const mfOn = k => feesOn()||!['unpaid','conf'].includes(k);
+const mfKey = () => MF[UI.mf]&&mfOn(UI.mf)?UI.mf:'all';
+function memberList(B){ const f=MF[mfKey()], q=(UI.mq||'').toLowerCase(); return all('members').filter(m=>f[1](m,B)&&(!q||[m.name,m.company,m.category,m.phone,m.jname,(catOf(m.cat)||{}).name,(get('teams',m.team)||{}).name].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name))); }
 const pickOne = (c,id,k,opts,v,label) => `<select class="inl${v?'':' ask'}" data-chg="${c}" data-id="${esc(id)}" data-k="${k}" aria-label="${esc(label)}">${opts.map(([val,l])=>`<option value="${esc(val)}"${String(val)===String(v||'')?' selected':''}>${esc(l)}</option>`).join('')}${v&&!opts.some(o=>o[0]===v)?`<option value="${esc(v)}" selected>${esc(v)}</option>`:''}</select>`;
 function vMembers(){
   const B=books(), A=all('members'), L=memberList(B), P=players(), c=CF(), last=P.filter(m=>!catOf(m.cat)&&m.last&&catOf(m.last.cat)).length, wait=photoWaiting().length;
@@ -1772,14 +1833,14 @@ function vMembers(){
   ${!A.length?`<div class="callout"><p><b>No members yet.</b> Load the private starter file or your member list in <a href="#setup" data-tab="setup">Setup</a>.</p></div>`:''}
   ${last?`<div class="callout"><p><b>${last} ${last===1?'player has':'players have'} a category from last year.</b> Use it as a starting point; you can change each one.</p><button class="btn sm" data-act="useLast">Use last year’s categories</button></div>`:''}
   ${wait?`<div class="callout"><p><b>${wait} new form ${wait===1?'photo':'photos'}.</b></p><button class="btn sm" data-act="fetchPhotos"${UI.fetching?' disabled':''}>${UI.fetching?'Fetching…':'Fetch photos'}</button></div>`:''}
-  <div class="chips no-print" role="group" aria-label="Show">${Object.entries(MF).map(([k,[l,fn]])=>`<button type="button" class="fchip" data-act="ui" data-k="mf" data-v="${k}" aria-pressed="${(UI.mf||'all')===k}">${l}<span class="n">${A.filter(m=>fn(m,B)).length}</span></button>`).join('')}</div>
+  <div class="chips no-print" role="group" aria-label="Show">${Object.entries(MF).filter(([k])=>mfOn(k)).map(([k,[l,fn]])=>`<button type="button" class="fchip" data-act="ui" data-k="mf" data-v="${k}" aria-pressed="${mfKey()===k}">${l}<span class="n">${A.filter(m=>fn(m,B)).length}</span></button>`).join('')}</div>
   <div class="tk-tools mt8 no-print"><input type="search" data-filter="mq" value="${esc(UI.mq||'')}" placeholder="Search name, company, team" aria-label="Search members"><button class="btn" data-act="copyNames">Copy names</button><button class="btn" data-act="membersCsv">Download CSV</button></div>
   <div class="card list mt8">${show.map(card).join('')||'<div class="empty">Nobody here.</div>'}</div>
   ${L.length>show.length?`<div class="row mt8"><button class="btn" data-act="ui" data-k="mall" data-v="1">Show all ${L.length}</button></div>`:''}`;
 }
 function membersCsv(){
-  const B=books(), H=['Name','Company','Business category','Phone','Email','Playing','Group','Role','Auction category','Team','Auction price','Jersey name','Jersey number','Jersey size','Fee status','Fee paid','Payment reference','Photo consent','Notes'];
-  download(slug(CF().name)+'-members-PRIVATE.csv',toCsv([H,...memberList(B).map(m=>{ const f=feeOf(m,B); return [m.name,m.company,m.category,m.phone,m.email,m.play||'Not answered',m.gender==='F'?'Women':m.gender==='M'?'Men':'',m.role,(catOf(m.cat)||{}).name,(get('teams',m.team)||{}).name,m.price||'',m.jname,m.jno,m.jsize,f.st,f.paid||'',m.utr,m.consent,m.notes]; })]),'text/csv');
+  const B=books(), H=['Name','Company','Business category','Phone','Email','Playing','Group','Role','Auction category','Team','Auction price','Jersey name','Jersey number','Jersey size',...(feesOn()?['Fee status','Fee paid','Payment reference']:[]),'Photo consent','Notes'];
+  download(slug(CF().name)+'-members-PRIVATE.csv',toCsv([H,...memberList(B).map(m=>{ const f=feeOf(m,B); return [m.name,m.company,m.category,m.phone,m.email,m.play||'Not answered',m.gender==='F'?'Women':m.gender==='M'?'Men':'',m.role,(catOf(m.cat)||{}).name,(get('teams',m.team)||{}).name,m.price||'',m.jname,m.jno,m.jsize,...(feesOn()?[f.st,f.paid||'',m.utr]:[]),m.consent,m.notes]; })]),'text/csv');
 }
 
 /* ---- load a member list (CSV or Excel) ---- */
@@ -1805,11 +1866,14 @@ async function importMembers(file){
 }
 /* the private starter file: fills gaps, never replaces what is already there */
 function loadPack(j){
-  let add=0,upd=0;
-  batch(()=>(j.members||[]).forEach(r=>{ if(!r||!r.name) return; const id='m-'+slug(r.name), ex=get('members',id), live=ex&&!ex.del, rec={id};
+  let add=0,upd=0,sp=0; const used=new Set();
+  batch(()=>{ (j.members||[]).forEach(r=>{ if(!r||!r.name) return; const id='m-'+slug(r.name), ex=get('members',id), live=ex&&!ex.del, rec={id};
     ['name','company','category','phone','email','gender','last'].forEach(k=>{ if(r[k]&&(!live||!ex[k])) rec[k]=r[k]; });
-    if(!live) Object.assign(rec,{play:'',del:false}); if(Object.keys(rec).length>1){ live?upd++:add++; put('members',rec); } }));
-  toast(`Members: ${add} added, ${upd} updated`); render(true);
+    if(!live) Object.assign(rec,{play:'',del:false}); if(Object.keys(rec).length>1){ live?upd++:add++; put('members',rec); } });
+    (j.sponsors||[]).forEach((r,i)=>{ if(!r||!r.type||!r.last) return; const was=r.last.was||'', L=all('sponsors').filter(s=>s.type===r.type&&!used.has(s.id)), s=L.find(x=>x.last&&x.last.was===was)||L.find(x=>!x.last), id=s?s.id:'sp-osl-'+(i+1), rec={id}; used.add(id);
+      if(!s){ if(get('sponsors',id)) return; Object.assign(rec,{type:r.type,name:'',status:'Open slot',kind:'No',memberId:'',owner:'',notes:'',del:false}); }
+      if(!s||!s.last) rec.last=r.last; if(num(r.amount)&&(!s||!num(s.amount))) rec.amount=r.amount; if(Object.keys(rec).length>1){ sp++; put('sponsors',rec); } }); });
+  toast(`Members: ${add} added, ${upd} updated`+(sp?`. Sponsor details added to ${count(sp,'slot')}`:'')); render(true);
 }
 
 /* ================= paste a list of people who paid ================= */
@@ -1909,6 +1973,95 @@ function jerseyCsv(){
   download(slug(CF().name)+'-jerseys.csv',toCsv([['Team','Name on jersey','Number','Size','Player'],...players().sort((a,b)=>tn(a).localeCompare(tn(b))||String(a.name).localeCompare(String(b.name))).map(m=>[tn(m),m.jname||'',m.jno||'',m.jsize||'',m.name])]),'text/csv');
 }
 function squadsText(){ return CF().name+' squads\n\n'+all('teams').sort((a,b)=>num(a.ord)-num(b.ord)).map(t=>{ const own=[t.o1,t.o2]; return '*'+t.name+'*\n'+squadOf(t.id).sort((a,b)=>(own.includes(b.id)?1:0)-(own.includes(a.id)?1:0)||byCat(a,b)).map((m,i)=>(i+1)+'. '+m.name+(own.includes(m.id)?' (owner)':'')).join('\n'); }).join('\n\n'); }
+
+/* ================= answers from a form (Google Form or Jotform), loaded as a CSV or Excel file =================
+   Each column is matched to a detail by the words in its question, and can be changed before saving.
+   m.fa keeps what a member last answered, so loading the same file again never undoes a correction made here. */
+const FF = {name:'Full name',fname:'First name',lname:'Last name',other:'Name, if not in the list',play:'Playing or not',gender:'Men or women',phone:'Mobile',email:'Email',company:'Company',category:'Business category',role:'Batter, bowler…',jname:'Name on jersey',jno:'Jersey number',jsize:'Jersey size',consent:'OK to show photo',photo:'Photo',utr:'Payment reference',when:'Date of the answer'};
+const FF_RULES = [
+  ['when',/^(timestamp|submission date|submitted( on| at)?|created at)$/], ['other',/not (in|on) (the|this) list/],
+  ['jname',/name.*(jersey|t-?shirt|shirt)|(jersey|shirt).*name/], ['jno',/(jersey|shirt).*(number|\bno\b|#)|(number|\bno\b).*(jersey|shirt)/], ['jsize',/\bsize\b/],
+  ['consent',/consent|permission|may we|can we|(ok|okay|happy) (for us )?to (use|show|share)/], ['photo',/photo|picture|selfie|headshot|\bimage\b/],
+  ['utr',/\butr\b|transaction|payment (ref|id)|reference (no|number|id)/],
+  ['gender',/gender|\bsex\b|\bmen\b.*\bwomen\b|male.*female|which group/], ['role',/\brole\b|best on the field|skill|bats?man|batter|bowler|speciali[sz]|type of player/],
+  ['play',/are you (playing|participating|in\b|joining|available)|(will|would|do) you.*(play|participate|join)|participat|playing|availab|attend/],
+  ['email',/e-?mail/], ['phone',/mobile|phone|whats ?app|contact (no|num)|\bcell\b/], ['category',/category|profession|industry|nature of business|type of business/], ['company',/company|business name|organi[sz]ation|\bfirm\b|^business$/],
+  ['fname',/^first name|name.*\bfirst\b/], ['lname',/^last name|surname|name.*\blast\b/], ['name',/^((your|full|member|player|participant)('?s)? )*name\b|\bname\b/]
+];
+function mapColumns(head){ const used=new Set(); return head.map(h=>{ const t=String(h).toLowerCase().replace(/\s+/g,' ').trim(); if(!t) return ''; const r=FF_RULES.find(([k,re])=>re.test(t)); if(!r||used.has(r[0])) return ''; used.add(r[0]); return r[0]; }); }
+const digits10 = s => { const d=String(s||'').replace(/\D/g,''); return d.length>=10?d.slice(-10):''; };
+const FCLEAN = {
+  play:v=>/may ?be|not sure|tentative|unsure|not decided/i.test(v)?'':/^\s*(y|yes|yeah|playing|i am|i'm|i will|count me|sure|in\b|participating|available)/i.test(v)?(/^\s*(i am|i'm|i will)\s+not\b/i.test(v)?'No':'Yes'):/^\s*(n|no|nope|not|can'?t|cannot|unable|unavailable)\b/i.test(v)?'No':'',
+  gender:v=>/^\s*(f|w|lad|girl)/i.test(v)?'F':/^\s*(m|gent|boy)/i.test(v)?'M':'',
+  role:v=>{ const b=/\bbat/i.test(v), w=/bowl/i.test(v); return /all.?round/i.test(v)||(b&&w)?'All-rounder':/keep|\bwk\b/i.test(v)?'Wicket-keeper':w?'Bowler':b?'Batter':''; },
+  jsize:v=>{ const t=v.toUpperCase().replace(/[^A-Z0-9 ]/g,' ').trim(), w=t.split(/\s+/)[0]||'', m={SMALL:'S',MEDIUM:'M',LARGE:'L','2XL':'XXL',XXXL:'3XL',XXXXL:'4XL'}; if(/^EXTRA SMALL/.test(t)) return 'XS'; if(/^EXTRA LARGE/.test(t)) return 'XL'; if(/^(DOUBLE|XX) /.test(t)) return 'XXL'; return SIZES.includes(w)?w:m[w]||v.slice(0,12); },
+  jno:v=>{ const d=String(v).replace(/\.0$/,'').replace(/\D/g,''); return d.length&&d.length<=3?String(Number(d)):''; },
+  jname:v=>v.slice(0,24), consent:v=>/^\s*(y|i agree|agree|ok|sure|true|accept)/i.test(v)?'Yes':/^\s*(n|false|i do not|don)/i.test(v)?'No':'',
+  phone:v=>{ const d=v.replace(/\D/g,''); return d.length===10?d:d.length===11&&d[0]==='0'?d.slice(1):d.length===12&&d.startsWith('91')?d.slice(2):d.length>=8&&d.length<=15?'+'+d:''; },
+  email:v=>/^\S+@\S+\.\S+$/.test(v)?v:'', photo:v=>(v.match(/https:\/\/[^\s,;"]+/)||[''])[0]
+};
+/* When the same person answered twice the later answer wins; if the dates cannot be read, the lower row in the file. */
+function whenOf(list){
+  const P=list.map(v=>{ if(typeof v==='number') return {n:v*864e5}; const s=String(v||''), t=s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]m)?/i), hrs=t?((Number(t[1])%12+(/pm/i.test(t[4]||'')||(!t[4]&&Number(t[1])>=12)?12:0))*3600+Number(t[2])*60+Number(t[3]||0))*1000:0; let m;
+    if((m=s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/))) return {n:Date.UTC(+m[1],m[2]-1,+m[3])+hrs}; if((m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))) return {a:+m[1],b:+m[2],y:+m[3],hrs};
+    if((m=s.match(/^([a-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})/i))){ const i='janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[1].toLowerCase()); if(i>=0) return {n:Date.UTC(+m[3],i/3,+m[2])+hrs}; } return {}; });
+  const us=P.some(x=>x.b>12)&&!P.some(x=>x.a>12); return P.map(x=>x.y?Date.UTC(x.y,(us?x.a:x.b)-1,us?x.b:x.a)+x.hrs:x.n);
+}
+let FA=null;
+async function openFormFile(file){
+  let rows=[];
+  try{ if(/\.csv$/i.test(file.name)) rows=parseCSV(await file.text()); else{ await loadXLSX(); const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}); rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}); } }
+  catch(e){ toast('Could not read that file: '+e.message); return; }
+  const hi=rows.slice(0,6).findIndex(r=>mapColumns(r).filter(Boolean).length>=2);
+  if(hi<0){ toast('This does not look like form answers. Download them as CSV or Excel and try again.'); return; }
+  const head=rows[hi].map(x=>String(x).replace(/\s+/g,' ').trim()), body=rows.slice(hi+1).filter(r=>r.some(x=>String(x).trim()));
+  if(!body.length){ toast('That file has no answers yet'); return; }
+  FA={head,body,map:mapColumns(head),every:false,pick:{}}; readAnswers(); drawForm(); $('#dlg').showModal();
+}
+function readAnswers(){
+  const col=k=>FA.map.indexOf(k), at=(r,k)=>{ const i=col(k); return i<0?'':String(r[i]??'').trim(); }, W=col('when')<0?[]:whenOf(FA.body.map(r=>r[col('when')]));
+  const live=all('members'), byPhone={}, byMail={}; live.forEach(m=>{ const p=digits10(m.phone), e=String(m.email||'').toLowerCase().trim(); if(p) (byPhone[p]=byPhone[p]||[]).push(m); if(e) (byMail[e]=byMail[e]||[]).push(m); });
+  FA.noName=0; FA.unclear=new Set();
+  FA.rows=FA.body.map((r,i)=>{
+    let name=at(r,'name'); if(!name||/not in (this|the) list/i.test(name)) name=at(r,'other')||(/not in/i.test(name)?'':name); if(!name) name=[at(r,'fname'),at(r,'lname')].filter(Boolean).join(' ');
+    name=name.replace(/\s+/g,' ').trim().slice(0,80); if(!slug(name)){ FA.noName++; return null; }
+    const a={}; ['play','gender','phone','email','company','category','role','jname','jno','jsize','consent','photo','utr'].forEach(k=>{ const raw=at(r,k); if(!raw) return; const v=(FCLEAN[k]?FCLEAN[k](raw):raw).slice(0,300); if(v) a[k]=v; else if(k==='play') FA.unclear.add(raw.slice(0,30)); });
+    if(FA.every&&col('play')<0) a.play='Yes';
+    const ex=get('members','m-'+slug(name)), cands=matchMember(name).slice(0,4).map(c=>c.id), same=[...(byPhone[digits10(a.phone)]||[]),...(byMail[String(a.email||'').toLowerCase()]||[])].map(m=>m.id), both=same.find(x=>cands.includes(x));
+    let id='new', sure=false; if(ex&&!ex.del){ id=ex.id; sure=true; } else if(both){ id=both; sure=true; } else if(same.length||cands.length) id=same[0]||cands[0];
+    return {i,name,a,id,sure,cands:[...new Set([...same,...cands])],w:W[i]};
+  }).filter(Boolean);
+  FA.rows.sort((x,y)=>(x.w!==undefined&&y.w!==undefined?x.w-y.w:0)||x.i-y.i);
+}
+const formChoice = r => FA.pick[r.i]||r.id;
+const formTarget = r => { const c=formChoice(r); return c==='new'?'m-'+slug(r.name):c; };
+function formChange(m,a){ const old=(m&&m.fa)||{}, rec={}; Object.keys(a).forEach(k=>{ if(a[k]===old[k]) return; if(k==='photo'){ if(!m||m.photo!==a[k]) Object.assign(rec,{photo:a[k],photoNew:'Yes'}); } else if(!m||m[k]!==a[k]) rec[k]=a[k]; }); return rec; }
+function formPlan(){ const T=new Map(); FA.rows.forEach(r=>{ if(formChoice(r)==='skip') return; const id=formTarget(r), t=T.get(id)||{id,a:{},n:0,name:r.name}; Object.assign(t.a,r.a); t.n++; T.set(id,t); });
+  return [...T.values()].map(t=>{ const ex=get('members',t.id), m=ex&&!ex.del?ex:null; return {...t,m,rec:formChange(m,t.a)}; }); }
+function drawForm(){
+  const P=formPlan(), add=P.filter(t=>!t.m), upd=P.filter(t=>t.m&&Object.keys(t.rec).length), same=P.length-add.length-upd.length, twice=P.filter(t=>t.n>1).length, chk=FA.rows.filter(r=>!r.sure), hasName=FA.map.some(k=>['name','fname','other'].includes(k)), yes=P.filter(t=>t.a.play==='Yes').length, no=P.filter(t=>t.a.play==='No').length, noPlay=!FA.map.includes('play'), everyone=all('members').sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const again=FA.drawn, open=again?$('#fa-cols').open:!hasName, top=again?$('#dlg .dlg-b').scrollTop:0; FA.drawn=true;
+  $('#dlg').innerHTML=`<div class="dlg-h"><h3>Check the form answers</h3><button type="button" class="btn ghost sm" data-x>Close</button></div>
+  <div class="dlg-b">${hasName?`<p><b>${count(FA.rows.length,'answer')}</b>: ${yes} playing, ${no} not playing.</p><div class="row">${add.length?chip(count(add.length,'new member'),'c-amber'):''}${upd.length?chip(count(upd.length,'member')+' to update','c-green'):''}${same?chip(same+' already loaded'):''}${twice?chip(twice+' answered twice, latest used','c-blue'):''}</div>`:'<p class="callout red"><b>Choose which question holds the name.</b></p>'}
+    ${FA.noName&&hasName?`<p class="small muted">${count(FA.noName,'row')} without a name left out.</p>`:''}
+    ${FA.unclear.size?`<p class="small muted">Not a clear yes or no, so left as “Not answered”: ${esc([...FA.unclear].slice(0,4).join(', '))}</p>`:''}
+    ${noPlay?`<label class="ckline"><input type="checkbox" id="fa-every"${FA.every?' checked':''}> <span>The form does not ask “Are you playing?”. Mark everyone in this file as playing.</span></label>`:''}
+    <details class="dq" id="fa-cols"${open?' open':''}><summary>Questions found (${FA.map.filter(Boolean).length} of ${FA.head.length})</summary>${FA.head.map((h,i)=>h?`<div class="prow"><div><b>${esc(h.slice(0,90))}</b><div class="small muted">${esc(String((FA.body.find(r=>String(r[i]??'').trim())||[])[i]??'').slice(0,60))}</div></div><select data-facol="${i}" aria-label="Use “${esc(h.slice(0,60))}” as"><option value="">Do not use</option>${Object.entries(FF).filter(([k])=>k!=='utr'||feesOn()).map(([k,l])=>`<option value="${k}"${FA.map[i]===k?' selected':''}>${esc(l)}</option>`).join('')}</select></div>`:'').join('')}</details>
+    ${hasName&&chk.length?`<h4 class="mt8">Check these names</h4>${chk.map(r=>{ const c=formChoice(r), L=r.cands.map(id=>get('members',id)); return `<div class="prow"><div><b>${esc(r.name)}</b> ${c==='new'?chip('new','c-amber'):c==='skip'?chip('left out'):chip('check','c-amber')}<div class="small muted">${esc([r.a.company,r.a.phone].filter(Boolean).join(' · '))}</div></div><select data-farow="${r.i}" aria-label="Member for ${esc(r.name)}">${L.map(m=>`<option value="${esc(m.id)}"${c===m.id?' selected':''}>${esc(m.name+(m.company?' · '+m.company:''))}</option>`).join('')}<option value="new"${c==='new'?' selected':''}>Add as a new member</option><option value="skip"${c==='skip'?' selected':''}>Leave out</option><optgroup label="All members">${everyone.filter(m=>!r.cands.includes(m.id)).map(m=>`<option value="${esc(m.id)}"${c===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</optgroup></select></div>`; }).join('')}`:''}</div>
+  <div class="dlg-f"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button type="button" class="btn pri" data-fasave${hasName&&add.length+upd.length?'':' disabled'}>${add.length+upd.length?'Save '+count(add.length+upd.length,'member'):'Nothing new'}</button></div>`;
+  $('#dlg .dlg-b').scrollTop=top;
+}
+document.addEventListener('change',e=>{ const el=e.target, d=el.dataset||{}; if(!FA||!el.closest||!el.closest('#dlg')) return; let f='';
+  if(d.facol!==undefined){ const v=el.value; if(v) FA.map=FA.map.map(k=>k===v?'':k); FA.map[+d.facol]=v; readAnswers(); f=`[data-facol="${d.facol}"]`; }
+  else if(d.farow!==undefined){ FA.pick[d.farow]=el.value; f=`[data-farow="${d.farow}"]`; }
+  else if(el.id==='fa-every'){ FA.every=el.checked; readAnswers(); f='#fa-every'; } else return;
+  drawForm(); $('#dlg '+f)?.focus(); });
+function applyForm(){
+  let add=0,upd=0; const P=formPlan();
+  batch(()=>P.forEach(t=>{ if(t.m&&!Object.keys(t.rec).length) return; const rec={id:t.id,...t.rec,fa:{...((t.m&&t.m.fa)||{}),...t.a}}; if(!t.m){ Object.assign(rec,{name:t.name,del:false,play:rec.play||'',notes:'Added from the form: check the name'}); add++; } else upd++; put('members',rec); }));
+  FA=null; toast(`Form answers: ${count(upd,'member')} updated, ${add} added`); $('#dlg').close(); render(true);
+}
+function formQuestions(){ return CF().name+': questions for the form\n\n'+['Your name','Are you playing? (Yes / No)','Men or women? (Men / Women)','Mobile number (WhatsApp)','Company','Business category','What do you do best on the field? ('+ROLES.join(' / ')+')','Name on your jersey','Number on your jersey','Jersey size ('+SIZES.join(' / ')+')','Your photo (file upload, one picture)','May we show your photo, name and company at the auction and on social media? (Yes / No)',...(feesOn()?['Payment reference (UTR), if you have paid']:[])].map((q,i)=>(i+1)+'. '+q).join('\n'); }
 
 /* ================= auction: hand over to Rise Sports and take the squads back ================= */
 function auctionCheck(){
@@ -2093,7 +2246,7 @@ function vToday(){
   const openT=T.filter(t=>t.status!=='Done').sort(taskSort), late=openT.filter(t=>dueOf(t)&&dueOf(t)<today).length;
   const me=S.local.me||'', owners=[...new Set(T.map(t=>t.owner).filter(Boolean))].sort(), mine=openT.filter(t=>!me||t.owner===me), at=attention(B);
   const stat=(tab,l,v,n,ok,bar)=>`<button class="stat" data-tab="${tab}"><span class="l">${l}</span><b>${v}</b><span class="n ${ok===true?'good':ok===false?'bad':''}">${n}</span>${bar?progressBar(...bar):''}</button>`;
-  const setup=[!c.auctionDay&&!c.matchDay&&['Set the dates','settings'],!num(c.playerFee)&&['Set the player fee','settings'],!all('members').length&&['Load the members','setup'],!all('teams').length&&['Add the teams','teams'],!Sync.on()&&['Share with the committee','setup']].filter(Boolean);
+  const setup=[!c.auctionDay&&!c.matchDay&&['Set the dates','settings'],!num(c.teamFee)&&['Set the owner fee','settings'],feesOn()&&!num(c.playerFee)&&['Set the player fee','settings'],!all('members').length&&['Load the members','setup'],!all('teams').length&&['Add the teams','teams'],!Sync.on()&&['Share with the committee','setup']].filter(Boolean);
   return `<h2 class="vh">Today</h2>
   <section class="hero" aria-label="Countdown and key numbers"><div class="hero-n"><div>${ev&&ev.n>=0?`<b>${ev.n===0?'Today':ev.n}</b><div class="lbl">${ev.n===0?(ev.l==='auction'?'Auction day':'Match day'):(ev.n===1?'day':'days')+' to '+(ev.l==='auction'?'the auction':'match day')}</div>`:`<b class="nm">${esc(c.name)}</b><div class="lbl">${ev?'All done':'Dates not set yet'}</div>`}</div>
     <div class="where">${c.auctionDay?'Auction: '+esc(dLabel(c.auctionDay))+'<br>':''}${c.matchDay?'Match day: '+esc(dLabel(c.matchDay)):''}${c.venue?'<br>'+esc(c.venue):''}</div></div>
@@ -2127,17 +2280,19 @@ function vSettings(){
   const c=CF(), i=(k,l,t,h='')=>`<div><label class="f" for="cf-${k}">${l}</label><input id="cf-${k}" type="${t}" data-cfg="${k}" ${t==='number'?'min="0" step="1" inputmode="numeric"':''} value="${esc(c[k]||(t==='number'?0:''))}">${h?`<p class="field-hint">${h}</p>`:''}</div>`;
   return `<header class="plan-heading"><h2>Settings</h2></header><p class="sub">Every change saves by itself.</p>
   <div class="grid g2"><div class="card"><h3>Tournament</h3>${i('name','Name','text')}${i('chapter','Chapter','text')}<div class="two">${i('auctionDay','Auction date','date')}${i('matchDay','Match day','date')}</div><div class="two">${i('startTime','Start time','time')}${i('venue','Ground','text')}</div><p class="field-hint">Task due dates follow the auction date and match day.</p></div>
-  <div class="card"><h3>Fees</h3><div class="two">${i('playerFee','Player fee (₹)','number')}${i('teamFee','Owner fee for each team (₹)','number')}</div>${i('upi','How to pay (UPI ID or name)','text','Shown on the member form and in fee reminders.')}
+  <div class="card"><h3>Fees</h3>${i('teamFee','Owner fee for each team (₹)','number')}
+    <div class="swrow"><div><b id="lb-fee">Players pay a fee</b><div class="small muted">${feesOn()?'On. Player fees show in Members, Money and Budget.':'Off. Player fees are hidden everywhere.'}</div></div><button type="button" class="sw" role="switch" aria-checked="${feesOn()}" aria-labelledby="lb-fee" data-act="feeSwitch"></button></div>
+    ${feesOn()?`<div class="two">${i('playerFee','Player fee (₹)','number')}${i('upi','How to pay (UPI ID or name)','text','Shown on the form and in fee reminders.')}</div>`:''}
     <label class="f" for="cf-holders">People who can hold money, one on each line</label><textarea id="cf-holders" data-cfg="holders" rows="4">${esc((c.holders||[]).join('\n'))}</textarea></div>
   <div class="card"><h3>Teams and auction</h3><div class="two">${i('teams','Teams','number')}${i('squad','Players in a squad','number')}</div>${i('purse','Purse for each team (₹)','number')}<p class="field-hint">Categories and base prices are on the <a href="#auction" data-tab="auction">Auction</a> page.</p></div></div>`;
 }
 
 /* ================= setup ================= */
 function vSetup(){
-  const on=Sync.on(), wait=photoWaiting().length;
+  const on=Sync.on(), wait=photoWaiting().length, link=formLink();
   return `<header class="plan-heading page-heading"><h2>Setup</h2></header>
   <div class="grid g2">
-  <div class="card"><h3>Members</h3><p class="small">Load the private starter file, or your own list as Excel or CSV with a Name column. Loading again fills gaps and never removes anyone.</p><div class="row"><button class="btn pri" data-act="importMembers">Load members</button></div></div>
+  <div class="card"><h3>Members</h3><p class="small">Load the private starter file (members and OSL sponsors), or your own list as Excel or CSV with a Name column. Loading again fills gaps and never removes anyone.</p><div class="row"><button class="btn pri" data-act="importMembers">Load members</button></div></div>
   <div class="card"><h3>Committee access</h3>
     ${on?`<div class="callout green"><p><b>Signed in as committee${S.local.user?' ('+esc(S.local.user)+')':''}.</b> Changes reach everyone in about 30 seconds.${S.meta.lastOk?' Last sync '+timeStr(new Date(S.meta.lastOk))+'.':''}</p></div><p class="small">Send the team link and the right password separately, on WhatsApp.</p><div class="row"><button class="btn pri" data-act="copyTeamLink">Copy the team link</button><button class="btn" data-act="syncNow">Sync now</button><button class="btn danger" data-act="logout">Log out</button></div>`
     :`<div class="callout"><p><b>Only on this device.</b> Connect a Google Sheet so the whole committee sees the same data.</p></div>${Sync.msg?`<div class="callout red"><p>${esc(Sync.msg)}</p></div>`:''}
@@ -2146,7 +2301,12 @@ function vSetup(){
       <label class="f" for="s-key">Committee password</label><div class="pwbox"><input id="s-key" type="password" autocomplete="off"><button type="button" class="pwshow" data-act="togglePw" data-for="s-key" aria-pressed="false">Show</button></div><div class="row mt8"><button class="btn pri" data-act="connect">Connect</button></div>`}
     ${on&&Sync.msg?`<div class="callout red"><p>${esc(Sync.msg)}</p></div>`:''}<p class="small muted"><b>Committee</b> sees and changes everything. <b>Volunteers</b> get only Match day: names, teams, jerseys and the plan.</p></div>
   <div class="card"><h3>Google Sheet</h3><ol class="steps"><li>Make a <b>new</b> Google Sheet. Do not use the Night of the Champions one.</li><li><b>Extensions → Apps Script</b>. Delete everything, paste the script.</li><li>Change the two passwords at the top. Save.</li><li><b>Deploy → New deployment → Web app</b>. Execute as <b>Me</b>, access <b>Anyone</b>. Approve.</li><li>Paste the Web app URL and the committee password under Committee access, then <b>Connect</b>.</li></ol><div class="row"><button class="btn" data-act="copyGs">Copy the script</button><button class="btn ghost" data-act="ui" data-k="showGs" data-v="${UI.showGs?'':'1'}">${UI.showGs?'Hide it':'Show it'}</button></div>${UI.showGs?`<pre class="code">${esc($('#gsCode').textContent)}</pre>`:''}</div>
-  <div class="card"><h3>Member form</h3>${S.meta.formUrl?`<div class="callout green"><p><b>The form is live.</b> Answers arrive in Members by themselves.</p></div><div class="row"><button class="btn pri" data-act="copyForm">Copy the form link</button><button class="btn" data-act="fetchPhotos"${UI.fetching||!wait?' disabled':''}>${UI.fetching?'Fetching…':wait?'Fetch '+wait+' new photos':'No new photos'}</button></div>`:`<ol class="steps"><li>Load the members and connect the Google Sheet first. Set the fees and dates in Settings, because the form shows them.</li><li>In Apps Script choose <b>buildMemberForm</b> at the top and press <b>Run</b>.</li><li>In the sheet, open the <b>Member form</b> tab and click the edit link.</li><li>Add one question of type <b>File upload</b> called <b>Your photo</b>: images only, 1 file, 10 MB.</li><li>Come back here and press <b>Sync now</b>. The form link appears here.</li></ol>`}<p class="small muted">Google asks people to sign in before they can upload a photo. If someone cannot, open their name in Members and add the photo there.</p></div>
+  <div class="card"><h3>Participation form</h3><p class="small">Use Google Form or Jotform. The hub takes answers from both.</p>
+    ${S.meta.formUrl?'<div class="callout green"><p><b>The Google Form is live.</b> Answers arrive in Members by themselves.</p></div>':''}
+    <label class="f" for="cf-formUrl">Form link for members</label><input id="cf-formUrl" type="url" data-cfg="formUrl" value="${esc(CF().formUrl||S.meta.formUrl||'')}" placeholder="https://"><p class="field-hint">Used in the WhatsApp reminders.</p>
+    <div class="row mt8"><button class="btn pri" data-act="pickForm">Load form answers</button>${link?'<button class="btn" data-act="copyForm">Copy the form link</button>':''}<button class="btn" data-act="copyQuestions">Copy the questions</button>${wait?`<button class="btn" data-act="fetchPhotos"${UI.fetching?' disabled':''}>${UI.fetching?'Fetching…':'Fetch '+count(wait,'new photo')}</button>`:''}</div>
+    <details class="dq mt8"><summary>Jotform steps</summary><ol class="steps"><li>Make the form with the copied questions, and paste its link above.</li><li>To bring the answers here, open the form’s submissions in Jotform and download them as CSV or Excel.</li><li>Press <b>Load form answers</b>, check the names, save. Do it again whenever new answers come in. Corrections made here are kept.</li><li>For photos, connect the Google Sheet. In Jotform’s security settings, switch off <b>Require Log-in to View Uploaded Files</b>, press <b>Fetch photos</b> here, then switch it on again. While it is off, anyone with a photo’s link can open it.</li></ol></details>
+    <details class="dq"><summary>Google Form steps</summary><ol class="steps"><li>Load the members and connect the Google Sheet first. Set the dates in Settings, because the form shows them.</li><li>In Apps Script choose <b>buildMemberForm</b> at the top and press <b>Run</b>.</li><li>In the sheet, open the <b>Member form</b> tab and click the edit link.</li><li>Add one question of type <b>File upload</b> called <b>Your photo</b>: images only, 1 file, 10 MB. Google then asks people to sign in.</li><li>Come back here and press <b>Sync now</b>. The form link appears, and answers arrive by themselves.</li></ol><p class="small muted">Made your own Google Form? Download its answers as CSV and use <b>Load form answers</b>.</p></details></div>
   <div class="card"><h3>Backup</h3><p class="small">A full copy of everything in the hub. Keep it private.</p><div class="row"><button class="btn" data-act="exportJson">Download backup</button><button class="btn" data-act="importJson">Restore a backup</button>${on?'':'<button class="btn danger" data-act="reset">Start again</button>'}</div></div>
   ${recentChanges()}</div><p class="small muted">Build ${HUB_BUILD}</p>`;
 }
@@ -2163,10 +2323,12 @@ const SCHEMA = {
   tasks:{n:'task',f:[fld('title','Task'),fld('ws','Area','select',areas),fld('owner','Owner','person'),fld('due','Due date','date'),fld('status','Status','select',TASK_ST),fld('steps','Steps, one on each line','steps'),fld('done','Done when'),fld('notes','Notes','area')]},
   members:{n:'member',f:[fld('name','Name'),fld('play','Playing','select',[['','Not answered'],['Yes','Playing'],['No','Not playing']]),fld('gender','Group','select',[['','Choose'],['M','Men'],['F','Women']]),fld('role','Role','select',['',...ROLES]),fld('cat','Auction category','select',()=>[['','Choose'],...cats().map(c=>[c.id,c.name])]),fld('jname','Name on jersey'),fld('jno','Jersey number'),fld('jsize','Jersey size','select',['',...SIZES]),fld('phone','Mobile (WhatsApp)'),fld('email','Email'),fld('company','Company'),fld('category','Business category'),fld('nofee','Player fee','select',[['','Pays the fee'],['Yes','No fee']]),fld('utr','Payment reference from the form'),fld('consent','OK to show photo','select',['','Yes','No']),fld('team','Team','select',()=>[['','None'],...all('teams').map(t=>[t.id,t.name])]),fld('price','Auction price (₹)','number'),fld('notes','Notes','area')]},
   teams:{n:'team',f:[fld('name','Team name'),fld('color','Colour','color'),fld('o1','Owner 1','member'),fld('o2','Owner 2','member'),fld('notes','Notes','area')]},
-  sponsors:{n:'sponsor',f:[fld('type','Slot','select',SP_TYPES),fld('name','Sponsor name, as shown'),fld('status','Status','select',SP_ST),fld('memberId','Chapter member','member'),fld('kind','Gives','select',[['No','Money'],['Yes','Goods or service']]),fld('amount','Amount promised (₹)','number'),fld('gives','What they give, if not money'),fld('owner','Managed by','person'),fld('notes','What we promised them, and notes','area')]},
+  sponsors:{n:'sponsor',f:[fld('type','Slot','select',SP_TYPES),fld('memberId','Chapter member','member'),fld('name','Sponsor name, as shown'),fld('status','Status','select',SP_ST),fld('amount','Price, or amount promised (₹)','number'),fld('due','Money expected by','date'),fld('kind','Gives','select',[['No','Money'],['Yes','Goods or service']]),fld('gives','What they give, if not money'),fld('offer','What the sponsor gets'),fld('phone','Mobile, if not the member’s'),fld('link','Website or Instagram'),fld('owner','Managed by','person'),fld('notes','Remarks','area')]},
   budget:{n:'budget line',f:[fld('item','Item'),fld('cat','Group','select',BUD_CATS),fld('est','Budget (₹)','number'),fld('quote','Quote (₹)','number'),fld('act','Final bill (₹)','number'),fld('vendor','Vendor and phone'),fld('due','Payment due','date'),fld('notes','Notes','area')]},
   plan:{n:'line',f:[fld('time','Time','time'),fld('what','What happens'),fld('who','Who')]}
 };
+/* fee fields leave the member form when player fees are off; what was typed in them is kept */
+const fieldsOf = c => SCHEMA[c].f.filter(f=>feesOn()||!(c==='members'&&['nofee','utr'].includes(f.k)));
 const PREFIX={tasks:'tk',members:'m',teams:'tm',sponsors:'sp',budget:'bg',plan:'pl'};
 function fieldHTML(f,v,rec){
   const id='f-'+f.k, lab=`<label class="f" for="${id}">${esc(f.l)}</label>`;
@@ -2182,13 +2344,13 @@ let FORM=null;
 function openForm(c,id,defaults){
   const sch=SCHEMA[c], rec=Object.assign({},id?get(c,id):{},defaults||{}); FORM={c,id};
   const pic=c==='members'&&id?`<div class="row picrow">${face(rec)}<button type="button" class="btn sm" data-picnow="${esc(id)}">${picOf(id)?'Change photo':'Add photo'}</button>${rec.photo?`<a class="btn sm" href="${esc(/^https:\/\//.test(rec.photo)?rec.photo:'#')}" target="_blank" rel="noopener">Original</a>`:''}</div>`:'';
-  $('#dlg').innerHTML=`<form id="frm"><div class="dlg-h"><h3>${id?'Edit ':'Add '}${esc(sch.n)}</h3><button type="button" class="btn ghost sm" data-x>Close</button></div><div class="dlg-b">${pic}${sch.f.map(f=>fieldHTML(f,rec[f.k],rec)).join('')}</div>
+  $('#dlg').innerHTML=`<form id="frm"><div class="dlg-h"><h3>${id?'Edit ':'Add '}${esc(sch.n)}</h3><button type="button" class="btn ghost sm" data-x>Close</button></div><div class="dlg-b">${pic}${fieldsOf(c).map(f=>fieldHTML(f,c==='sponsors'&&f.k==='offer'?offerOf(rec):rec[f.k],rec)).join('')}</div>
     <div class="dlg-f">${id?'<button type="button" class="btn danger sm" data-del>Delete</button>':''}<span class="sp small muted">${rec.by?'Last changed by '+esc(rec.by):''}</span><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn pri">Save</button></div></form>`;
   $('#dlg').showModal(); const el=$('#dlg').querySelector('.dlg-b input,.dlg-b select,.dlg-b textarea'); if(el&&!id) el.focus();
 }
 function saveForm(e){
   const {c,id}=FORM, fd=new FormData(e.target), rec={id:id||uid(PREFIX[c])}, must={tasks:'title',members:'name',teams:'name',budget:'item',plan:'what'}[c];
-  SCHEMA[c].f.forEach(f=>{ if(f.t==='steps'){ const prev=stepsOf((id&&get(c,id))||{}); rec[f.k]=String(fd.get(f.k)||'').split('\n').map(x=>x.trim()).filter(Boolean).map(t=>({t,d:prev.some(p=>p.t===t&&p.d)?1:0})); } else if(f.t==='number') rec[f.k]=Math.round(num(fd.get(f.k))); else rec[f.k]=(fd.get(f.k)??'').toString().trim(); });
+  fieldsOf(c).forEach(f=>{ if(f.t==='steps'){ const prev=stepsOf((id&&get(c,id))||{}); rec[f.k]=String(fd.get(f.k)||'').split('\n').map(x=>x.trim()).filter(Boolean).map(t=>({t,d:prev.some(p=>p.t===t&&p.d)?1:0})); } else if(f.t==='number') rec[f.k]=Math.round(num(fd.get(f.k))); else rec[f.k]=(fd.get(f.k)??'').toString().trim(); });
   if(must&&!rec[must]){ toast('Enter a name first'); $('#f-'+must).focus(); return; }
   if(c==='members'&&!id){ rec.id='m-'+slug(rec.name); const ex=get('members',rec.id); if(ex&&!ex.del){ toast(rec.name+' is already in the list'); return; } if(!slug(rec.name)) rec.id=uid('m'); rec.del=false; }
   if(c==='teams'){
@@ -2198,6 +2360,7 @@ function saveForm(e){
     if(!id) rec.ord=Math.max(0,...all('teams').map(t=>num(t.ord)))+1; if(!rec.color){ const used=all('teams').map(t=>t.color); rec.color=(id&&get('teams',id).color)||TEAM_COLS.find(x=>!used.includes(x))||TEAM_COLS[0]; }
   }
   if(c==='sponsors'&&!rec.name&&rec.memberId){ const m=get('members',rec.memberId); rec.name=m.company||m.name; }
+  if(c==='sponsors'&&rec.offer===(SP_OFFER[rec.type]||'')) rec.offer='';
   if(c==='plan'&&!id) rec.ord=Math.max(0,...all('plan').map(r=>num(r.ord)))+1;
   batch(()=>{ put(c,rec); if(c==='teams') [rec.o1,rec.o2].filter(Boolean).forEach(o=>{ const m=get('members',o); if(m&&!m.play) put('members',{id:o,play:'Yes'}); }); });
   $('#dlg').close(); render(true); toast('Saved');
@@ -2257,7 +2420,7 @@ const ACT={
   paySponsor:el=>openMoney('in',{src:'sponsor',sid:el.dataset.id}),
   payments:openPayments, moneyCsv, membersCsv, jerseyCsv, makeAuction, auctionCsv, fetchPhotos,
   copyAccounts:()=>copied(accountsText(),'Accounts summary copied'),
-  copyNames:()=>{ const L=memberList(books()); copied((MF[UI.mf]||MF.all)[0]+' ('+L.length+')\n'+L.map((m,i)=>(i+1)+'. '+m.name).join('\n'),L.length+' names copied'); },
+  copyNames:()=>{ const L=memberList(books()); copied(MF[mfKey()][0]+' ('+L.length+')\n'+L.map((m,i)=>(i+1)+'. '+m.name).join('\n'),L.length+' names copied'); },
   copySquads:()=>copied(squadsText(),'Squads copied'),
   useLast:()=>{ let n=0; batch(()=>players().forEach(m=>{ if(!catOf(m.cat)&&m.last&&catOf(m.last.cat)&&(!m.gender||catOf(m.last.cat).g===m.gender)){ put('members',{id:m.id,cat:m.last.cat}); n++; } })); toast(n+' categories filled from last year'); render(true); },
   spTick:el=>{ const s=get('sponsors',el.dataset.id), k=el.dataset.k; put('sponsors',{id:s.id,[k]:!s[k]}); render(true); },
@@ -2270,7 +2433,10 @@ const ACT={
   connect, disconnect, logout, syncNow:()=>Sync.run(),
   togglePw:el=>{ const i=document.getElementById(el.dataset.for), s=i.type==='password'; i.type=s?'text':'password'; el.textContent=s?'Hide':'Show'; el.setAttribute('aria-pressed',String(s)); i.focus(); },
   copyTeamLink:()=>copied(teamLink(),'Team link copied. Send the password separately.'),
-  copyForm:()=>copied(S.meta.formUrl||'','Form link copied'),
+  copyForm:()=>copied(formLink(),'Form link copied'), copyQuestions:()=>copied(formQuestions(),'Questions copied'), pickForm:()=>$('#fileForm').click(),
+  copySlots:()=>copied(slotsText(),'Open slots copied'), sponsorCsv,
+  spAgain:el=>{ const s=get('sponsors',el.dataset.id), m=lastMember(s); if(!m) return; put('sponsors',{id:s.id,memberId:m.id,name:m.company||m.name,status:'Prospect'}); toast(slotName(s)+': '+m.name+' is now a prospect'); render(true); },
+  feeSwitch:()=>{ const on=!feesOn(); put('cfg',{id:'cfg-main',feeOn:on?'Yes':'No'}); toast(on?'Player fees are on. Enter the amount.':'Player fees are off'); render(true); },
   copyGs:()=>copied($('#gsCode').textContent,'Script copied'),
   theme:()=>{ const d=document.documentElement, n=d.dataset.theme==='dark'?'light':'dark'; d.dataset.theme=n; try{ localStorage.setItem(THEME_KEY,n); }catch(e){} }
 };
@@ -2309,17 +2475,19 @@ $('#dlg').addEventListener('click',e=>{
   if(e.target===e.currentTarget||e.target.closest('[data-x]')){ $('#dlg').close(); return; }
   const p=e.target.closest('[data-pay]'); if(p){ payAct(p.dataset.pay); return; }
   if(e.target.closest('[data-res]')){ applyResults(); return; }
+  if(e.target.closest('[data-fasave]')){ undoable(()=>applyForm()); return; }
   if(e.target.closest('[data-del]')){ deleteRecord(); return; }
   if(e.target.closest('[data-mdel]')){ const m=get('money',MON.id); if(m&&confirm('Delete this entry of '+inr(m.amount)+'?')){ undoable(()=>{ remove('money',m.id); toast('Entry deleted'); }); $('#dlg').close(); render(true); } return; }
   const pn=e.target.closest('[data-picnow]'); if(pn){ PICFOR={id:pn.dataset.picnow,logo:false}; $('#dlg').close(); $('#filePic').click(); }
 });
-$('#dlg').addEventListener('close',()=>{ if($('#dlg').open) return; FORM=null; MON=null; if(PENDING) render(true); });
+$('#dlg').addEventListener('close',()=>{ if($('#dlg').open) return; FORM=null; MON=null; FA=null; if(PENDING) render(true); });
 document.addEventListener('submit',e=>{ if(e.target.id==='lockfrm'){ e.preventDefault(); login(); } if(e.target.id==='frm'){ e.preventDefault(); undoable(()=>saveForm(e),'Saved'); } });
 document.addEventListener('change',e=>{ undoable(()=>onChange(e)); });
 function onChange(e){
   const el=e.target, d=el.dataset||{};
   if(el.id==='fileMembers'){ const f=el.files[0]; el.value=''; if(!f) return; if(/\.json$/i.test(f.name)) f.text().then(t=>{ let j; try{ j=JSON.parse(t); }catch(_){} if(!j||j.type!=='bni-cricket-members') return toast('That is not the private member file'); undoable(()=>loadPack(j)); }); else importMembers(f); return; }
   if(el.id==='fileRes'){ const f=el.files[0]; el.value=''; if(f) f.text().then(openResults); return; }
+  if(el.id==='fileForm'){ const f=el.files[0]; el.value=''; if(f) openFormFile(f); return; }
   if(el.id==='filePic'){ const f=el.files[0]; el.value=''; savePic(f); return; }
   if(el.id==='fileJson'){ const f=el.files[0]; el.value=''; if(f) f.text().then(t=>{ let j; try{ j=JSON.parse(t); }catch(_){} if(!j||j.type!=='bni-cricket-backup'||!j.data) return toast('That file is not a cricket hub backup'); if(!confirm('Replace everything here with this backup?'+(Sync.on()?' It changes for the whole committee.':''))) return;
     COLLS.forEach(c=>{ const keep=new Set((j.data[c]||[]).map(r=>r.id)); S.data[c]=[...(j.data[c]||[]).map(r=>{ const o=Object.assign({},r); delete o._s; delete o._k; if(Sync.on()){ o._d=1; o._v=(o._v||0)+1; o.u=Date.now(); } return o; }),...(Sync.on()?S.data[c].filter(r=>!keep.has(r.id)).map(r=>Object.assign(r,{del:true,_d:1,_v:(r._v||0)+1})):[])]; }); save(); Sync.soon(); render(true); toast('Backup restored'); }); return; }
@@ -2328,7 +2496,8 @@ function onChange(e){
   if(d.me!==undefined){ S.local.me=el.value; save(); render(true); return; }
   if(d.cfg){ const k=d.cfg; let v=el.value; if(el.type==='number') v=Math.max(0,Math.round(num(v))); else if(k==='holders') v=[...new Map(v.split('\n').map(x=>x.trim().slice(0,40)).filter(Boolean).map(x=>[x.toLowerCase(),x])).values()]; else v=v.trim();
     if((k==='teams'||k==='squad')&&!(v>=1&&v<=40)){ toast('Enter a number from 1 to 40'); render(true); return; }
-    put('cfg',{id:'cfg-main',[k]:v}); toast('Saved'); header(); return; }
+    if(k==='formUrl'&&v){ const bad=!/^https:\/\/\S+$/.test(v)?'Paste the full link, starting with https://':/docs\.google\.com\/forms\/.*\/edit|jotform\.com\/build\//i.test(v)?'That link lets people edit the form. Paste the link you share with members.':''; if(bad){ toast(bad); render(true); return; } }
+    put('cfg',{id:'cfg-main',[k]:v}); toast('Saved'); header(); if(k==='formUrl') render(true); return; }
   if(d.cat!==undefined&&d.ck){ const C=JSON.parse(JSON.stringify(cats())), x=C[+d.cat]; x[d.ck]=d.ck==='rule'?el.value:Math.max(0,Math.round(num(el.value))); if(num(x.min)>num(x.max)){ if(d.ck==='min') x.max=x.min; else x.min=x.max; } put('cfg',{id:'cfg-main',cats:C}); toast('Saved'); render(true); return; }
   if(d.chg){ const v=el.type==='checkbox'?el.checked:d.num?Math.round(num(el.value)):el.value; put(d.chg,{id:d.id,[d.k]:v}); toast('Saved'); render(true); }
 }

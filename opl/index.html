@@ -1182,7 +1182,7 @@ const THEME_KEY = 'bni-cricket-hub-theme';
 /* Optional: paste the Web app URL (ends in /exec) here to build it into the page. Leave empty to share a team link from Setup instead. */
 const SYNC_URL = '';
 const COLLS = ['cfg','members','pics','teams','sponsors','money','budget','tasks','plan'];
-const HUB_BUILD = '23 Dec 2026, 8:37 PM IST';
+const HUB_BUILD = '23 Dec 2026, 8:41 PM IST';
 const MARK = '<svg viewBox="0 0 24 24" width="21" height="21"><path d="M13.6 3.2 20.8 10.4 11 20.2a2.4 2.4 0 0 1-3.4 0L3.8 16.4a2.4 2.4 0 0 1 0-3.4Z" transform="translate(-1.2 1)" fill="currentColor"/><path d="m17.6 6.4 3.2-3.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="19" cy="18.5" r="2.7" fill="currentColor"/></svg>';
 
 const TASK_ST = ['To do','In progress','Blocked','Done'];
@@ -2394,7 +2394,7 @@ function vSetup(){
   const on=Sync.on(), wait=photoWaiting().length, link=formLink();
   return `<header class="plan-heading page-heading"><h2>Setup</h2></header>
   <div class="grid g2">
-  <div class="card"><h3>Members</h3><p class="small">Load the private starter file (members, sponsors, team owners), or your own list as Excel or CSV with a Name column. Loading again fills gaps and never removes anyone.</p><div class="row"><button class="btn pri" data-act="importMembers">Load members</button></div></div>
+  <div class="card"><h3>Members</h3><p class="small">Load the private starter file (members, sponsors, team owners), or your own list as Excel or CSV with a Name column. Loading again fills gaps. The private file also removes people who have left the chapter, unless they already have a part in the tournament.</p><div class="row"><button class="btn pri" data-act="importMembers">Load members</button></div></div>
   <div class="card"><h3>Committee access</h3>
     ${on?`<div class="callout green"><p><b>Signed in as committee${S.local.user?' ('+esc(S.local.user)+')':''}.</b> Changes reach everyone in about 30 seconds.${S.meta.lastOk?' Last sync '+timeStr(new Date(S.meta.lastOk))+'.':''}</p></div><p class="small">Send the team link and the right password separately, on WhatsApp.</p><div class="row"><button class="btn pri" data-act="copyTeamLink">Copy the team link</button><button class="btn" data-act="syncNow">Sync now</button><button class="btn danger" data-act="logout">Log out</button></div>`
     :`<div class="callout"><p><b>Only on this device.</b> Connect a Google Sheet so the whole committee sees the same data.</p></div>${Sync.msg?`<div class="callout red"><p>${esc(Sync.msg)}</p></div>`:''}

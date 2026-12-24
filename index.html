@@ -758,7 +758,7 @@ td .chip{white-space:nowrap}
 .evtag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft);min-width:0;margin-left:10px;margin-right:auto}.evtag>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dlg-h:has(.evtag) h3{white-space:nowrap;flex:none}.dlg-h>.btn{flex:none}
 :root[data-theme=dark] .mark{background:var(--ev,#bef264);color:#14162d}
 .evtag::before,.evdot{content:"";width:12px;height:12px;border-radius:50%;background:var(--ec);flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.22)}.evdot{width:18px;height:18px;display:block}
-.evlist{display:grid;gap:8px}.evrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:12px;padding:12px 14px;min-height:56px;cursor:pointer;font:inherit}.evrow.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.evrow:hover{background:var(--soft)}
+.evlist{display:grid;gap:8px}.evrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:12px;padding:12px 14px;min-height:56px;cursor:pointer;font:inherit}.evrow.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}a.evrow{text-decoration:none}.evrow:hover{background:var(--soft)}
 .evcard{border-top:5px solid var(--ec);display:flex;flex-direction:column}.evcard>.row:last-child{margin-top:auto;padding-top:10px}
 .cmp td:first-child{white-space:normal}.cmp .tot td{font-weight:700}.cmp th.num{white-space:normal;vertical-align:bottom}.cmpick select{width:100%}.cmpick{gap:8px!important}
 .cols.ev8{display:grid;grid-template-columns:repeat(8,minmax(0,42px));gap:5px}.cols.ev8 legend{grid-column:1/-1}.cols.ev8 label{width:auto;height:auto;aspect-ratio:1}
@@ -1273,7 +1273,7 @@ const THEME_KEY = 'bni-cricket-hub-theme';
 /* Optional: paste the Web app URL (ends in /exec) here to build it into the page. Leave empty to share a team link from Setup instead. */
 const SYNC_URL = '';
 const COLLS = ['cfg','members','part','pics','teams','sponsors','money','budget','tasks','plan','guests'];
-const HUB_BUILD = '24 Dec 2026, 8:30 PM IST';
+const HUB_BUILD = '24 Dec 2026, 8:42 PM IST';
 const MARK = '<svg viewBox="0 0 24 24" width="21" height="21"><path d="M13.6 3.2 20.8 10.4 11 20.2a2.4 2.4 0 0 1-3.4 0L3.8 16.4a2.4 2.4 0 0 1 0-3.4Z" transform="translate(-1.2 1)" fill="currentColor"/><path d="m17.6 6.4 3.2-3.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="19" cy="18.5" r="2.7" fill="currentColor"/></svg>';
 
 const TASK_ST = ['To do','In progress','Blocked','Done'];
@@ -2837,9 +2837,12 @@ function deleteRecord(){
 /* ================= switching events, starting one, all events, comparing ================= */
 const evTag = () => many()?`<span class="evtag" style="--ec:${evColor(CF())}"><span>${esc(CF().name)}</span></span>`:'';
 const evWhen = c => c.matchDay?dParse(c.matchDay).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'No date yet';
+/* an earlier event that has a hub of its own: listed here, opened there */
+const notcRow = () => `<a class="evrow" href="${NOTC.at}"><span class="evdot" style="--ec:#fbbf24"></span><span class="lmain"><b>Night of the Champions</b><span class="small muted">Gala night · 13 Dec 2026 · opens its own hub</span></span><span class="muted" aria-hidden="true">›</span></a>`;
+const notcCard = () => `<article class="card evcard" style="--ec:#fbbf24"><div class="row nowrapr"><div class="lmain"><b class="tname">Night of the Champions</b><span class="small muted">Gala night, awards or conclave</span></div>${chip('Closed')}</div><div class="lrow"><span class="muted">Date</span><b>13 Dec 2026</b></div><p class="small muted mt8">It has its own hub, with its own passwords.</p><div class="row mt8 no-print"><a class="btn sm pri" href="${NOTC.at}">Open its hub</a></div></article>`;
 function openSwitch(){
   const L=eventList(), row=e=>`<button type="button" class="evrow${e.id===EV?' on':''}" data-evopen="${esc(e.id)}"${e.id===EV?' aria-current="true"':''}><span class="evdot" style="--ec:${evColor(e.c)}"></span><span class="lmain"><b>${esc(e.c.name)}</b><span class="small muted">${esc([(KINDS[e.c.kind]||KINDS.cricket).n,evWhen(e.c)].join(' · '))}</span></span>${e.id===EV?chip('Open now','c-green'):''}</button>`, now=L.filter(e=>e.c.closed!=='Yes'), old=L.filter(e=>e.c.closed==='Yes');
-  $('#dlg').innerHTML=`<div class="dlg-h"><h3>Your events</h3><button type="button" class="btn ghost sm" data-x>Close</button></div><div class="dlg-b"><div class="evlist">${now.map(row).join('')}</div>${old.length?`<h4 class="mt8">Closed</h4><div class="evlist">${old.map(row).join('')}</div>`:''}</div>
+  $('#dlg').innerHTML=`<div class="dlg-h"><h3>Your events</h3><button type="button" class="btn ghost sm" data-x>Close</button></div><div class="dlg-b"><div class="evlist">${now.map(row).join('')}</div>${old.length||!isVol()?`<h4 class="mt8">Closed</h4><div class="evlist">${old.map(row).join('')}${isVol()?'':notcRow()}</div>`:''}</div>
   ${isVol()?'':'<div class="dlg-f"><button type="button" class="btn" data-evall>All events</button><span class="sp"></span><button type="button" class="btn pri" data-evnew>Start a new event</button></div>'}`;
   $('#dlg').showModal();
 }
@@ -2906,7 +2909,7 @@ function vEvents(){
     <div class="row mt8 no-print"><button class="btn sm${e.id===EV?'':' pri'}" data-act="openEvent" data-id="${esc(e.id)}">${e.id===EV?'Go to Today':'Open'}</button><button class="btn sm" data-act="newEvent" data-from="e:${esc(e.id)}" aria-label="Use its set-up again: ${esc(c.name)}">Use its set-up again</button></div></article>`; };
   return `<header class="plan-heading"><h2>All events</h2><button class="btn pri no-print" data-act="newEvent">Start a new event</button></header>
   ${L.length>1?`<div class="seg3 no-print">${seg('','Events')}${seg('cmp','Compare')}${seg('sp','Sponsors')}</div>`:''}
-  ${v==='cmp'&&L.length>1?compareView(L):v==='sp'&&L.length>1?sponsorHistory():`<div class="grid g3">${L.map(card).join('')}</div><p class="small muted mt">Night of the Champions, 13 Dec 2026, <a href="${NOTC.at}">has its own hub</a>.</p>`}`;
+  ${v==='cmp'&&L.length>1?compareView(L):v==='sp'&&L.length>1?sponsorHistory():`<div class="grid g3">${L.map(card).join('')}${notcCard()}</div>`}`;
 }
 function compareView(L){
   const ids=L.map(e=>e.id), a=ids.includes(UI.ca)?UI.ca:EV, b=ids.includes(UI.cb)&&UI.cb!==a?UI.cb:ids.find(x=>x!==a), A=evFigures(a), B=evFigures(b);

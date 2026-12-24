@@ -4,3 +4,6 @@ members-PRIVATE.csv
 *backup*.json
 Code.gs
 *.xlsx
+*PRIVATE*
+*.csv
+*.gs

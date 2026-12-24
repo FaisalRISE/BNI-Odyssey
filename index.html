@@ -779,7 +779,7 @@ td .chip{white-space:nowrap}
 <header class="top"><div class="top-in">
   <div class="brand" data-act="events"><span class="mark" id="hMark" aria-hidden="true"></span><span class="brand-t"><span class="org" id="hOrg"></span><h1><button type="button" id="hName" data-act="events" aria-haspopup="dialog"><span></span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h1></span></div>
   <div class="when" id="hWhen"></div>
-  <div class="top-right"><div class="count" id="count" aria-label="Countdown"></div>
+  <div class="top-right"><div class="count" id="count" role="group" aria-label="Countdown"></div>
     <button class="pill-sync" id="pill" data-tab="setup" aria-label="Sync status"><span class="dot" id="pillDot"></span><span id="pillTxt">On this device</span></button>
     <button class="icon-btn" id="findBtn" data-act="find" aria-label="Search everything"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button class="icon-btn" data-act="theme" aria-label="Switch light or dark"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18V3Z" fill="currentColor"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
@@ -1270,10 +1270,10 @@ function refreshViews() {
 const LS_KEY = 'bni-events-hub-v1';
 const OLD_KEY = 'bni-cricket-hub-v1'; // the hub when it held only OPL XII; read once, see bringOld()
 const THEME_KEY = 'bni-cricket-hub-theme';
-/* Optional: paste the Web app URL (ends in /exec) here to build it into the page. Leave empty to share a team link from Setup instead. */
-const SYNC_URL = '';
+/* The address of the Google Sheet's script. build.py fills it in for the live page (src/live_address.txt) and leaves it empty in the test page. */
+const SYNC_URL = 'https://script.google.com/macros/s/AKfycbzqT2zqDtEFcIMEsfOHQDkj9_SsNxM-_KxrY5yF5nZGem3W7tJrPnCoCwyCucDjRog/exec';
 const COLLS = ['cfg','members','part','pics','teams','sponsors','money','budget','tasks','plan','guests'];
-const HUB_BUILD = '25 Dec 2026, 12:42 AM IST';
+const HUB_BUILD = '25 Dec 2026, 1:34 AM IST';
 const MARK = '<svg viewBox="0 0 24 24" width="21" height="21"><path d="M13.6 3.2 20.8 10.4 11 20.2a2.4 2.4 0 0 1-3.4 0L3.8 16.4a2.4 2.4 0 0 1 0-3.4Z" transform="translate(-1.2 1)" fill="currentColor"/><path d="m17.6 6.4 3.2-3.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="19" cy="18.5" r="2.7" fill="currentColor"/></svg>';
 
 const TASK_ST = ['To do','In progress','Blocked','Done'];
@@ -1684,6 +1684,8 @@ async function login(){
       keep.forEach(([c,r])=>{ const i=S.data[c].findIndex(x=>x.id===r.id); if(i>=0) S.data[c][i]=Object.assign({},S.data[c][i],r); else S.data[c].push(r); });
       S.meta.seeded=true; S.meta.lastPull=j.serverTime;
     } else {
+      // the first device to sign in fills the empty sheet, so it should be the one that holds the entries
+      if(!S.data.members.some(r=>!r.del)&&!confirm('The Google Sheet is still empty and this device has no members in it.\n\nIf another phone or computer has your entries, press Cancel and sign in there first.\n\nPress OK only to start fresh from this device.')) throw new Error('The Google Sheet is still empty. Sign in first on the device that has your entries, then come back here.');
       COLLS.forEach(c=>S.data[c].forEach(r=>{ r._d=1; r._v=(r._v||0)+1; delete r._s; delete r._k; })); S.meta.lastPull=0;
     }
     save(); VIEW.clear(); fixEvent(); sinceLast(true); if(WANT){ history.replaceState(null,'',WANT); WANT=''; readHash(); } if(isVol()) TAB='day';
@@ -1706,10 +1708,10 @@ const GS_LINK = /^https:\/\/script\.google\.com\/[\w\/.-]+\/exec$/;
 function readJoin(){
   const m=location.hash.match(/^#join=(.+)$/); if(!m) return false;
   let u=''; try{ u=decodeURIComponent(m[1]); }catch(e){}
-  if(GS_LINK.test(u)){ if(u!==S.local.url){ S.local.url=u; S.local.key=''; S.local.role=''; } save(); }
+  if(!SYNC_URL&&GS_LINK.test(u)){ if(u!==S.local.url){ S.local.url=u; S.local.key=''; S.local.role=''; } save(); }
   TAB='today'; history.replaceState(null,'','#today'); return true;
 }
-const teamLink = () => location.origin+location.pathname+'#join='+encodeURIComponent(syncUrl());
+const teamLink = () => location.origin+location.pathname+(SYNC_URL?'':'#join='+encodeURIComponent(syncUrl()));
 function vLock(){
   return `<div class="lockwrap"><form class="card lock" id="lockfrm">
     <span class="mark" aria-hidden="true">${MARK}</span>
@@ -2770,7 +2772,7 @@ function vSetup(){
       ${SYNC_URL?'':`<label class="f" for="s-url">Address of the Google Sheet’s script (ends in /exec)</label><input id="s-url" type="url" value="${esc(S.local.url||UI.tryUrl||'')}" placeholder="https://script.google.com/macros/s/…/exec">`}
       <label class="f" for="s-key">Committee password</label><div class="pwbox"><input id="s-key" type="password" autocomplete="off"><button type="button" class="pwshow" data-act="togglePw" data-for="s-key" aria-pressed="false">Show</button></div><div class="row mt8"><button class="btn pri" data-act="connect">Connect</button></div>`}
     ${on&&Sync.msg?`<div class="callout red"><p>${esc(Sync.msg)}</p></div>`:''}<p class="small muted">The same two passwords work for every event. <b>Committee</b> sees and changes everything. <b>Volunteers</b> get only the day itself: names, teams, jerseys, tables and the plan.</p></div>
-  <div class="card"><h3>Google Sheet</h3><ol class="steps"><li>Make a <b>new</b> Google Sheet. Do not use the Night of the Champions one.</li><li><b>Extensions → Apps Script</b>. Delete everything, paste the script.</li><li>Change the two passwords at the top. Save.</li><li><b>Deploy → New deployment → Web app</b>. Execute as <b>Me</b>, access <b>Anyone</b>. Approve.</li><li>Google shows a web address that ends in <b>/exec</b>. Paste it under Committee access with the committee password, then <b>Connect</b>. You do this once. Everyone else gets the team link and only types a password.</li></ol><div class="row"><button class="btn" data-act="copyGs">Copy the script</button><button class="btn ghost" data-act="ui" data-k="showGs" data-v="${UI.showGs?'':'1'}">${UI.showGs?'Hide it':'Show it'}</button></div>${UI.showGs?`<pre class="code">${esc($('#gsCode').textContent)}</pre>`:''}</div>
+  <div class="card"><h3>Google Sheet</h3>${SYNC_URL?'<p class="small">The sheet is already connected. Everyone needs only the main link and a password.</p><p class="small"><b>To change the passwords</b></p><ol class="steps"><li>Open the Google Sheet, then <b>Extensions → Apps Script</b>.</li><li>Change the two passwords at the top. Save.</li><li><b>Deploy → Manage deployments</b>, press the pencil, choose <b>New version</b>, then <b>Deploy</b>. The address stays the same.</li><li>Everyone signs in again with the new password.</li></ol>':'<ol class="steps"><li>Make a <b>new</b> Google Sheet. Do not use the Night of the Champions one.</li><li><b>Extensions → Apps Script</b>. Delete everything, paste the script.</li><li>Change the two passwords at the top. Save.</li><li><b>Deploy → New deployment → Web app</b>. Execute as <b>Me</b>, access <b>Anyone</b>. Approve.</li><li>Google shows a web address that ends in <b>/exec</b>. Paste it under Committee access with the committee password, then <b>Connect</b>. You do this once. Everyone else gets the team link and only types a password.</li></ol>'}<div class="row"><button class="btn" data-act="copyGs">Copy the script</button><button class="btn ghost" data-act="ui" data-k="showGs" data-v="${UI.showGs?'':'1'}">${UI.showGs?'Hide it':'Show it'}</button></div>${UI.showGs?`<pre class="code">${esc($('#gsCode').textContent)}</pre>`:''}</div>
   <div class="card"><h3>Google Form for ${esc(CF().name)}</h3>
     ${live?`<div class="callout green"><p><b>The form is live.</b> Answers arrive by themselves.</p></div>${kind().sport&&edit?`<p class="small">For photos, <a href="${esc(edit)}" target="_blank" rel="noopener">open the form</a> once and add a question of type <b>File upload</b> called <b>Your photo</b>: images only, 1 file, 10 MB. Google then asks people to sign in.</p>`:''}`:`<ol class="steps"><li>Load the members and connect the Google Sheet first. Set the dates in Settings, because the form shows them.</li><li>Press <b>Make the form</b>. It appears in the Google account that owns the sheet.</li>${kind().sport?'<li>Open it once and add a question of type <b>File upload</b> called <b>Your photo</b>. Google does not let the hub add that one.</li>':''}<li>Copy the link into the chapter group.</li></ol>${on?'':'<p class="small muted">The button works once the Google Sheet is connected.</p>'}`}
     <div class="row mt8">${live?'':`<button class="btn pri" data-act="makeForm"${on&&!old&&!UI.making?'':' disabled'}>${UI.making?'Making it…':'Make the form'}</button>`}<button class="btn${live?' pri':''}" data-tab="form">See who is left</button>${link?'<button class="btn" data-act="copyForm">Copy the form link</button>':''}${wait&&on?`<button class="btn" data-act="fetchPhotos"${UI.fetching?' disabled':''}>${UI.fetching?'Fetching…':'Fetch '+count(wait,'new photo')}</button>`:''}</div>

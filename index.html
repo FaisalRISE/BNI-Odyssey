@@ -1163,7 +1163,7 @@ function onMemberForm(e) {
   try {
     const ev = eventOf_(e.range && e.range.getSheet());
     if (!ev) throw new Error('These answers came from a form this hub did not make, so they were left in their own tab.');
-    apply_(sheet_(), [e.namedValues], ev);
+    apply_(sheet_(), [rowOf_(e)], ev);
   } finally { lock.releaseLock(); }
 }
 
@@ -1177,34 +1177,80 @@ function applyAllFormAnswers() {
       const ev = eventOf_(rs);
       if (!ev) return;
       const v = rs.getDataRange().getValues(), h = v[0];
-      apply_(sheet_(), v.slice(1).map(function (r) { const o = {}; h.forEach(function (k, i) { o[k] = [r[i] instanceof Date ? r[i].toISOString() : String(r[i])]; }); return o; }), ev);
+      apply_(sheet_(), v.slice(1).map(function (r) { const o = {}; h.forEach(function (k, i) { (o[k] = o[k] || []).push(r[i] instanceof Date ? r[i].toISOString() : String(r[i])); }); return o; }), ev);
     });
   } finally { lock.releaseLock(); }
 }
 
+/* The whole row of answers. When someone corrects an answer later, Google passes on only what changed, without the name. */
+function rowOf_(e) {
+  if (!e.range || !e.range.getRow) return e.namedValues;
+  const rs = e.range.getSheet(), w = rs.getLastColumn(), o = {};
+  const h = rs.getRange(1, 1, 1, w).getValues()[0], r = rs.getRange(e.range.getRow(), 1, 1, w).getValues()[0];
+  h.forEach(function (k, i) { (o[k] = o[k] || []).push(String(r[i])); });
+  return o;
+}
+
+/* The first answer that is not empty: a question that was changed in the form can leave an old, empty column behind. */
 function col_(nv, test) {
-  const k = Object.keys(nv).filter(test)[0];
-  return k ? String((nv[k] || [''])[0] || '').trim() : '';
+  let v = '';
+  Object.keys(nv).filter(test).forEach(function (k) { (nv[k] || []).forEach(function (x) { v = v || String(x || '').trim(); }); });
+  return v;
+}
+
+/* ---- typed names: "Faisal K" or a small spelling mistake still finds the member ---- */
+function words_(s) {
+  return String(s || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z\s]/g, ' ').split(/\s+/)
+    .filter(function (w) { return w && !/^(mr|mrs|ms|dr|adv|ca|shri|smt)$/.test(w); });
+}
+function near_(a, b) {
+  if (a === b) return true;
+  if (a.length === 1 || b.length === 1) return a[0] === b[0];
+  const d = [];
+  for (let i = 0; i <= a.length; i++) { d[i] = [i]; for (let j = 1; j <= b.length; j++) d[i][j] = i === 0 ? j : Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); }
+  return d[a.length][b.length] <= 1;
+}
+/* The member a typed name belongs to, or nothing when it is not clear. Never guesses between two people. */
+function whoIs_(M, name) {
+  const key = slug_(name), p = words_(name);
+  const exact = M.filter(function (m) { return slug_(m.data.name) === key; })[0] || M.filter(function (m) { return (m.data.aka || []).indexOf(key) >= 0; })[0];
+  if (exact || p.length < 2) return exact || null;
+  const like = function (m) {
+    if (m.data.chk) return false;
+    const n = words_(m.data.name);
+    if (n.length < 2) return false;
+    if (n.slice().sort().join(' ') === p.slice().sort().join(' ')) return true;
+    const a = p[0], b = p[p.length - 1], x = n[0], y = n[n.length - 1];
+    return near_(a, x) && near_(b, y) && (a === x || b === y);
+  };
+  const hit = M.filter(like);
+  return hit.length === 1 ? hit[0] : null;
 }
 
 /* An answer goes to two places: the person (shared by all events) and their part in this event. */
 function apply_(sh, list, ev) {
-  const byName = {}, parts = {};
-  members_(sh).forEach(function (m) { byName[slug_(m.data.name)] = m; });
+  const M = members_(sh), parts = {};
   rows_(sh, 'part').forEach(function (p) { parts[p.id] = p; });
   let t = Date.now();
   if (sh.getLastRow() > 1) sh.getRange(2, 4, sh.getLastRow() - 1, 1).getValues().forEach(function (r) { t = Math.max(t, Number(r[0]) || 0); });
-  const fresh = function (c, id, data) { sh.appendRow([c, id, '{}', 0, '', false]); return { row: sh.getLastRow(), id: id, data: data }; };
+  const fresh = function (c, id, data) { // uses the row again if that record was deleted earlier
+    let row = 0;
+    sh.getRange(1, 1, sh.getLastRow(), 2).getValues().forEach(function (r, i) { if (r[0] === c && String(r[1]) === id) row = i + 1; });
+    if (!row) { sh.appendRow([c, id, '{}', 0, '', false]); row = sh.getLastRow(); }
+    return { row: row, id: id, data: data };
+  };
   const write = function (c, r) { t++; sh.getRange(r.row, 1, 1, HEAD.length).setValues([[c, r.id, JSON.stringify(r.data), t, 'Member form', false]]); };
   list.forEach(function (nv) {
     const low = function (k) { return String(k).toLowerCase().trim(); };
     const get = function (q) { return col_(nv, function (k) { return low(k) === low(q); }).slice(0, 300); };
-    let name = get(FQ.name);
+    let name = get(FQ.name) || col_(nv, function (k) { return /^(your |full |member |player )*name\b[^a-z]*$/.test(low(k)); }).slice(0, 80);
     if (!name || name === NOT_LISTED) name = get(FQ.other);
+    name = name.replace(/\s+/g, ' ');
     if (!name || !slug_(name)) return;
     const photo = col_(nv, function (k) { return low(k) === low(FQ.photo); });
     const key = slug_(name);
-    const m = byName[key] = byName[key] || fresh('members', 'm-' + key, { name: name, notes: 'Added from the member form: check the name' });
+    let m = whoIs_(M, name);
+    if (!m) { m = fresh('members', 'm-' + key, { name: name, chk: 'Yes', notes: 'Added from the member form: check the name' }); M.push(m); }
     const pid = ev + '~' + m.id;
     const p = parts[pid] = parts[pid] || fresh('part', pid, {});
     const g = get(FQ.gender);
@@ -1213,7 +1259,8 @@ function apply_(sh, list, ev) {
     const link = photo.split(',')[0].trim();
     if (link && link !== m.data.photo) { m.data.photo = link; m.data.photoNew = 'Yes'; }
     write('members', m);
-    const d = p.data, play = get(FQ.play) || get(FQ.come);
+    const d = p.data, play = get(FQ.play) || get(FQ.come) || col_(nv, function (k) { return /^(are|will) you\b.*\b(play|playing|come|coming|attend|attending|join|joining)\b/.test(low(k)); });
+    if (slug_(m.data.name) !== key) d.formName = name; else delete d.formName;
     if (play) d.play = /^y/i.test(play) ? 'Yes' : 'No';
     ['role', 'jname', 'jno', 'jsize', 'utr', 'food'].forEach(function (k) { const v = get(FQ[k]); if (v) d[k] = v; });
     const plus = get(FQ.plus);
@@ -1273,7 +1320,7 @@ const THEME_KEY = 'bni-cricket-hub-theme';
 /* The address of the Google Sheet's script. build.py fills it in for the live page (src/live_address.txt) and leaves it empty in the test page. */
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbzqT2zqDtEFcIMEsfOHQDkj9_SsNxM-_KxrY5yF5nZGem3W7tJrPnCoCwyCucDjRog/exec';
 const COLLS = ['cfg','members','part','pics','teams','sponsors','money','budget','tasks','plan','guests'];
-const HUB_BUILD = '25 Dec 2026, 1:34 AM IST';
+const HUB_BUILD = '28 Dec 2026, 4:07 PM IST';
 const MARK = '<svg viewBox="0 0 24 24" width="21" height="21"><path d="M13.6 3.2 20.8 10.4 11 20.2a2.4 2.4 0 0 1-3.4 0L3.8 16.4a2.4 2.4 0 0 1 0-3.4Z" transform="translate(-1.2 1)" fill="currentColor"/><path d="m17.6 6.4 3.2-3.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="19" cy="18.5" r="2.7" fill="currentColor"/></svg>';
 
 const TASK_ST = ['To do','In progress','Blocked','Done'];
@@ -1730,7 +1777,7 @@ function disconnect(){ if(!confirm('Stop syncing in this browser? Your copy stay
    member: view() joins the two for the open event and put() takes them apart again. */
 let EV = MAIN;
 const PER_EVENT = new Set(['teams','sponsors','money','budget','tasks','plan','guests']);
-const PART_KEYS = ['play','role','cat','jname','jno','jsize','nofee','utr','consent','team','price','arr','jgot','formAt','fa','rem','last','plus','food','table'], PART_SET = new Set(PART_KEYS);
+const PART_KEYS = ['play','role','cat','jname','jno','jsize','nofee','utr','consent','team','price','arr','jgot','formAt','formName','fa','rem','last','plus','food','table'], PART_SET = new Set(PART_KEYS);
 const evOf = r => r.ev||MAIN;
 const cfgId = () => 'cfg-'+EV;
 const partId = (mid,ev=EV) => ev+'~'+mid;
@@ -2181,11 +2228,13 @@ async function fetchPhotos(){
 const teamOfOwner = id => all('teams').find(t=>t.o1===id||t.o2===id);
 const first = n => String(n||'').replace(/^(dr|adv|ca)\.?\s+/i,'').trim().split(/\s+/)[0]||'';
 const face = m => { const p=picOf(m.id); return p?`<img class="face" src="${p}" alt="">`:`<span class="face none" aria-hidden="true">${esc(String(first(m.name)[0]||'?').toUpperCase())}</span>`; };
-const missingBits = m => (kind().sport?[!m.gender&&'group',kind().skill&&!m.role&&'role',!picOf(m.id)&&!m.photo&&'photo',!m.jsize&&'jersey size',!m.jname&&'jersey name']:[!m.food&&'food choice']).filter(Boolean);
+/* formShort: the form asks only the name and yes or no for now, so nobody is chased for the rest */
+const formShort = () => CF().formShort==='Yes';
+const missingBits = m => formShort()?[]:(kind().sport?[!m.gender&&'group',kind().skill&&!m.role&&'role',!picOf(m.id)&&!m.photo&&'photo',!m.jsize&&'jersey size',!m.jname&&'jersey name']:[!m.food&&'food choice']).filter(Boolean);
 function waLink(phone,text){ let d=String(phone||'').replace(/\D/g,''); if(d.length===10) d='91'+d; if(d.length===11&&d[0]==='0') d='91'+d.slice(1); return 'https://wa.me/'+(d.length>=11&&d.length<=15?d:'')+'?text='+encodeURIComponent(text); }
 function nudge(m,B){
   const c=CF(), f=feeOf(m,B), hi='Hi '+first(m.name)+', ', form=formLink()||'[form link]';
-  if(!m.play) return hi+c.name+' is coming up'+(has('auction')&&c.auctionDay?' (auction on '+dLabel(c.auctionDay)+')':!has('auction')&&c.matchDay?' on '+dLabel(c.matchDay):'')+'. '+wd().q+' Please tell us here, it takes two minutes: '+form;
+  if(!m.play) return hi+c.name+(c.matchDay?' is on '+dLabel(c.matchDay):' is coming up'+(has('auction')&&c.auctionDay?' (auction on '+dLabel(c.auctionDay)+')':''))+'. '+wd().q+' Please tell us here, it takes '+(formShort()?'a few seconds':'two minutes')+': '+form;
   if(!plays(m)) return '';
   const miss=missingBits(m), need=[];
   if(miss.length) need.push('we still need your '+miss.join(', ').replace(/, ([^,]*)$/,' and $1')+(has('auction')?' for the auction':'')+'. Please add it here: '+form);
@@ -2473,24 +2522,42 @@ const formMiss = m => [...(m.play?[]:[wd().yes.toLowerCase()+' or not']),...miss
 function fstat(m){ if(m.play==='No') return 'no'; if(!formMiss(m).length) return 'done'; return filled(m)?'part':'left'; }
 const noPhoto = m => fstat(m)==='part'&&formMiss(m).includes('photo');
 const FT = {left:['Not filled',m=>fstat(m)==='left'],photo:['Photo left',noPhoto],part:['Details left',m=>fstat(m)==='part'&&formMiss(m).some(x=>x!=='photo')],done:['Complete',m=>fstat(m)==='done'],no:['Not playing',m=>fstat(m)==='no'],all:['All',()=>true]};
-const ftOn = k => k!=='photo'||!!kind().sport, ftKey = () => FT[UI.ff]&&ftOn(UI.ff)?UI.ff:'left', ftName = k => k==='no'?wd().no:FT[k][0];
+const ftOn = k => k==='photo'?!!kind().sport&&!formShort():k!=='part'||!formShort(), ftKey = () => FT[UI.ff]&&ftOn(UI.ff)?UI.ff:'left', ftName = k => k==='no'?wd().no:FT[k][0];
 function formList(){ const q=(UI.fq||'').toLowerCase(); return all('members').filter(m=>FT[ftKey()][1](m)&&(!q||[m.name,m.company,m.phone].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(a.rem||'').localeCompare(String(b.rem||''))||String(a.name).localeCompare(String(b.name))); }
+/* ---- names typed on the form that are not clearly one member ---- */
+const toCheck = () => all('members').filter(m=>m.chk);
+function nameChecks(){
+  const L=toCheck(); if(!L.length) return ''; const real=all('members').filter(m=>!m.chk).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  return `<div class="card list mt8"><div class="bhead"><h3>Who is this?</h3><span class="small">${L.length}</span></div><p class="small muted">These names were typed on the form and do not clearly match one member.</p>${L.map(m=>{ const like=matchMember(m.name).map(x=>x.id).filter(id=>real.some(r=>r.id===id)), w=nameTokens(m.name), near=[...new Set([...like,...real.filter(r=>nameTokens(r.name).some(t=>w.some(x=>x.length>2&&t.length>2&&tokClose(x,t)))).map(r=>r.id)])].slice(0,6), o=r=>`<option value="${esc(r.id)}">${esc(r.name+(r.company?' · '+r.company:''))}</option>`;
+    return `<div class="prow"><div><b>${esc(m.name)}</b><div class="small muted">${m.play==='Yes'?wd().yes:m.play==='No'?wd().no:'Not answered'}</div></div><select data-whois="${esc(m.id)}" aria-label="Who is ${esc(m.name)}"><option value="">Choose the member</option>${near.length?`<optgroup label="Closest">${near.map(id=>o(get('members',id))).join('')}</optgroup>`:''}<option value="new">Someone new, keep the name</option><optgroup label="All members">${real.filter(r=>!near.includes(r.id)).map(o).join('')}</optgroup></select></div>`; }).join('')}</div>`; }
+/* moves the answer to the right member and remembers the typed name, so the next answer finds them */
+function whoIs(id,to){
+  const m=get('members',id); if(!m) return; const name=m.name;
+  if(to==='new'){ rput('members',{id,chk:'',notes:''}); toast(name+' stays in the list as a new person'); return; }
+  const t=rget('members',to); if(!t||t.del) return;
+  batch(()=>{ S.data.part.filter(p=>!p.del&&partMid(p.id)===id).forEach(p=>{ const ev=p.id.split('~')[0], rec={formName:name}; PART_KEYS.forEach(k=>{ if(p[k]!==undefined&&p[k]!==''&&k!=='formName') rec[k]=p[k]; }); inEvent(ev,()=>put('members',{id:to,...rec})); rremove('part',p.id); });
+    const own={}; ['gender','company','category','phone','photo','photoNew'].forEach(k=>{ if(m[k]&&!t[k]) own[k]=m[k]; });
+    rput('members',{id:to,...own,aka:[...new Set([...(t.aka||[]),slug(name)])]}); rremove('members',id); });
+  toast(name+' is '+t.name+'. The answer moved to them.');
+}
 function vForm(){
   const A=all('members'), L=formList(), k=ftKey(), n=x=>A.filter(FT[x][1]).length, left=n('left'), got=A.length-left, link=formLink(), wait=photoWaiting().length, B=books(), show=UI.fall?L:L.slice(0,60);
   const row=m=>{ const st=fstat(m), msg=st==='left'||st==='part'?nudge(m,B):'', miss=st==='part'?formMiss(m):[];
-    return `<article class="mc" data-mid="${esc(m.id)}">${face(m)}<div class="lmain"><button type="button" class="linkish" data-act="edit" data-c="members" data-id="${esc(m.id)}">${esc(m.name)}</button><span class="small muted">${esc([m.company,!m.phone&&(st==='left'||st==='part')?'no mobile number':''].filter(Boolean).join(' · '))}</span>${miss.length?`<span class="small miss">Left: ${esc(miss.join(', '))}</span>`:''}${m.rem&&msg?`<span class="small muted">Reminded ${esc(dLabel(m.rem))}</span>`:''}</div>
+    return `<article class="mc" data-mid="${esc(m.id)}">${face(m)}<div class="lmain"><button type="button" class="linkish" data-act="edit" data-c="members" data-id="${esc(m.id)}">${esc(m.name)}</button><span class="small muted">${esc([m.company,m.formName&&'typed “'+m.formName+'”',!m.phone&&(st==='left'||st==='part')?'no mobile number':''].filter(Boolean).join(' · '))}</span>${miss.length?`<span class="small miss">Left: ${esc(miss.join(', '))}</span>`:''}${m.rem&&msg?`<span class="small muted">Reminded ${esc(dLabel(m.rem))}</span>`:''}</div>
       <div class="mact">${msg?`<a class="btn wa sm" data-act="reminded" data-id="${esc(m.id)}" href="${esc(waLink(m.phone,msg))}" target="_blank" rel="noopener" aria-label="Remind ${esc(m.name)} on WhatsApp">Remind</a>`:st==='done'?chip('Complete','c-green'):st==='no'?chip(wd().no):''}</div></article>`; };
   return `<header class="plan-heading"><h2>Form</h2></header>
   ${!A.length?'<div class="callout"><p><b>Load the members first</b> in <a href="#setup" data-tab="setup">Setup</a>. Then this page shows who has filled the form.</p></div>':!link?'<div class="callout"><p><b>The Google Form is not made yet.</b> The steps are in <a href="#setup" data-tab="setup">Setup</a>. Once it is live, names leave this list by themselves as people fill it.</p></div>':''}
   <div class="card"><div class="lrow"><span><b class="bign">${got}</b> of ${A.length} have answered</span><b class="${left?'':'pos'}">${left?left+' left':'All in'}</b></div>${barPct(got,A.length)}</div>
   ${wait&&Sync.on()?`<div class="callout mt8"><p><b>${count(wait,'new form photo')}.</b></p><button class="btn sm" data-act="fetchPhotos"${UI.fetching?' disabled':''}>${UI.fetching?'Fetching…':'Fetch photos'}</button></div>`:''}
+  ${nameChecks()}
   <div class="chips mt no-print" role="group" aria-label="Show">${Object.keys(FT).filter(ftOn).map(x=>`<button type="button" class="fchip" data-act="ui" data-k="ff" data-v="${x}" aria-pressed="${k===x}">${ftName(x)}<span class="n">${n(x)}</span></button>`).join('')}</div>
   <div class="tk-tools mt8 no-print"><input type="search" data-filter="fq" value="${esc(UI.fq||'')}" placeholder="Search name or company" aria-label="Search members">${L.length&&k!=='all'?'<button class="btn" data-act="copyLeft">Copy list for WhatsApp group</button>':''}${listLink()}${link?'<button class="btn" data-act="copyForm">Copy the form link</button>':''}</div>
   <div class="card list mt8">${show.map(row).join('')||`<div class="empty">${k==='left'&&A.length&&!UI.fq?'Everyone has answered.':'Nobody here.'}</div>`}</div>
+  <div class="card mt no-print">${sw(formShort(),'Short form for now','The form asks only the name and “'+wd().q+'”. Nobody is reminded about photos or other details.','data-act="formShort"')}</div>
   ${L.length>show.length?`<div class="row mt8"><button class="btn" data-act="ui" data-k="fall" data-v="1">Show all ${L.length}</button></div>`:''}`;
 }
 function leftText(){ const k=ftKey(), L=formList().sort((a,b)=>String(a.name).localeCompare(String(b.name))), c=CF(), link=formLink(), H={left:'still to fill the form',photo:'photo still to upload',part:'details still to complete',done:'form complete',no:wd().no.toLowerCase()};
-  return '*'+c.name+'*: '+(H[k]||'members')+' ('+L.length+')\n\n'+L.map((m,i)=>(i+1)+'. '+m.name).join('\n')+(['left','photo','part'].includes(k)&&link?'\n\nIt takes two minutes: '+link:''); }
+  return '*'+c.name+'*: '+(H[k]||'members')+' ('+L.length+')\n\n'+L.map((m,i)=>(i+1)+'. '+m.name).join('\n')+(['left','photo','part'].includes(k)&&link?'\n\nIt takes '+(formShort()?'a few seconds':'two minutes')+': '+link:''); }
 
 /* ================= auction: hand over to Rise Sports and take the squads back ================= */
 function auctionCheck(){
@@ -2688,6 +2755,7 @@ function attention(B){
   const P=players(), L=[], add=(n,one,many,x)=>{ if(n) L.push(Object.assign({n,t:n===1?one:many},x)); }, mem=(k)=>({mf:k});
   add(P.filter(m=>feeOf(m,B).st==='To confirm').length,'payment to confirm','payments to confirm',mem('conf'));
   add(P.filter(m=>['Not paid','Part paid'].includes(feeOf(m,B).st)).length,kind().sport?'player fee still due':'ticket still to pay',kind().sport?'player fees still due':'tickets still to pay',mem('unpaid'));
+  add(toCheck().length,'typed name to match with a member','typed names to match with members',{ff:'left'});
   add(all('members').filter(FT.left[1]).length,'member has not filled the form','members have not filled the form',{ff:'left'});
   add(all('members').filter(m=>fstat(m)==='part').length,'form with something missing','forms with something missing',{ff:'part'});
   if(has('auction')) add(P.filter(m=>!catOf(m.cat)).length,'player without a category','players without a category',mem('nocat'));
@@ -2741,9 +2809,9 @@ function vDay(){
 }
 
 /* ================= settings of the open event ================= */
+const sw = (on,l,sub,act)=>`<div class="swrow"><div><b id="lb-${slug(l)}">${esc(l)}</b><div class="small muted">${esc(sub)}</div></div><button type="button" class="sw" role="switch" aria-checked="${on}" aria-labelledby="lb-${slug(l)}" ${act}></button></div>`;
 function vSettings(){
   const c=CF(), w=wd(), sport=kind().sport, i=(k,l,t,h='')=>`<div><label class="f" for="cf-${k}">${l}</label><input id="cf-${k}" type="${t}" data-cfg="${k}" ${t==='number'?'min="0" step="1" inputmode="numeric"':''} value="${esc(c[k]||(t==='number'?0:''))}">${h?`<p class="field-hint">${h}</p>`:''}</div>`;
-  const sw=(on,l,sub,act)=>`<div class="swrow"><div><b id="lb-${slug(l)}">${esc(l)}</b><div class="small muted">${esc(sub)}</div></div><button type="button" class="sw" role="switch" aria-checked="${on}" aria-labelledby="lb-${slug(l)}" ${act}></button></div>`;
   return `<header class="plan-heading"><h2>Settings</h2></header><p class="sub">For <b>${esc(c.name)}</b> only. Every change saves by itself.</p>
   <div class="grid g2"><div class="card"><h3>${sport?'Tournament':'Event'}</h3>${i('name','Name','text')}${i('chapter','Chapter','text')}<div class="two">${has('auction')?i('auctionDay','Auction date','date'):''}${i('matchDay',w.Day,'date')}</div><div class="two">${i('startTime','Start time','time')}${i('venue',w.place,'text')}</div><p class="field-hint">Task due dates follow ${has('auction')?'the auction date and ':''}${w.day}.</p>
     <fieldset class="cols ev8"><legend class="f">Colour, shown at the top</legend>${EV_COLS.map(([x,l])=>`<label style="--c:${x}"><input type="radio" name="evc" data-act="evColor" data-v="${x}" ${evColor(c)===x?'checked':''} aria-label="${l}"></label>`).join('')}</fieldset></div>
@@ -2774,7 +2842,7 @@ function vSetup(){
     ${on&&Sync.msg?`<div class="callout red"><p>${esc(Sync.msg)}</p></div>`:''}<p class="small muted">The same two passwords work for every event. <b>Committee</b> sees and changes everything. <b>Volunteers</b> get only the day itself: names, teams, jerseys, tables and the plan.</p></div>
   <div class="card"><h3>Google Sheet</h3>${SYNC_URL?'<p class="small">The sheet is already connected. Everyone needs only the main link and a password.</p><p class="small"><b>To change the passwords</b></p><ol class="steps"><li>Open the Google Sheet, then <b>Extensions → Apps Script</b>.</li><li>Change the two passwords at the top. Save.</li><li><b>Deploy → Manage deployments</b>, press the pencil, choose <b>New version</b>, then <b>Deploy</b>. The address stays the same.</li><li>Everyone signs in again with the new password.</li></ol>':'<ol class="steps"><li>Make a <b>new</b> Google Sheet. Do not use the Night of the Champions one.</li><li><b>Extensions → Apps Script</b>. Delete everything, paste the script.</li><li>Change the two passwords at the top. Save.</li><li><b>Deploy → New deployment → Web app</b>. Execute as <b>Me</b>, access <b>Anyone</b>. Approve.</li><li>Google shows a web address that ends in <b>/exec</b>. Paste it under Committee access with the committee password, then <b>Connect</b>. You do this once. Everyone else gets the team link and only types a password.</li></ol>'}<div class="row"><button class="btn" data-act="copyGs">Copy the script</button><button class="btn ghost" data-act="ui" data-k="showGs" data-v="${UI.showGs?'':'1'}">${UI.showGs?'Hide it':'Show it'}</button></div>${UI.showGs?`<pre class="code">${esc($('#gsCode').textContent)}</pre>`:''}</div>
   <div class="card"><h3>Google Form for ${esc(CF().name)}</h3>
-    ${live?`<div class="callout green"><p><b>The form is live.</b> Answers arrive by themselves.</p></div>${kind().sport&&edit?`<p class="small">For photos, <a href="${esc(edit)}" target="_blank" rel="noopener">open the form</a> once and add a question of type <b>File upload</b> called <b>Your photo</b>: images only, 1 file, 10 MB. Google then asks people to sign in.</p>`:''}`:`<ol class="steps"><li>Load the members and connect the Google Sheet first. Set the dates in Settings, because the form shows them.</li><li>Press <b>Make the form</b>. It appears in the Google account that owns the sheet.</li>${kind().sport?'<li>Open it once and add a question of type <b>File upload</b> called <b>Your photo</b>. Google does not let the hub add that one.</li>':''}<li>Copy the link into the chapter group.</li></ol>${on?'':'<p class="small muted">The button works once the Google Sheet is connected.</p>'}`}
+    ${live?`<div class="callout green"><p><b>The form is live.</b> Answers arrive by themselves.</p></div>${kind().sport&&edit&&!formShort()?`<p class="small">For photos, <a href="${esc(edit)}" target="_blank" rel="noopener">open the form</a> once and add a question of type <b>File upload</b> called <b>Your photo</b>: images only, 1 file, 10 MB. Google then asks people to sign in.</p>`:''}`:`<ol class="steps"><li>Load the members and connect the Google Sheet first. Set the dates in Settings, because the form shows them.</li><li>Press <b>Make the form</b>. It appears in the Google account that owns the sheet.</li>${kind().sport?'<li>Open it once and add a question of type <b>File upload</b> called <b>Your photo</b>. Google does not let the hub add that one.</li>':''}<li>Copy the link into the chapter group.</li></ol>${on?'':'<p class="small muted">The button works once the Google Sheet is connected.</p>'}`}
     <div class="row mt8">${live?'':`<button class="btn pri" data-act="makeForm"${on&&!old&&!UI.making?'':' disabled'}>${UI.making?'Making it…':'Make the form'}</button>`}<button class="btn${live?' pri':''}" data-tab="form">See who is left</button>${link?'<button class="btn" data-act="copyForm">Copy the form link</button>':''}${wait&&on?`<button class="btn" data-act="fetchPhotos"${UI.fetching?' disabled':''}>${UI.fetching?'Fetching…':'Fetch '+count(wait,'new photo')}</button>`:''}</div>
     <details class="dq mt8"><summary>Made your own Google Form?</summary><p class="small">Paste its link here for the reminders. Then download its answers as CSV or Excel and load them whenever new ones come in. Corrections made here are kept.</p><label class="f" for="cf-formUrl">Form link for members</label><input id="cf-formUrl" type="url" data-cfg="formUrl" value="${esc(CF().formUrl||'')}" placeholder="https://"><div class="row mt8"><button class="btn" data-act="pickForm">Load form answers</button><button class="btn" data-act="copyQuestions">Copy the questions</button></div></details></div>
   <div class="card"><h3>Backup</h3><p class="small">A full copy of every event in the hub. Keep it private.</p><div class="row"><button class="btn" data-act="exportJson">Download backup</button><button class="btn" data-act="importJson">Restore a backup</button>${on?'':'<button class="btn danger" data-act="reset">Start again</button>'}</div></div>
@@ -3101,6 +3169,7 @@ const ACT={
   pickMode:()=>{ UI.sel=UI.sel?null:{}; render(true); }, pick:el=>{ const id=el.dataset.id; UI.sel[id]?delete UI.sel[id]:UI.sel[id]=1; render(true); },
   pickAll:el=>{ memberList(books()).forEach(m=>{ if(el.dataset.v) UI.sel[m.id]=1; else delete UI.sel[m.id]; }); render(true); }, bulk:el=>bulk(el.dataset.k,el.dataset.v),
   copySlots:()=>copied(slotsText(),'Open slots copied'), sponsorCsv,
+  formShort:()=>{ const on=!formShort(); rput('cfg',{id:cfgId(),formShort:on?'Yes':''}); toast(on?'Only the name and the answer are asked for now':'All details are asked again'); render(true); },
   feeSwitch:()=>{ const on=!feesOn(); put('cfg',{id:cfgId(),feeOn:on?'Yes':'No'}); toast(on?wd().fees+' are on. Enter the amount.':wd().fees+' are off'); render(true); },
   copyGs:()=>copied($('#gsCode').textContent,'Script copied'),
   theme:()=>{ const d=document.documentElement, n=d.dataset.theme==='dark'?'light':'dark'; d.dataset.theme=n; try{ localStorage.setItem(THEME_KEY,n); }catch(e){} }
@@ -3164,6 +3233,7 @@ function onChange(e){
     COLLS.forEach(c=>{ const keep=new Set((j.data[c]||[]).map(r=>r.id)); S.data[c]=[...(j.data[c]||[]).map(r=>{ const o=Object.assign({},r); delete o._s; delete o._k; if(Sync.on()){ o._d=1; o._v=(o._v||0)+1; o.u=Date.now(); } return o; }),...(Sync.on()?S.data[c].filter(r=>!keep.has(r.id)).map(r=>Object.assign(r,{del:true,_d:1,_v:(r._v||0)+1})):[])]; }); VIEW.clear(); splitMembers(false); fixEvent(); save(); Sync.soon(); render(true); toast('Backup restored'); }); return; }
   if(el.closest('dialog')) return;
   if(el.id==='s-user'){ S.local.user=el.value.trim(); save(); return; }
+  if(d.whois!==undefined){ if(el.value){ whoIs(d.whois,el.value); render(true); } return; }
   if(d.holder){ if(el.value){ rput('cfg',{id:cfgId(),holders:[...setHolders(),el.value]}); toast(el.value+' can hold money'); render(true); } return; }
   if(d.ui){ UI[d.ui]=el.value; render(true); return; }
   if(d.bulk){ if(el.value) bulk(d.bulk,el.value); return; }

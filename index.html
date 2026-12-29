@@ -1320,7 +1320,7 @@ const THEME_KEY = 'bni-cricket-hub-theme';
 /* The address of the Google Sheet's script. build.py fills it in for the live page (src/live_address.txt) and leaves it empty in the test page. */
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbzqT2zqDtEFcIMEsfOHQDkj9_SsNxM-_KxrY5yF5nZGem3W7tJrPnCoCwyCucDjRog/exec';
 const COLLS = ['cfg','members','part','pics','teams','sponsors','money','budget','tasks','plan','guests'];
-const HUB_BUILD = '28 Dec 2026, 4:07 PM IST';
+const HUB_BUILD = '29 Dec 2026, 9:58 PM IST';
 const MARK = '<svg viewBox="0 0 24 24" width="21" height="21"><path d="M13.6 3.2 20.8 10.4 11 20.2a2.4 2.4 0 0 1-3.4 0L3.8 16.4a2.4 2.4 0 0 1 0-3.4Z" transform="translate(-1.2 1)" fill="currentColor"/><path d="m17.6 6.4 3.2-3.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="19" cy="18.5" r="2.7" fill="currentColor"/></svg>';
 
 const TASK_ST = ['To do','In progress','Blocked','Done'];
@@ -1795,7 +1795,7 @@ const evColor = c => /^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:EV_COLS[0][0];
 /* keeps EV on an event that exists: the one last open on this device, else the next one coming up */
 function fixEvent(){ const L=eventList().map(e=>e.id); if(!L.length||L.includes(EV)) return; EV=L.includes(S.local.ev)?S.local.ev:L[0]; }
 function openEvent(ev,tab){ if(!eventIds().includes(ev)) return; EV=ev; S.local.ev=ev; save(); clearFilters(); go(tab||(isVol()?'day':tabsOn().includes(TAB)?TAB:'today')); }
-function clearFilters(){ ['q','ws','mq','fq','moq','moh','dt','dq','gq','mall','fall'].forEach(k=>UI[k]=''); Object.assign(UI,{who:'all',mf:'all',mok:'all',ff:'',gf:'',sel:null,openTasks:{}}); }
+function clearFilters(){ ['gen','fcat','q','ws','mq','fq','moq','moh','dt','dq','gq','mall','fall'].forEach(k=>UI[k]=''); Object.assign(UI,{who:'all',mf:'all',mok:'all',ff:'',gf:'',sel:null,openTasks:{}}); }
 
 const VIEW = new Map();
 function view(m){
@@ -2249,7 +2249,24 @@ const MF = {
 const mfOn = k => ({unpaid:feesOn,conf:feesOn,nocat:()=>has('auction'),nopic:()=>kind().sport,noteam:()=>has('teams')&&!has('auction'),notab:()=>has('guests')&&num(CF().tables)>0,own:()=>has('teams')}[k]||(()=>true))();
 const mfName = k => k==='yes'?wd().yes:k==='no'?wd().no:MF[k][0];
 const mfKey = () => MF[UI.mf]&&mfOn(UI.mf)?UI.mf:'all';
-function memberList(B){ const f=MF[mfKey()], q=(UI.mq||'').toLowerCase(); return all('members').filter(m=>f[1](m,B)&&(!q||[m.name,m.company,m.category,m.phone,m.jname,(catOf(m.cat)||{}).name,(get('teams',m.team)||{}).name].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name))); }
+/* men or women: one filter for the Members and Form pages */
+const GEN = {M:'Men',F:'Women',none:'Not marked'};
+const genKey = () => kind().sport&&GEN[UI.gen]?UI.gen:'';
+const inGen = (m,g=genKey()) => !g||(g==='none'?!m.gender:m.gender===g);
+/* auction category: this year's, or last year's while this year's are not chosen yet */
+const lastCat = m => m.last&&catOf(m.last.cat)?m.last.cat:'';
+const catKey = () => { const v=String(UI.fcat||''); return has('auction')&&(v==='none'||catOf(v.replace(/^last-/,'')))?v:''; };
+const inCat = (m,k=catKey()) => !k||(k==='none'?!catOf(m.cat):k.startsWith('last-')?lastCat(m)===k.slice(5):m.cat===k);
+const inSel = m => inGen(m)&&inCat(m);
+const catName = k => k==='none'?'no category yet':k.startsWith('last-')?'last year '+catOf(k.slice(5)).short:catOf(k).short;
+const selText = () => (genKey()&&genKey()!=='none'?', '+GEN[genKey()].toLowerCase():'')+(catKey()?', '+catName(catKey()):'');
+function catPick(L){ if(!has('auction')) return ''; const P=L.filter(m=>inGen(m)), k=catKey(), o=(v,l)=>`<option value="${esc(v)}"${k===v?' selected':''}>${esc(l)} (${P.filter(m=>inCat(m,v)).length})</option>`;
+  return `<select data-fcat aria-label="Auction category" style="width:auto;min-width:0;max-width:100%;flex:1 1 190px"><option value="">All categories</option>${cats().map(c=>o(c.id,c.name)).join('')}${o('none','No category yet')}${all('members').some(lastCat)?`<optgroup label="Last year’s category">${cats().map(c=>o('last-'+c.id,c.name)).join('')}</optgroup>`:''}</select>`; }
+function genChips(L){ L=L.filter(m=>inCat(m)); if(!kind().sport) return ''; const c=(v,l,n)=>`<button type="button" class="fchip" data-act="ui" data-k="gen" data-v="${v}" aria-pressed="${genKey()===v}">${l}<span class="n">${n}</span></button>`;
+  return `<div class="chips mt8 no-print" role="group" aria-label="Men or women">${c('','Everyone',L.length)}${Object.keys(GEN).filter(g=>g!=='none'||genKey()==='none'||L.some(m=>!m.gender)).map(g=>c(g,GEN[g],L.filter(m=>inGen(m,g)).length)).join('')}</div>`; }
+const genPick = m => kind().sport&&!m.gender?pickOne('members',m.id,'gender',[['','Man or woman?'],['M','Man'],['F','Woman']],'','Man or woman: '+m.name):'';
+const genSplit = P => { const n=g=>P.filter(m=>inGen(m,g)).length; return kind().sport&&P.length?` (${n('M')} men, ${n('F')} women${n('none')?', '+n('none')+' not marked':''})`:''; };
+function memberList(B){ const f=MF[mfKey()], q=(UI.mq||'').toLowerCase(); return all('members').filter(m=>f[1](m,B)&&inSel(m)&&(!q||[m.name,m.company,m.category,m.phone,m.jname,(catOf(m.cat)||{}).name,(get('teams',m.team)||{}).name].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name))); }
 const pickOne = (c,id,k,opts,v,label) => `<select class="inl${v?'':' ask'}" data-chg="${c}" data-id="${esc(id)}" data-k="${k}" aria-label="${esc(label)}">${opts.map(([val,l])=>`<option value="${esc(val)}"${String(val)===String(v||'')?' selected':''}>${esc(l)}</option>`).join('')}${v&&!opts.some(o=>o[0]===v)?`<option value="${esc(v)}" selected>${esc(v)}</option>`:''}</select>`;
 function vMembers(){
   const B=books(), A=all('members'), L=memberList(B), P=players(), c=CF(), last=P.filter(m=>!catOf(m.cat)&&m.last&&catOf(m.last.cat)).length, wait=photoWaiting().length;
@@ -2257,15 +2274,16 @@ function vMembers(){
   const card=m=>{ const f=feeOf(m,B), t=get('teams',m.team), o=teamOfOwner(m.id), msg=nudge(m,B), g=m.gender;
     return `<article class="mc${pk?' picking':''}" data-mid="${esc(m.id)}">${pk?`<input type="checkbox" class="tk-check" data-act="pick" data-id="${esc(m.id)}" ${pk[m.id]?'checked':''} aria-label="Choose ${esc(m.name)}">`:face(m)}<div class="lmain"><button type="button" class="linkish" data-act="edit" data-c="members" data-id="${esc(m.id)}">${esc(m.name)}</button>
       <span class="small muted">${esc([m.company,kind().skill?m.role:'',plays(m)&&num(m.plus)?'bringing '+num(m.plus):'',m.table&&has('guests')?'Table '+m.table:'',o?'Owner, '+o.name:t&&!t.del?t.name:'',m.last&&m.last.cat&&catOf(m.last.cat)?'Last year '+catOf(m.last.cat).short+(m.last.price?' '+inr(m.last.price):''):''].filter(Boolean).join(' · '))}</span>
-      <span class="mctl">${pickOne('members',m.id,'play',[['',w.ask],['Yes',w.yes],['No',w.no]],m.play,w.yes+': '+m.name)}${plays(m)&&has('auction')?pickOne('members',m.id,'cat',[['','Category?'],...cats().filter(x=>!g||x.g===g||x.id===m.cat).map(x=>[x.id,x.short])],m.cat,'Auction category: '+m.name):plays(m)&&has('teams')?pickOne('members',m.id,'team',[['','Team?'],...teamOpts()],m.team,'Team: '+m.name):''}</span></div>
+      <span class="mctl">${pickOne('members',m.id,'play',[['',w.ask],['Yes',w.yes],['No',w.no]],m.play,w.yes+': '+m.name)}${genPick(m)}${plays(m)&&has('auction')?pickOne('members',m.id,'cat',[['','Category?'],...cats().filter(x=>!g||x.g===g||x.id===m.cat).map(x=>[x.id,x.short])],m.cat,'Auction category: '+m.name):plays(m)&&has('teams')?pickOne('members',m.id,'team',[['','Team?'],...teamOpts()],m.team,'Team: '+m.name):''}</span></div>
       <div class="mact">${f.st?(['Not paid','Part paid','To confirm'].includes(f.st)?`<button type="button" class="chip chipb ${ST_CLS[f.st]}" data-act="payMember" data-id="${esc(m.id)}" aria-label="${esc(f.st)}: record payment for ${esc(m.name)}">${esc(f.st==='Part paid'?inr(f.bal)+' due':f.st)}</button>`:stChip(f.st)):''}${msg?`<a class="btn wa sm" href="${esc(waLink(m.phone,msg))}" target="_blank" rel="noopener" aria-label="Remind ${esc(m.name)} on WhatsApp">Remind</a>`:''}</div></article>`; };
   return `<header class="plan-heading"><h2>Members</h2><button class="btn pri no-print" data-act="add" data-c="members">Add member</button></header>
-  <p class="sub">${A.length} members · ${P.length} ${w.yes.toLowerCase()}${has('teams')?` of ${c.teams*c.squad} places`:''} · ${A.filter(m=>!m.play).length} not answered</p>
+  <p class="sub">${A.length} members · ${P.length} ${w.yes.toLowerCase()}${genSplit(P)}${has('teams')?` for ${c.teams*c.squad} places`:''} · ${A.filter(m=>!m.play).length} not answered</p>
   ${!A.length?`<div class="callout"><p><b>No members yet.</b> Load the private starter file or your member list in <a href="#setup" data-tab="setup">Setup</a>.</p></div>`:''}
   ${last&&has('auction')?`<div class="callout"><p><b>${last} ${last===1?'player has':'players have'} a category from last year.</b> Use it as a starting point; you can change each one.</p><button class="btn sm" data-act="useLast">Use last year’s categories</button></div>`:''}
   ${wait?`<div class="callout"><p><b>${wait} new form ${wait===1?'photo':'photos'}.</b></p><button class="btn sm" data-act="fetchPhotos"${UI.fetching?' disabled':''}>${UI.fetching?'Fetching…':'Fetch photos'}</button></div>`:''}
-  <div class="chips no-print" role="group" aria-label="Show">${Object.entries(MF).filter(([k])=>mfOn(k)).map(([k,[l,fn]])=>`<button type="button" class="fchip" data-act="ui" data-k="mf" data-v="${k}" aria-pressed="${mfKey()===k}">${mfName(k)}<span class="n">${A.filter(m=>fn(m,B)).length}</span></button>`).join('')}</div>
-  <div class="tk-tools mt8 no-print"><input type="search" data-filter="mq" value="${esc(UI.mq||'')}" placeholder="Search name, company, team" aria-label="Search members">${A.length?`<button class="btn" data-act="pickMode" aria-pressed="${!!pk}">${pk?'Done':'Choose several'}</button>`:''}<button class="btn" data-act="copyNames">Copy names</button>${listLink()}<button class="btn" data-act="membersCsv">Download CSV</button></div>
+  <div class="chips no-print" role="group" aria-label="Show">${Object.entries(MF).filter(([k])=>mfOn(k)).map(([k,[l,fn]])=>`<button type="button" class="fchip" data-act="ui" data-k="mf" data-v="${k}" aria-pressed="${mfKey()===k}">${mfName(k)}<span class="n">${A.filter(m=>fn(m,B)&&inSel(m)).length}</span></button>`).join('')}</div>
+  ${genChips(A.filter(m=>MF[mfKey()][1](m,B)))}
+  <div class="tk-tools mt8 no-print"><input type="search" data-filter="mq" value="${esc(UI.mq||'')}" placeholder="Search name, company, team" aria-label="Search members">${catPick(A.filter(m=>MF[mfKey()][1](m,B)))}${A.length?`<button class="btn" data-act="pickMode" aria-pressed="${!!pk}">${pk?'Done':'Choose several'}</button>`:''}<button class="btn" data-act="copyNames">Copy names</button>${listLink()}<button class="btn" data-act="membersCsv">Download CSV</button></div>
   <div class="card list mt8">${show.map(card).join('')||'<div class="empty">Nobody here.</div>'}</div>
   ${L.length>show.length?`<div class="row mt8"><button class="btn" data-act="ui" data-k="mall" data-v="1">Show all ${L.length}</button></div>`:''}${pk?pickBar(L):''}`;
 }
@@ -2522,8 +2540,8 @@ const formMiss = m => [...(m.play?[]:[wd().yes.toLowerCase()+' or not']),...miss
 function fstat(m){ if(m.play==='No') return 'no'; if(!formMiss(m).length) return 'done'; return filled(m)?'part':'left'; }
 const noPhoto = m => fstat(m)==='part'&&formMiss(m).includes('photo');
 const FT = {left:['Not filled',m=>fstat(m)==='left'],photo:['Photo left',noPhoto],part:['Details left',m=>fstat(m)==='part'&&formMiss(m).some(x=>x!=='photo')],done:['Complete',m=>fstat(m)==='done'],no:['Not playing',m=>fstat(m)==='no'],all:['All',()=>true]};
-const ftOn = k => k==='photo'?!!kind().sport&&!formShort():k!=='part'||!formShort(), ftKey = () => FT[UI.ff]&&ftOn(UI.ff)?UI.ff:'left', ftName = k => k==='no'?wd().no:FT[k][0];
-function formList(){ const q=(UI.fq||'').toLowerCase(); return all('members').filter(m=>FT[ftKey()][1](m)&&(!q||[m.name,m.company,m.phone].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(a.rem||'').localeCompare(String(b.rem||''))||String(a.name).localeCompare(String(b.name))); }
+const ftOn = k => k==='photo'?!!kind().sport&&!formShort():k!=='part'||!formShort(), ftKey = () => FT[UI.ff]&&ftOn(UI.ff)?UI.ff:'left', ftName = k => k==='no'?wd().no:k==='done'&&formShort()?wd().yes:FT[k][0];
+function formList(){ const q=(UI.fq||'').toLowerCase(); return all('members').filter(m=>FT[ftKey()][1](m)&&inSel(m)&&(!q||[m.name,m.company,m.phone].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(a.rem||'').localeCompare(String(b.rem||''))||String(a.name).localeCompare(String(b.name))); }
 /* ---- names typed on the form that are not clearly one member ---- */
 const toCheck = () => all('members').filter(m=>m.chk);
 function nameChecks(){
@@ -2541,23 +2559,24 @@ function whoIs(id,to){
   toast(name+' is '+t.name+'. The answer moved to them.');
 }
 function vForm(){
-  const A=all('members'), L=formList(), k=ftKey(), n=x=>A.filter(FT[x][1]).length, left=n('left'), got=A.length-left, link=formLink(), wait=photoWaiting().length, B=books(), show=UI.fall?L:L.slice(0,60);
+  const A=all('members'), L=formList(), k=ftKey(), n=x=>A.filter(m=>FT[x][1](m)&&inSel(m)).length, left=A.filter(FT.left[1]).length, got=A.length-left, link=formLink(), wait=photoWaiting().length, B=books(), show=UI.fall?L:L.slice(0,60);
   const row=m=>{ const st=fstat(m), msg=st==='left'||st==='part'?nudge(m,B):'', miss=st==='part'?formMiss(m):[];
-    return `<article class="mc" data-mid="${esc(m.id)}">${face(m)}<div class="lmain"><button type="button" class="linkish" data-act="edit" data-c="members" data-id="${esc(m.id)}">${esc(m.name)}</button><span class="small muted">${esc([m.company,m.formName&&'typed “'+m.formName+'”',!m.phone&&(st==='left'||st==='part')?'no mobile number':''].filter(Boolean).join(' · '))}</span>${miss.length?`<span class="small miss">Left: ${esc(miss.join(', '))}</span>`:''}${m.rem&&msg?`<span class="small muted">Reminded ${esc(dLabel(m.rem))}</span>`:''}</div>
-      <div class="mact">${msg?`<a class="btn wa sm" data-act="reminded" data-id="${esc(m.id)}" href="${esc(waLink(m.phone,msg))}" target="_blank" rel="noopener" aria-label="Remind ${esc(m.name)} on WhatsApp">Remind</a>`:st==='done'?chip('Complete','c-green'):st==='no'?chip(wd().no):''}</div></article>`; };
+    return `<article class="mc" data-mid="${esc(m.id)}">${face(m)}<div class="lmain"><button type="button" class="linkish" data-act="edit" data-c="members" data-id="${esc(m.id)}">${esc(m.name)}</button><span class="small muted">${esc([m.company,m.formName&&'typed “'+m.formName+'”',!m.phone&&(st==='left'||st==='part')?'no mobile number':''].filter(Boolean).join(' · '))}</span>${miss.length?`<span class="small miss">Left: ${esc(miss.join(', '))}</span>`:''}${genKey()==='none'?`<span class="mctl">${genPick(m)}</span>`:''}${m.rem&&msg?`<span class="small muted">Reminded ${esc(dLabel(m.rem))}</span>`:''}</div>
+      <div class="mact">${msg?`<a class="btn wa sm" data-act="reminded" data-id="${esc(m.id)}" href="${esc(waLink(m.phone,msg))}" target="_blank" rel="noopener" aria-label="Remind ${esc(m.name)} on WhatsApp">Remind</a>`:st==='done'?chip(ftName('done'),'c-green'):st==='no'?chip(wd().no):''}</div></article>`; };
   return `<header class="plan-heading"><h2>Form</h2></header>
   ${!A.length?'<div class="callout"><p><b>Load the members first</b> in <a href="#setup" data-tab="setup">Setup</a>. Then this page shows who has filled the form.</p></div>':!link?'<div class="callout"><p><b>The Google Form is not made yet.</b> The steps are in <a href="#setup" data-tab="setup">Setup</a>. Once it is live, names leave this list by themselves as people fill it.</p></div>':''}
-  <div class="card"><div class="lrow"><span><b class="bign">${got}</b> of ${A.length} have answered</span><b class="${left?'':'pos'}">${left?left+' left':'All in'}</b></div>${barPct(got,A.length)}</div>
+  <div class="card"><div class="lrow"><span><b class="bign">${got}</b> of ${A.length} have answered</span><b class="${left?'':'pos'}">${left?left+' left':'All in'}</b></div>${barPct(got,A.length)}${players().length?`<p class="small muted">${players().length} ${wd().yes.toLowerCase()}${genSplit(players())}</p>`:''}</div>
   ${wait&&Sync.on()?`<div class="callout mt8"><p><b>${count(wait,'new form photo')}.</b></p><button class="btn sm" data-act="fetchPhotos"${UI.fetching?' disabled':''}>${UI.fetching?'Fetching…':'Fetch photos'}</button></div>`:''}
   ${nameChecks()}
   <div class="chips mt no-print" role="group" aria-label="Show">${Object.keys(FT).filter(ftOn).map(x=>`<button type="button" class="fchip" data-act="ui" data-k="ff" data-v="${x}" aria-pressed="${k===x}">${ftName(x)}<span class="n">${n(x)}</span></button>`).join('')}</div>
-  <div class="tk-tools mt8 no-print"><input type="search" data-filter="fq" value="${esc(UI.fq||'')}" placeholder="Search name or company" aria-label="Search members">${L.length&&k!=='all'?'<button class="btn" data-act="copyLeft">Copy list for WhatsApp group</button>':''}${listLink()}${link?'<button class="btn" data-act="copyForm">Copy the form link</button>':''}</div>
+  ${genChips(A.filter(FT[k][1]))}
+  <div class="tk-tools mt8 no-print"><input type="search" data-filter="fq" value="${esc(UI.fq||'')}" placeholder="Search name or company" aria-label="Search members">${catPick(A.filter(FT[k][1]))}${L.length&&k!=='all'?'<button class="btn" data-act="copyLeft">Copy list for WhatsApp group</button>':''}${listLink()}${link?'<button class="btn" data-act="copyForm">Copy the form link</button>':''}</div>
   <div class="card list mt8">${show.map(row).join('')||`<div class="empty">${k==='left'&&A.length&&!UI.fq?'Everyone has answered.':'Nobody here.'}</div>`}</div>
   <div class="card mt no-print">${sw(formShort(),'Short form for now','The form asks only the name and “'+wd().q+'”. Nobody is reminded about photos or other details.','data-act="formShort"')}</div>
   ${L.length>show.length?`<div class="row mt8"><button class="btn" data-act="ui" data-k="fall" data-v="1">Show all ${L.length}</button></div>`:''}`;
 }
-function leftText(){ const k=ftKey(), L=formList().sort((a,b)=>String(a.name).localeCompare(String(b.name))), c=CF(), link=formLink(), H={left:'still to fill the form',photo:'photo still to upload',part:'details still to complete',done:'form complete',no:wd().no.toLowerCase()};
-  return '*'+c.name+'*: '+(H[k]||'members')+' ('+L.length+')\n\n'+L.map((m,i)=>(i+1)+'. '+m.name).join('\n')+(['left','photo','part'].includes(k)&&link?'\n\nIt takes '+(formShort()?'a few seconds':'two minutes')+': '+link:''); }
+function leftText(){ const k=ftKey(), L=formList().sort((a,b)=>String(a.name).localeCompare(String(b.name))), c=CF(), link=formLink(), H={left:'still to fill the form',photo:'photo still to upload',part:'details still to complete',done:formShort()?wd().yes.toLowerCase():'form complete',no:wd().no.toLowerCase()};
+  return '*'+c.name+'*: '+(H[k]||'members')+selText()+' ('+L.length+')\n\n'+L.map((m,i)=>(i+1)+'. '+m.name).join('\n')+(['left','photo','part'].includes(k)&&link?'\n\nIt takes '+(formShort()?'a few seconds':'two minutes')+': '+link:''); }
 
 /* ================= auction: hand over to Rise Sports and take the squads back ================= */
 function auctionCheck(){
@@ -3077,7 +3096,7 @@ function bulk(k,v){ if(v==='-') v=''; const P=picked(), skip=k==='cat'?P.filter(
   batch(()=>L.forEach(m=>put('members',{id:m.id,[k]:v,...(['cat','team','table'].includes(k)&&!plays(m)?{play:'Yes'}:{})}))); toast(count(L.length,'member')+' changed'+(skip.length?`. ${skip.length} left out: wrong group for ${catOf(v).short}`:'')); UI.sel={}; render(true); }
 
 /* ---- the open page and its filters live in the address, so a refresh or a shared link shows the same list. Never a name or a search word. ---- */
-const LINK_KEYS = {members:{mf:()=>Object.keys(MF)},form:{ff:()=>Object.keys(FT)},tasks:{who:()=>['none','key'],ws:areas},money:{mok:()=>Object.keys(KIND)},guests:{gf:()=>GST,gv:()=>['t']},sponsors:{spv:()=>['t']},budget:{bv:()=>['in','out']},day:{dv:()=>['arr','plan']},events:{evv:()=>['cmp','sp']}};
+const LINK_KEYS = {members:{mf:()=>Object.keys(MF),gen:()=>Object.keys(GEN),fcat:()=>['none',...cats().flatMap(c=>[c.id,'last-'+c.id])]},form:{ff:()=>Object.keys(FT),gen:()=>Object.keys(GEN),fcat:()=>['none',...cats().flatMap(c=>[c.id,'last-'+c.id])]},tasks:{who:()=>['none','key'],ws:areas},money:{mok:()=>Object.keys(KIND)},guests:{gf:()=>GST,gv:()=>['t']},sponsors:{spv:()=>['t']},budget:{bv:()=>['in','out']},day:{dv:()=>['arr','plan']},events:{evv:()=>['cmp','sp']}};
 function hashNow(){ const q=new URLSearchParams(); if(many()) q.set('e',EV); Object.entries(LINK_KEYS[TAB]||{}).forEach(([k,f])=>{ const v=UI[k]; if(v&&v!=='all'&&f().includes(v)) q.set(k,v); }); const s=q.toString(); return '#'+TAB+(s?'?'+s:''); }
 function readHash(){ const [t,s]=location.hash.slice(1).split('?'), q=new URLSearchParams(s||''), e=q.get('e'), j=q.get('j'); if(j&&!syncUrl()&&GS_LINK.test(j)){ S.local.url=j; save(); Sync.start(); }
   if(e&&eventIds().includes(e)){ if(e!==EV) clearFilters(); EV=e; S.local.ev=e; } else if(e) WANT=location.hash; if(TABS[t]) TAB=t; Object.entries(LINK_KEYS[t]||{}).forEach(([k,f])=>{ const v=q.get(k); if(v!==null&&f().includes(v)) UI[k]=v; }); }
@@ -3125,7 +3144,7 @@ const copied=async(text,ok)=>toast(await copyText(text)?ok:'Copy failed');
 const ACT={
   quick:startQuick,
   ui:el=>{ UI[el.dataset.k]=el.dataset.v; if(el.dataset.k==='mf') UI.mall=''; if(el.dataset.k==='ff') UI.fall=''; render(true); },
-  showMembers:el=>{ UI.mf=el.dataset.v; UI.mq=''; UI.mall=''; go('members'); },
+  showMembers:el=>{ UI.gen=''; UI.fcat=''; UI.mf=el.dataset.v; UI.mq=''; UI.mall=''; go('members'); },
   add:el=>openForm(el.dataset.c,null,el.dataset.c==='tasks'?{status:'To do',ws:UI.ws||areas()[0],due:todayStr()}:el.dataset.c==='guests'?{st:'Invited',n:1}:el.dataset.c==='members'?{play:'Yes'}:el.dataset.c==='sponsors'?{status:'Prospect',type:'Co-sponsor',kind:'No'}:{}),
   edit:el=>openForm(el.dataset.c,el.dataset.id),
   toggleTask:el=>{ const t=get('tasks',el.dataset.id); put('tasks',{id:t.id,status:t.status==='Done'?'To do':'Done'}); toast(t.status==='Done'?'Done: '+t.title:'Open again: '+t.title); render(true); },
@@ -3134,7 +3153,7 @@ const ACT={
   takeTask:el=>{ const t=get('tasks',el.dataset.id); if(!S.local.user){ const n=(prompt('Your name')||'').trim(); if(!n) return; S.local.user=n.slice(0,60); save(); } put('tasks',{id:t.id,owner:S.local.user}); toast('Assigned to you'); render(true); },
   money:el=>{ const d=el.dataset; openMoney(d.kind,d.bid?{bid:d.bid}:d.src?{src:d.src,tid:d.src==='team'?d.lid:'',sid:d.src==='sponsor'?d.lid:''}:{}); },
   usePlan, accountsXlsx,
-  showForm:el=>{ UI.ff=el.dataset.v; UI.fq=''; UI.fall=''; go('form'); },
+  showForm:el=>{ UI.gen=''; UI.fcat=''; UI.ff=el.dataset.v; UI.fq=''; UI.fall=''; go('form'); },
   /* the link opens WhatsApp by itself; this notes the day, so the next person to remind comes to the top */
   reminded:el=>{ const id=el.dataset.id; setTimeout(()=>{ put('members',{id,rem:todayStr()}); render(true); },400); },
   copyLeft:()=>copied(leftText(),count(formList().length,'name')+' copied'),
@@ -3144,7 +3163,7 @@ const ACT={
   paySponsor:el=>openMoney('in',{src:'sponsor',sid:el.dataset.id}),
   payments:openPayments, moneyCsv, membersCsv, jerseyCsv, makeAuction, auctionCsv, fetchPhotos,
   copyAccounts:()=>copied(accountsText(),'Accounts summary copied'),
-  copyNames:()=>{ const L=memberList(books()); copied(mfName(mfKey())+' ('+L.length+')\n'+L.map((m,i)=>(i+1)+'. '+m.name).join('\n'),L.length+' names copied'); },
+  copyNames:()=>{ const L=memberList(books()); copied(mfName(mfKey())+(genKey()==='none'?', not marked':'')+selText()+' ('+L.length+')\n'+L.map((m,i)=>(i+1)+'. '+m.name).join('\n'),L.length+' names copied'); },
   copySquads:()=>copied(squadsText(),'Squads copied'),
   useLast:()=>{ let n=0; batch(()=>players().forEach(m=>{ if(!catOf(m.cat)&&m.last&&catOf(m.last.cat)&&(!m.gender||catOf(m.last.cat).g===m.gender)){ put('members',{id:m.id,cat:m.last.cat}); n++; } })); toast(n+' categories filled from last year'); render(true); },
   spTick:el=>{ const s=get('sponsors',el.dataset.id), k=el.dataset.k; put('sponsors',{id:s.id,[k]:!s[k]}); render(true); },
@@ -3233,6 +3252,7 @@ function onChange(e){
     COLLS.forEach(c=>{ const keep=new Set((j.data[c]||[]).map(r=>r.id)); S.data[c]=[...(j.data[c]||[]).map(r=>{ const o=Object.assign({},r); delete o._s; delete o._k; if(Sync.on()){ o._d=1; o._v=(o._v||0)+1; o.u=Date.now(); } return o; }),...(Sync.on()?S.data[c].filter(r=>!keep.has(r.id)).map(r=>Object.assign(r,{del:true,_d:1,_v:(r._v||0)+1})):[])]; }); VIEW.clear(); splitMembers(false); fixEvent(); save(); Sync.soon(); render(true); toast('Backup restored'); }); return; }
   if(el.closest('dialog')) return;
   if(el.id==='s-user'){ S.local.user=el.value.trim(); save(); return; }
+  if(d.fcat!==undefined){ UI.fcat=el.value; UI.mall=UI.fall=''; render(true); return; }
   if(d.whois!==undefined){ if(el.value){ whoIs(d.whois,el.value); render(true); } return; }
   if(d.holder){ if(el.value){ rput('cfg',{id:cfgId(),holders:[...setHolders(),el.value]}); toast(el.value+' can hold money'); render(true); } return; }
   if(d.ui){ UI[d.ui]=el.value; render(true); return; }
